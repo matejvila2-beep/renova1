@@ -41,8 +41,8 @@ export async function POST(request: Request) {
     }
     const cleanItems: WorkItem[] = [];
     for (const raw of items) {
-      const name = String(raw?.name || "").trim().slice(0, 80);
-      const unit = String(raw?.unit || "").trim().slice(0, 12);
+      const name = String(raw?.name || "").trim().slice(0, 70);
+      const unit = String(raw?.unit || "").trim().slice(0, 8);
       const quantity = Number(raw?.quantity);
       const unitPrice = Number(raw?.unitPrice);
       if (!name || !unit || !Number.isFinite(quantity) || quantity <= 0 ||
