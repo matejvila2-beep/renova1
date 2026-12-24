@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "../../lib/supabase/client";
 
 const styles = ["Moderni", "Skandinavski", "Japandi", "Mediteranski", "Industrijski", "Minimalistički", "Klasični", "Rustikalni"];
+
+type ProjectOption = { id: string; title: string; city: string };
 
 export default function AI() {
   const [file, setFile] = useState<File | null>(null);
@@ -13,12 +15,44 @@ export default function AI() {
   const [description, setDescription] = useState("");
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
+  const [projects, setProjects] = useState<ProjectOption[]>([]);
+  const [selectedProject, setSelectedProject] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    async function loadProjects() {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data: memberships } = await supabase
+        .from("project_members")
+        .select("project_id")
+        .eq("user_id", user.id);
+      const ids = Array.from(new Set((memberships || []).map((item: { project_id: string }) => item.project_id)));
+      if (!ids.length) return;
+      const { data } = await supabase
+        .from("projects")
+        .select("id,title,city")
+        .in("id", ids)
+        .order("created_at", { ascending: false });
+      if (active && data) {
+        setProjects(data as ProjectOption[]);
+        setSelectedProject(data[0]?.id || "");
+      }
+    }
+    loadProjects().catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   function chooseFile(next: File | null) {
+    if (preview) URL.revokeObjectURL(preview);
     setFile(next);
     setResult("");
     setError("");
+    setSuccess("");
     setPreview(next ? URL.createObjectURL(next) : "");
   }
 
@@ -29,6 +63,7 @@ export default function AI() {
     }
     setLoading(true);
     setError("");
+    setSuccess("");
     setResult("");
     try {
       const supabase = createClient();
@@ -50,6 +85,49 @@ export default function AI() {
       setError(e instanceof Error ? e.message : "Dogodila se neočekivana greška.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function saveToProject() {
+    if (!result || !selectedProject) {
+      setError("Odaberi projekt u koji želiš spremiti vizualizaciju.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    setSuccess("");
+    const supabase = createClient();
+    let uploadedPath = "";
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Prijava je istekla. Prijavi se ponovno.");
+      const blob = await fetch(result).then(response => response.blob());
+      if (blob.size < 1 || blob.size > 10 * 1024 * 1024) {
+        throw new Error("Generirana slika prelazi dopuštenih 10 MB za fotografije projekta.");
+      }
+      const projectId = selectedProject;
+      const project = projects.find(item => item.id === projectId);
+      if (!project) throw new Error("Odabrani projekt više nije dostupan.");
+      uploadedPath = `${projectId}/${crypto.randomUUID()}-ai-vizualizacija.png`;
+      const { error: uploadError } = await supabase.storage
+        .from("project-photos")
+        .upload(uploadedPath, blob, { contentType: blob.type || "image/png", upsert: false });
+      if (uploadError) throw uploadError;
+      const details = [`AI stil: ${style}`, description.trim()].filter(Boolean).join(" · ");
+      const { error: updateError } = await supabase.from("project_updates").insert({
+        project_id: projectId,
+        author_id: user.id,
+        title: `RENOVA AI vizualizacija — ${style}`,
+        body: details || "AI vizualizacija prostora spremljena u projekt.",
+        photo_paths: [uploadedPath],
+      });
+      if (updateError) throw updateError;
+      setSuccess(`Vizualizacija je spremljena u projekt „${project.title}”. Pronaći ćeš je u fotografijama i napretku projekta.`);
+    } catch (e) {
+      if (uploadedPath) await supabase.storage.from("project-photos").remove([uploadedPath]);
+      setError(e instanceof Error ? e.message : "Nije moguće spremiti vizualizaciju u projekt.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -100,6 +178,7 @@ export default function AI() {
                 {loading ? "AI osmišljava tvoj prostor…" : "Izradi AI vizualizaciju"}
               </button>
               {error && <div className="notice error">{error}</div>}
+              {success && <div className="notice">{success}</div>}
               <p className="muted" style={{ fontSize: 12, margin: 0 }}>Svaka izrada koristi AI kredite. Fotografija se šalje AI servisu radi obrade; API ključ ostaje sigurno na serveru.</p>
             </div>
           </section>
@@ -115,6 +194,18 @@ export default function AI() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={result} alt="AI vizualizacija renoviranog prostora" style={{ width: "100%", borderRadius: 14 }} />
                 <a className="btn light" href={result} download="renova-ai-vizualizacija.png" style={{ marginTop: 14 }}>Preuzmi vizualizaciju</a>
+                <div className="form" style={{ marginTop: 22 }}>
+                  <div className="field">
+                    <label htmlFor="renova-save-project">Spremi vizualizaciju u projekt</label>
+                    <select id="renova-save-project" value={selectedProject} onChange={e => setSelectedProject(e.target.value)} disabled={!projects.length || saving}>
+                      {projects.length ? projects.map(project => <option key={project.id} value={project.id}>{project.title} · {project.city}</option>) : <option value="">Nema dostupnih projekata</option>}
+                    </select>
+                  </div>
+                  <button onClick={saveToProject} disabled={!projects.length || saving || !selectedProject}>
+                    {saving ? "Spremam u projekt…" : "Spremi u projekt"}
+                  </button>
+                  {!projects.length && <p className="muted">Za spremanje vizualizacije prvo pokreni projekt ili se pridruži postojećem projektu.</p>}
+                </div>
               </div>
             ) : (
               <div style={{ minHeight: 320, display: "grid", placeItems: "center", textAlign: "center", background: "#f5f7f3", borderRadius: 14, padding: 24 }}>
