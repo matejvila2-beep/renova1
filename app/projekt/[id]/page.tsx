@@ -150,8 +150,19 @@ export default function Projekt(){
  }
  async function deleteExpense(expenseId:string){
   setError("");setSuccess("");
-  try{const db=createClient();const {error}=await db.from("project_expenses").delete().eq("id",expenseId);if(error)throw error;setSuccess("Trošak je obrisan.");await load();}
-  catch(e){setError(e instanceof Error?e.message:"Greška pri brisanju troška.");}
+  try{
+   const db=createClient();
+   const expense=expenses.find(item=>item.id===expenseId);
+   const {error}=await db.from("project_expenses").delete().eq("id",expenseId);
+   if(error)throw error;
+   let receiptWarning=false;
+   if(expense?.receipt_path){
+    const {error:storageError}=await db.storage.from("project-photos").remove([expense.receipt_path]);
+    receiptWarning=!!storageError;
+   }
+   setSuccess(receiptWarning?"Trošak je obrisan, ali privitak računa nije uspio biti uklonjen.":"Trošak i priloženi račun su obrisani.");
+   await load();
+  }catch(e){setError(e instanceof Error?e.message:"Greška pri brisanju troška.");}
  }
  function exportExpenseReport(){
   const popup=window.open("","_blank");
