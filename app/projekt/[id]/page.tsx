@@ -88,8 +88,8 @@ export default function Projekt(){
    if(!Number.isFinite(total)||total<=0)throw new Error("Ukupna cijena mora biti veća od 0 €.");
    if(total>100000000)throw new Error("Ukupna cijena je previsoka. Provjeri unesene iznose.");
    const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("Prijava je istekla.");
-   const breakdown=validItems.map(item=>`• ${item.name.trim()} — ${item.quantityNumber} ${item.unit.trim()} × ${formatEUR(item.priceNumber)} = ${formatEUR(item.quantityNumber*item.priceNumber)}`).join("\\n");
-   const fullDescription=[description.trim(),description.trim()?"":"Ponuda radova:",breakdown,"",`UKUPNO: ${formatEUR(total)}`].filter(Boolean).join("\\n").slice(0,2950);
+   const breakdown=validItems.map(item=>`• ${item.name.trim()} — ${item.quantityNumber} ${item.unit.trim()} × ${formatEUR(item.priceNumber)} = ${formatEUR(item.quantityNumber*item.priceNumber)}`).join("\n");
+   const fullDescription=[description.trim(),description.trim()?"":"Ponuda radova:",breakdown,"",`UKUPNO: ${formatEUR(total)}`].filter(Boolean).join("\n").slice(0,2950);
    const {error}=await db.from("quotes").insert({project_id:id,contractor_id:user.id,total_eur:Number(total.toFixed(2)),description:fullDescription,status:"sent"});
    if(error)throw error;
    setItems([newItem()]);setDescription("");setSuccess("Ponuda je poslana klijentu.");await load();
