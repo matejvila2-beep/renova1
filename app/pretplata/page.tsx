@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import {useState} from "react";
+import {useEffect,useState} from "react";
+import {createClient} from "@/lib/supabase/client";
 
 const plans = [
  {id:"free",name:"FREE",monthly:0,annual:0,description:"Za izvođače koji tek ulaze u RENOVA-u.",features:["Javni profil izvođača","Primanje upita za projekte","Slanje osnovnih ponuda","Osnovna komunikacija s klijentima"]},
@@ -11,6 +12,28 @@ const plans = [
 const euro=(n:number)=>n.toLocaleString("hr-HR",{minimumFractionDigits:2,maximumFractionDigits:2});
 export default function Pretplata(){
  const [yearly,setYearly]=useState(false);
+ const [busy,setBusy]=useState("");
+ const [notice,setNotice]=useState("");
+ useEffect(()=>{
+  const q=new URLSearchParams(window.location.search);
+  if(q.get("checkout")==="success") setNotice("Stripe je završio povratak na RENOVA-u. Pretplata će se prikazati kao aktivna tek nakon potvrde Stripe webhooka.");
+  if(q.get("checkout")==="cancel") setNotice("Plaćanje je otkazano. Nije izvršena naplata.");
+ },[]);
+ async function choosePlan(planId:string){
+  if(planId==="free"){window.location.href="/prijava";return;}
+  setBusy(planId);setNotice("");
+  try{
+   const db=createClient();
+   const {data:{session}}=await db.auth.getSession();
+   if(!session){window.location.href="/prijava";return;}
+   const priceKey=planId+"_"+(yearly?"year":"month");
+   const response=await fetch("/api/billing/checkout",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({priceKey})});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok||!result.url) throw new Error(result.error||"Nije moguće otvoriti Stripe naplatu.");
+   window.location.href=result.url;
+  }catch(e){setNotice(e instanceof Error?e.message:"Dogodila se greška.");}
+  finally{setBusy("");}
+ }
  return <main className="page"><div className="wrap">
   <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><div className="navlinks"><Link href="/dashboard">Nadzorna ploča</Link><Link className="btn light" href="/prijava">Prijava</Link></div></nav>
   <header className="pagehead" style={{textAlign:"center",maxWidth:760,margin:"48px auto 28px"}}><div className="eyebrow">Jednostavno i pristupačno</div><h1>Rast poslovanja bez velikih troškova.</h1><p className="muted">Odaberi paket koji odgovara tvom obrtu. Klijenti RENOVA-u koriste potpuno besplatno.</p>
@@ -18,12 +41,14 @@ export default function Pretplata(){
     <button type="button" className={!yearly?"btn":"btn light"} onClick={()=>setYearly(false)}>Mjesečno</button><button type="button" className={yearly?"btn":"btn light"} onClick={()=>setYearly(true)}>Godišnje · 2 mj. gratis</button>
    </div>
   </header>
+  {notice&&<div className="notice" role="status" style={{maxWidth:850,margin:"0 auto 20px"}}>{notice}</div>}
   <section className="cards" style={{alignItems:"stretch"}}>
    {plans.map((p,i)=><article className="card" key={p.id} style={{display:"flex",flexDirection:"column",border:i===2?"2px solid #b8d64b":undefined}}>
-    <div className="num">{p.name}</div><h2 style={{fontSize:34,margin:"12px 0 4px"}}>{yearly?(p.annual===0?"0 €":euro(p.annual)+" €"):(p.monthly===0?"0 €":euro(p.monthly)+" €")} </h2><p className="muted" style={{marginTop:0}}>{yearly?(p.annual===0?"zauvijek besplatno":"godišnje · "+euro(p.annual/12)+" €/mj. u prosjeku"):"mjesečno"}</p><p>{p.description}</p><ul style={{paddingLeft:20,lineHeight:1.9,flex:1}}>{p.features.map(f=><li key={f}>{f}</li>)}</ul><Link className={i===2?"btn lime":"btn light"} href="/prijava">Započni besplatno ↗</Link>
+    <div className="num">{p.name}</div><h2 style={{fontSize:34,margin:"12px 0 4px"}}>{yearly?(p.annual===0?"0 €":euro(p.annual)+" €"):(p.monthly===0?"0 €":euro(p.monthly)+" €")} </h2><p className="muted" style={{marginTop:0}}>{yearly?(p.annual===0?"zauvijek besplatno":"godišnje · "+euro(p.annual/12)+" €/mj. u prosjeku"):"mjesečno"}</p><p>{p.description}</p><ul style={{paddingLeft:20,lineHeight:1.9,flex:1}}>{p.features.map(f=><li key={f}>{f}</li>)}</ul>
+    <button type="button" className={i===2?"btn lime":"btn light"} disabled={busy!==""} onClick={()=>choosePlan(p.id)}>{busy===p.id?"Otvaram sigurnu naplatu…":p.id==="free"?"Započni besplatno ↗":"Odaberi "+p.name+" ↗"}</button>
    </article>)}
   </section>
-  <section className="section"><div className="band"><div><div className="eyebrow" style={{color:"#d8f36a"}}>Bez sitnih slova</div><h2>Prvo izgradi posao. Paket odaberi kad ti zatreba.</h2><p>Registracija i osnovno korištenje ostaju besplatni. Plaćeni paketi aktivirat će se nakon povezivanja sigurnog kartičnog plaćanja.</p></div><Link className="btn lime" href="/prijava">Otvori RENOVA račun ↗</Link></div></section>
-  <p className="muted" style={{fontSize:13,textAlign:"center",marginTop:24}}>Prikazane cijene su planirane cijene za RENOVA-u. Konačan prikaz PDV-a i uvjeti naplate bit će navedeni prije aktivacije pretplate.</p>
+  <section className="section"><div className="band"><div><div className="eyebrow" style={{color:"#d8f36a"}}>Bez sitnih slova</div><h2>Prvo izgradi posao. Paket odaberi kad ti zatreba.</h2><p>Registracija i osnovno korištenje ostaju besplatni. Plaćeni paketi aktivirat će se nakon završetka testiranja naplate i poreznih postavki.</p></div><Link className="btn lime" href="/prijava">Otvori RENOVA račun ↗</Link></div></section>
+  <p className="muted" style={{fontSize:13,textAlign:"center",marginTop:24}}>Prikazane cijene uključuju porez prema odabranom cjenovnom modelu. Stvarna primjena PDV-a ovisi o poreznoj registraciji i mjestu kupca. RENOVA trenutačno ne naplaćuje pretplate.</p>
  </div></main>;
 }
