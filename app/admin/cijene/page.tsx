@@ -15,9 +15,10 @@ export default function AdminCijene(){
   if(profileError)throw profileError;if(profile?.role!=="admin"){setLoading(false);return;}setAllowed(true);
   const [s,c,l]=await Promise.all([
    db.from("price_sources").select("id,source_name,source_url,active,last_checked_at,last_http_status,changed_since_last_check,last_error").order("source_name"),
-   db.from("market_quote_contributions").select("id,city,property_type,area_m2,total_eur,accepted_at").order("accepted_at",{ascending:false}).limit(100)
+   db.from("market_quote_contributions").select("id,city,property_type,area_m2,total_eur,accepted_at").order("accepted_at",{ascending:false}).limit(100),
+   db.from("quote_line_items").select("id,name,category,quantity,unit,unit_price_eur,vat_rate_percent,price_includes_vat,line_total_eur,quote:quotes!inner(status,project:projects!inner(city))").eq("quote.status","accepted").order("created_at",{ascending:false}).limit(250)
   ]);
-  if(s.error)throw s.error;if(c.error)throw c.error;setSources(s.data||[]);setContributions(c.data||[]);
+  if(s.error)throw s.error;if(c.error)throw c.error;if(l.error)throw l.error;setSources(s.data||[]);setContributions(c.data||[]);setLineSamples((l.data||[]) as unknown as LineSample[]);
  }
  useEffect(()=>{load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[]);
  async function reviewed(id:string){const db=createClient();const {error}=await db.from("price_sources").update({changed_since_last_check:false}).eq("id",id);if(error){setError(error.message);return;}setSources(rows=>rows.map(r=>r.id===id?{...r,changed_since_last_check:false}:r));}
