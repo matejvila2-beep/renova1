@@ -5,6 +5,7 @@ import {useParams} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
 
 type ProjectUpdate={id:string;title:string;body:string|null;photo_paths:string[];created_at:string};
+type ProjectTask={id:string;phase:string;title:string;weight:number;is_completed:boolean;created_by:string;created_at:string};
 type ProjectExpense={id:string;category:string;title:string;vendor:string|null;amount_eur:number;expense_date:string;notes:string|null;created_by:string;receipt_path:string|null;receipt_url?:string|null};
 type ProjectMessage={id:string;body:string;created_at:string};
 type Quote={id:string;contractor_id:string;total_eur:number;description:string|null;status:string;company_name?:string};
@@ -20,6 +21,11 @@ export default function Projekt(){
  const [contractor,setContractor]=useState<any>(null);
  const [quotes,setQuotes]=useState<Quote[]>([]);
  const [updates,setUpdates]=useState<ProjectUpdate[]>([]);
+ const [tasks,setTasks]=useState<ProjectTask[]>([]);
+ const [taskTitle,setTaskTitle]=useState("");
+ const [taskPhase,setTaskPhase]=useState("Priprema");
+ const [taskWeight,setTaskWeight]=useState("1");
+ const [taskBusy,setTaskBusy]=useState(false);
  const [messages,setMessages]=useState<ProjectMessage[]>([]);
  const [photos,setPhotos]=useState<Photo[]>([]);
  const [expenses,setExpenses]=useState<ProjectExpense[]>([]);
@@ -57,6 +63,8 @@ export default function Projekt(){
    db.from("contractor_profiles").select("*").eq("user_id",user.id).maybeSingle()
   ]);
   if(p.error)throw p.error;if(me.error)throw me.error;
+  const {data:taskRows,error:taskError}=await db.from("project_tasks").select("*").eq("project_id",id).order("created_at",{ascending:true});
+  if(taskError)throw taskError;
   const contractorIds=Array.from(new Set((q.data||[]).map((item:any)=>item.contractor_id).filter(Boolean)));
   const {data:contractors}=contractorIds.length
    ? await db.from("contractor_profiles").select("user_id,company_name").in("user_id",contractorIds)
@@ -71,7 +79,7 @@ export default function Projekt(){
    const {data,error}=await db.storage.from("project-photos").createSignedUrl(item.receipt_path,3600);
    return {...item,receipt_url:error?null:data.signedUrl};
   }));
-  setProject(p.data);setProfile(me.data);setContractor(cp.data);setQuotes(enrichedQuotes);setUpdates(u.data||[]);setMessages(m.data||[]);setExpenses(expensesWithUrls);
+  setProject(p.data);setProfile(me.data);setContractor(cp.data);setQuotes(enrichedQuotes);setUpdates(u.data||[]);setTasks((taskRows||[]) as ProjectTask[]);setMessages(m.data||[]);setExpenses(expensesWithUrls);
   const paths=(u.data||[]).flatMap((item:ProjectUpdate)=> (item.photo_paths||[]).map(path=>({path,title:item.title,created_at:item.created_at})));
   const signed=await Promise.all(paths.map(async (photo:any)=>{const {data,error}=await db.storage.from("project-photos").createSignedUrl(photo.path,3600);return error?null:{...photo,url:data.signedUrl};}));
   setPhotos(signed.filter(Boolean) as Photo[]);
@@ -120,6 +128,27 @@ export default function Projekt(){
   setError("");setSuccess("");
   try{const db=createClient();const {error}=await db.from("quotes").update({status}).eq("id",qid);if(error)throw error;setSuccess(status==="accepted"?"Ponuda je prihvaćena.":"Ponuda je odbijena.");await load();}
   catch(e){setError(e instanceof Error?e.message:"Greška pri odluci.");}
+ }
+ async function addTask(e:React.FormEvent){
+  e.preventDefault();setError("");setSuccess("");
+  const weight=Number(taskWeight);
+  if(taskTitle.trim().length<2){setError("Naziv zadatka mora imati barem 2 znaka.");return;}
+  if(!Number.isFinite(weight)||weight<=0||weight>1000){setError("Težina zadatka mora biti između 0 i 1000.");return;}
+  setTaskBusy(true);
+  try{const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("Prijava je istekla.");
+   const {error}=await db.from("project_tasks").insert({project_id:id,created_by:user.id,phase:taskPhase,title:taskTitle.trim(),weight:Number(weight.toFixed(2))});
+   if(error)throw error;setTaskTitle("");setTaskWeight("1");setSuccess("Zadatak je dodan u plan projekta.");await load();
+  }catch(e){setError(e instanceof Error?e.message:"Greška pri dodavanju zadatka.");}finally{setTaskBusy(false);}
+ }
+ async function toggleTask(task:ProjectTask){
+  setError("");setSuccess("");
+  try{const db=createClient();const {error}=await db.from("project_tasks").update({is_completed:!task.is_completed}).eq("id",task.id);if(error)throw error;await load();}
+  catch(e){setError(e instanceof Error?e.message:"Greška pri ažuriranju zadatka.");}
+ }
+ async function removeTask(taskId:string){
+  setError("");setSuccess("");
+  try{const db=createClient();const {error}=await db.from("project_tasks").delete().eq("id",taskId);if(error)throw error;setSuccess("Zadatak je uklonjen.");await load();}
+  catch(e){setError(e instanceof Error?e.message:"Greška pri brisanju zadatka.");}
  }
  async function addExpense(e:React.FormEvent){
   e.preventDefault();setError("");setSuccess("");
@@ -222,6 +251,13 @@ export default function Projekt(){
   <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><Link href="/dashboard">← Nadzorna ploča</Link></nav>
   <header className="pagehead"><div className="eyebrow">{project.city} · {project.property_type}</div><h1>{project.title}</h1><p className="muted">{project.area_m2} m² · {project.status} · {project.progress_percent}% dovršeno</p><div className="progress"><span style={{width:project.progress_percent+"%"}}/></div></header>
   {error&&<div className="notice error" style={{marginBottom:14}}>{error}</div>}{success&&<div className="notice" style={{marginBottom:14}}>{success}</div>}
+  <section className="section"><div className="sectionhead"><div><h2>Napredak projekta</h2><p className="muted">Postotak se automatski računa prema težini dovršenih zadataka.</p></div><strong style={{fontSize:28}}>{project.progress_percent||0}%</strong></div>
+   <div className="progress" style={{height:12,marginBottom:16}}><span style={{width:(project.progress_percent||0)+"%"}}/></div>
+   <div className="panel" style={{marginBottom:14}}><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><strong>{tasks.filter(t=>t.is_completed).length} od {tasks.length} zadataka dovršeno</strong><span className="muted">{tasks.reduce((sum,t)=>sum+Number(t.weight),0)>0?Math.round(tasks.filter(t=>t.is_completed).reduce((sum,t)=>sum+Number(t.weight),0)/tasks.reduce((sum,t)=>sum+Number(t.weight),0)*100):0}% po težini</span></div></div>
+   {tasks.length===0&&<p className="muted">Još nema zadataka. Dodajte faze i radove kako bi se napredak počeo računati.</p>}
+   <div className="list">{tasks.map(task=><div className="item" key={task.id}><div style={{display:"flex",alignItems:"center",gap:12,flex:1}}><input type="checkbox" checked={task.is_completed} onChange={()=>toggleTask(task)} aria-label={"Označi zadatak: "+task.title}/><div><strong style={{textDecoration:task.is_completed?"line-through":"none"}}>{task.title}</strong><p className="muted">{task.phase} · težina {Number(task.weight)}</p></div></div><div style={{display:"flex",alignItems:"center",gap:8}}><span className="pill">{task.is_completed?"Dovršeno":"U tijeku"}</span><button type="button" className="light" onClick={()=>removeTask(task.id)}>Ukloni</button></div></div>)}</div>
+   <form className="form panel" onSubmit={addTask} style={{marginTop:16}}><h3>Dodaj zadatak</h3><div className="field"><label>Naziv radova / zadatka</label><input required minLength={2} maxLength={160} value={taskTitle} onChange={e=>setTaskTitle(e.target.value)} placeholder="Npr. Postavljanje keramike u kupaonici"/></div><div className="grid2"><div className="field"><label>Faza</label><select value={taskPhase} onChange={e=>setTaskPhase(e.target.value)}><option>Priprema</option><option>Rušenje</option><option>Instalacije</option><option>Građevinski radovi</option><option>Podovi i keramika</option><option>Stolarija</option><option>Bojanje i završni radovi</option><option>Namještaj i oprema</option><option>Ostalo</option></select></div><div className="field"><label>Težina zadatka</label><input type="number" min="0.1" max="1000" step="0.1" value={taskWeight} onChange={e=>setTaskWeight(e.target.value)}/><small className="muted">Veća težina znači veći utjecaj na ukupni postotak.</small></div></div><button type="submit" disabled={taskBusy}>{taskBusy?"Dodajem…":"Dodaj zadatak"}</button></form>
+  </section>
   <div className="panel"><h2>Opis projekta</h2><p>{project.description||"Nema dodatnog opisa."}</p><p className="muted">Budžet: {project.budget_eur?Number(project.budget_eur).toLocaleString("hr-HR")+" €":"Nije naveden"}</p></div>
   {client?<section className="section"><h2>Usporedba ponuda</h2>
    {comparableQuotes.length>0&&<div className="grid2" style={{marginBottom:16}}>
