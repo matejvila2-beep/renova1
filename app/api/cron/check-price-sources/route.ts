@@ -39,8 +39,9 @@ export async function GET(request: Request) {
       }
       const response = await fetch(parsed.toString(), {
         method: "GET",
-        redirect: "follow",
-        headers: { "User-Agent": "RENOVA-PriceSourceMonitor/1.0 (+https://renova-platform-eta.vercel.app)" },
+        redirect: "error",
+        cache: "no-store",
+        headers: { "User-Agent": "RENOVA-PriceSourceMonitor/1.0" },
         signal: AbortSignal.timeout(10000),
       });
       status = response.status;
@@ -49,8 +50,23 @@ export async function GET(request: Request) {
       if (!contentType.includes("text/html") && !contentType.includes("text/plain") && !contentType.includes("application/json")) {
         throw new Error("Unsupported content type");
       }
-      const body = await response.text();
-      if (body.length > 1_000_000) throw new Error("Source page exceeds 1 MB check limit");
+      const contentLength = Number(response.headers.get("content-length") || 0);
+      if (contentLength > 1_000_000) throw new Error("Source page exceeds 1 MB check limit");
+      if (!response.body) throw new Error("Source returned an empty response body");
+      const reader = response.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let totalBytes = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        totalBytes += value.byteLength;
+        if (totalBytes > 1_000_000) {
+          await reader.cancel();
+          throw new Error("Source page exceeds 1 MB check limit");
+        }
+        chunks.push(value);
+      }
+      const body = Buffer.concat(chunks.map((chunk) => Buffer.from(chunk)));
       hash = createHash("sha256").update(body).digest("hex");
     } catch (e) {
       failure = e instanceof Error ? e.message.slice(0, 300) : "Unknown fetch error";
@@ -58,7 +74,7 @@ export async function GET(request: Request) {
 
     const changed = !!hash && !!source.last_content_hash && hash !== source.last_content_hash;
     const checkedAt = new Date().toISOString();
-    await db.from("price_sources").update({
+    const { error: updateError } = await db.from("price_sources").update({
       last_checked_at: checkedAt,
       last_http_status: status,
       last_content_hash: hash || source.last_content_hash,
@@ -66,7 +82,7 @@ export async function GET(request: Request) {
       last_error: failure,
       updated_at: checkedAt,
     }).eq("id", source.id);
-    await db.from("price_source_checks").insert({
+    const { error: historyError } = await db.from("price_source_checks").insert({
       source_id: source.id,
       checked_at: checkedAt,
       http_status: status,
@@ -74,7 +90,14 @@ export async function GET(request: Request) {
       changed,
       error: failure,
     });
-    results.push({ source: source.source_name, status, changed, ...(failure ? { error: failure } : {}) });
+    const writeError = updateError || historyError;
+    results.push({
+      source: source.source_name,
+      status,
+      changed,
+      ...(failure ? { error: failure } : {}),
+      ...(writeError ? { error: "Database write failed: " + writeError.message } : {}),
+    });
   }
 
   return NextResponse.json({
