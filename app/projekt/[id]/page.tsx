@@ -105,7 +105,8 @@ export default function Projekt(){
   const rate=item.vatRateNumber/100;
   const gross=item.priceIncludesVat?base:base*(1+rate);
   const net=item.priceIncludesVat?(rate>0?base/(1+rate):base):base;
-  return {...item,net:roundMoney(net),vat:roundMoney(gross-net),gross:roundMoney(gross)};
+  const grossRounded=roundMoney(gross);const netRounded=roundMoney(net);
+  return {...item,net:netRounded,vat:roundMoney(grossRounded-netRounded),gross:grossRounded};
  });
  const totalNet=roundMoney(pricedItems.reduce((sum,item)=>sum+item.net,0));
  const totalVat=roundMoney(pricedItems.reduce((sum,item)=>sum+item.vat,0));
@@ -126,7 +127,8 @@ export default function Projekt(){
    const rate=Number(item.vat_rate_percent)||0;
    const gross=item.price_includes_vat?base:base*(1+rate/100);
    const net=item.price_includes_vat?(rate>0?base/(1+rate/100):base):base;
-   return {item,net:roundMoney(net),vat:roundMoney(gross-net),gross:roundMoney(gross)};
+   const grossRounded=roundMoney(gross);const netRounded=roundMoney(net);
+   return {item,net:netRounded,vat:roundMoney(grossRounded-netRounded),gross:grossRounded};
   });
   const netTotal=roundMoney(calculations.reduce((sum,row)=>sum+row.net,0));
   const vatTotal=roundMoney(calculations.reduce((sum,row)=>sum+row.vat,0));
@@ -178,7 +180,7 @@ export default function Projekt(){
    const fullDescription=[description.trim(),description.trim()?"":"Ponuda radova:",breakdown,"",`NETO: ${formatEUR(totalNet)}`,`PDV: ${formatEUR(totalVat)}`,`UKUPNO S PDV-om: ${formatEUR(total)}`].filter(Boolean).join("\\n").slice(0,2950);
    const {data:createdQuote,error}=await db.from("quotes").insert({project_id:id,contractor_id:user.id,total_eur:Number(total.toFixed(2)),description:fullDescription,status:"sent"}).select("id").single();
    if(error)throw error;
-   const {error:lineItemsError}=await db.from("quote_line_items").insert(validItems.map(item=>({quote_id:createdQuote.id,name:item.name.trim(),category:item.category,quantity:item.quantityNumber,unit:item.unit.trim(),unit_price_eur:Number(item.priceNumber.toFixed(2)),vat_rate_percent:Number(item.vatRate),price_includes_vat:item.priceIncludesVat,line_total_eur:Number(item.gross.toFixed(2))})));
+   const {error:lineItemsError}=await db.from("quote_line_items").insert(pricedItems.map(item=>({quote_id:createdQuote.id,name:item.name.trim(),category:item.category,quantity:item.quantityNumber,unit:item.unit.trim(),unit_price_eur:Number(item.priceNumber.toFixed(2)),vat_rate_percent:Number(item.vatRate),price_includes_vat:item.priceIncludesVat,line_total_eur:Number(item.gross.toFixed(2))})));
    if(lineItemsError){await db.from("quotes").delete().eq("id",createdQuote.id);throw lineItemsError;}
    setItems([newItem()]);setDescription("");setSuccess("Ponuda je poslana klijentu.");await load();
   }catch(e){setError(e instanceof Error?e.message:"Greška pri slanju ponude.");}
