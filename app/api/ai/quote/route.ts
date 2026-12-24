@@ -1,0 +1,106 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+
+export const runtime = "nodejs";
+export const maxDuration = 30;
+
+type WorkItem = { name: string; quantity: number; unit: string; unitPrice: number };
+
+export async function POST(request: Request) {
+  try {
+    const authorization = request.headers.get("authorization");
+    const token = authorization?.startsWith("Bearer ") ? authorization.slice(7) : "";
+    if (!token) return NextResponse.json({ error: "Prijavi se za korištenje AI pomoćnika." }, { status: 401 });
+
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const gatewayKey = process.env.AI_GATEWAY_API_KEY;
+    if (!supabaseUrl || !anonKey || !gatewayKey) {
+      return NextResponse.json({ error: "AI pomoćnik trenutačno nije potpuno konfiguriran." }, { status: 503 });
+    }
+
+    const supabase = createClient(supabaseUrl, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !user) return NextResponse.json({ error: "Sesija je istekla. Prijavi se ponovno." }, { status: 401 });
+
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles").select("role").eq("id", user.id).single();
+    if (profileError || profile?.role !== "contractor") {
+      return NextResponse.json({ error: "AI sastavljanje ponuda dostupno je samo prijavljenim izvođačima." }, { status: 403 });
+    }
+
+    const payload = await request.json();
+    const project = payload?.project || {};
+    const contractor = payload?.contractor || {};
+    const items = payload?.items;
+    if (!Array.isArray(items) || items.length < 1 || items.length > 30) {
+      return NextResponse.json({ error: "Dodaj od 1 do 30 stavki radova." }, { status: 400 });
+    }
+    const cleanItems: WorkItem[] = [];
+    for (const raw of items) {
+      const name = String(raw?.name || "").trim().slice(0, 120);
+      const unit = String(raw?.unit || "").trim().slice(0, 24);
+      const quantity = Number(raw?.quantity);
+      const unitPrice = Number(raw?.unitPrice);
+      if (!name || !unit || !Number.isFinite(quantity) || quantity <= 0 ||
+          !Number.isFinite(unitPrice) || unitPrice < 0 || quantity > 100000 || unitPrice > 10000000) {
+        return NextResponse.json({ error: "Provjeri naziv, količinu, jedinicu i cijenu svake stavke." }, { status: 400 });
+      }
+      cleanItems.push({ name, unit, quantity, unitPrice });
+    }
+
+    const safeProject = {
+      title: String(project.title || "Projekt renovacije").slice(0, 140),
+      property_type: String(project.property_type || "").slice(0, 80),
+      city: String(project.city || "").slice(0, 100),
+      area_m2: Number(project.area_m2) || null,
+      description: String(project.description || "").slice(0, 1800),
+    };
+    const safeContractor = {
+      company_name: String(contractor.company_name || "").slice(0, 120),
+      description: String(contractor.description || "").slice(0, 600),
+      services: String(contractor.services || "").slice(0, 400),
+    };
+
+    const prompt = `Ti si stručni asistent hrvatske platforme RENOVA koji pomaže izvođačima sastaviti jasne i profesionalne ponude za renovaciju. Piši isključivo na hrvatskom jeziku, prirodno i poslovno.
+
+Podaci projekta (ne izmišljaj ništa):
+${JSON.stringify(safeProject)}
+Podaci izvođača:
+${JSON.stringify(safeContractor)}
+Stavke i cijene koje je unio izvođač:
+${JSON.stringify(cleanItems)}
+
+Sastavi profesionalni opis ponude spreman za slanje klijentu. Uključi kratak uvod, opseg radova kao preglednu listu, količine/jedinice i jedinične cijene iz unosa, te završnu napomenu. Ne mijenjaj, ne procjenjuj i ne izmišljaj cijene, količine, materijale, rokove, jamstva, PDV ili uvjete plaćanja. Ako neki podatak nije unesen, nemoj ga pretpostaviti. Ne računaj ukupnu cijenu; aplikacija je računa zasebno. Ako su materijali ili rokovi nepoznati, jasno napiši da se dogovaraju s klijentom. Bez Markdown tablica. Maksimalno 1800 znakova.`;
+
+    const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${gatewayKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "openai/gpt-4.1-mini",
+        messages: [
+          { role: "system", content: "Precizan si pomoćnik za sastavljanje ponuda. Nikad ne izmišljaj komercijalne uvjete ni podatke." },
+          { role: "user", content: prompt },
+        ],
+        temperature: 0.3,
+        max_tokens: 900,
+      }),
+      signal: AbortSignal.timeout(25000),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.error("RENOVA quote AI Gateway error", response.status, result?.error?.message || "unknown");
+      return NextResponse.json({ error: "AI trenutačno ne može sastaviti ponudu. Pokušaj ponovno." }, { status: 502 });
+    }
+    const content = result?.choices?.[0]?.message?.content;
+    const text = typeof content === "string" ? content.trim().slice(0, 2200) : "";
+    if (!text) return NextResponse.json({ error: "AI nije vratio tekst ponude. Pokušaj ponovno." }, { status: 502 });
+    return NextResponse.json({ description: text });
+  } catch (error) {
+    console.error("RENOVA quote assistant failed", error);
+    return NextResponse.json({ error: "Dogodila se greška pri sastavljanju ponude." }, { status: 500 });
+  }
+}
