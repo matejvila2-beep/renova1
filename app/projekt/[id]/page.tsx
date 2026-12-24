@@ -130,7 +130,7 @@ export default function Projekt(){
    const response=await fetch("/api/ai/quote",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({
     project:{title:project.title,property_type:project.property_type,city:project.city,area_m2:project.area_m2,description:project.description},
     contractor:{company_name:contractor?.company_name,description:contractor?.description,services:Array.isArray(contractor?.services)?contractor.services.join(", "):contractor?.services},
-    items:validItems.map(item=>({name:item.name,quantity:item.quantityNumber,unit:item.unit,unitPrice:item.priceNumber}))
+    items:validItems.map(item=>({name:item.name,quantity:item.quantityNumber,unit:item.unit,unitPrice:item.priceNumber,category:item.category,vatRate:Number(item.vatRate),priceIncludesVat:item.priceIncludesVat}))
    })});
    const result=await response.json();if(!response.ok)throw new Error(result.error||"AI nije uspio sastaviti ponudu.");
    setDescription(result.description||"");setSuccess("AI je sastavio nacrt ponude. Pregledaj ga i po potrebi uredi prije slanja.");
