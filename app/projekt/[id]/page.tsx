@@ -8,7 +8,7 @@ type ProjectUpdate={id:string;title:string;body:string|null;photo_paths:string[]
 type ProjectTask={id:string;phase:string;title:string;weight:number;is_completed:boolean;created_by:string;created_at:string;planned_start:string|null;planned_end:string|null;estimated_cost_eur:number};
 type ProjectExpense={id:string;category:string;title:string;vendor:string|null;amount_eur:number;expense_date:string;notes:string|null;created_by:string;receipt_path:string|null;receipt_url?:string|null};
 type ProjectMessage={id:string;body:string;created_at:string};
-type Quote={id:string;contractor_id:string;total_eur:number;description:string|null;status:string;company_name?:string};
+type Quote={id:string;contractor_id:string;total_eur:number;description:string|null;status:string;created_at?:string;company_name?:string};
 type Photo={path:string;url:string;title:string;created_at:string};
 type WorkItem={key:string;name:string;quantity:string;unit:string;unitPrice:string};
 
