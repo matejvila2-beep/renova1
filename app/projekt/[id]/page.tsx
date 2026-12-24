@@ -158,19 +158,19 @@ export default function Projekt(){
      <div style={{display:"grid",gap:10}}>
       {items.map((item,index)=><div key={item.key} className="panel" style={{padding:12}}>
        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:8}}><strong>Stavka {index+1}</strong>{items.length>1&&<button type="button" className="light" onClick={()=>setItems(current=>current.filter(row=>row.key!==item.key))}>Ukloni</button>}</div>
-       <div className="field"><label>Naziv rada / materijala</label><input required maxLength={120} value={item.name} placeholder="Npr. Postavljanje keramičkih pločica" onChange={e=>updateItem(item.key,"name",e.target.value)}/></div>
+       <div className="field"><label>Naziv rada / materijala</label><input required maxLength={80} value={item.name} placeholder="Npr. Postavljanje keramičkih pločica" onChange={e=>updateItem(item.key,"name",e.target.value)}/></div>
        <div className="grid2">
         <div className="field"><label>Količina</label><input required type="number" min="0.01" step="0.01" value={item.quantity} onChange={e=>updateItem(item.key,"quantity",e.target.value)}/></div>
-        <div className="field"><label>Jedinica</label><input required maxLength={24} value={item.unit} placeholder="m², kom, sat…" onChange={e=>updateItem(item.key,"unit",e.target.value)}/></div>
+        <div className="field"><label>Jedinica</label><input required maxLength={12} value={item.unit} placeholder="m², kom, sat…" onChange={e=>updateItem(item.key,"unit",e.target.value)}/></div>
        </div>
        <div className="field"><label>Cijena po jedinici (€)</label><input required type="number" min="0" step="0.01" value={item.unitPrice} placeholder="0,00" onChange={e=>updateItem(item.key,"unitPrice",e.target.value)}/></div>
        <small className="muted">Iznos stavke: {formatEUR((Number(item.quantity)||0)*(Number(item.unitPrice)||0))}</small>
       </div>)}
      </div>
-     <button type="button" className="light" onClick={()=>{if(items.length<30)setItems(current=>[...current,newItem()]);}}>+ Dodaj stavku</button>
+     <button type="button" className="light" onClick={()=>{if(items.length<12)setItems(current=>[...current,newItem()]);}}>+ Dodaj stavku</button>
     </div>
     <div className="panel"><small className="muted">Ukupna cijena ponude</small><h2 style={{margin:"6px 0"}}>{formatEUR(total)}</h2><small className="muted">Zbroj svih unesenih količina × jediničnih cijena. Provjeri uključuje li cijena PDV i sve dogovorene troškove.</small></div>
-    <div className="field"><label>Opis ponude</label><textarea rows={8} maxLength={2950} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Ovdje će se pojaviti AI nacrt. Možeš ga slobodno urediti prije slanja."/><small className="muted">{description.length}/2950 znakova</small></div>
+    <div className="field"><label>Opis ponude</label><textarea rows={8} maxLength={1200} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Ovdje će se pojaviti AI nacrt. Možeš ga slobodno urediti prije slanja."/><small className="muted">{description.length}/1200 znakova</small></div>
     <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
      <button type="button" className="light" disabled={aiBusy||validItems.length!==items.length} onClick={generateDescription}>{aiBusy?"AI sastavlja ponudu…":"✦ Sastavi opis pomoću AI-ja"}</button>
      <button type="submit" disabled={validItems.length!==items.length||total<=0}>Pošalji ponudu klijentu · {formatEUR(total)}</button>
