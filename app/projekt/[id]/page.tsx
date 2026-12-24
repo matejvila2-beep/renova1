@@ -5,7 +5,7 @@ import {useParams} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
 
 type ProjectUpdate={id:string;title:string;body:string|null;photo_paths:string[];created_at:string};
-type ProjectExpense={id:string;category:string;title:string;vendor:string|null;amount_eur:number;expense_date:string;notes:string|null;created_by:string};
+type ProjectExpense={id:string;category:string;title:string;vendor:string|null;amount_eur:number;expense_date:string;notes:string|null;created_by:string;receipt_path:string|null;receipt_url?:string|null};
 type ProjectMessage={id:string;body:string;created_at:string};
 type Quote={id:string;contractor_id:string;total_eur:number;description:string|null;status:string;company_name?:string};
 type Photo={path:string;url:string;title:string;created_at:string};
@@ -30,6 +30,7 @@ export default function Projekt(){
  const [expenseAmount,setExpenseAmount]=useState("");
  const [expenseDate,setExpenseDate]=useState(new Date().toISOString().slice(0,10));
  const [expenseNotes,setExpenseNotes]=useState("");
+ const [receiptFile,setReceiptFile]=useState<File|null>(null);
  const [expenseBusy,setExpenseBusy]=useState(false);
  const [items,setItems]=useState<WorkItem[]>([newItem()]);
  const [description,setDescription]=useState("");
@@ -64,7 +65,13 @@ export default function Projekt(){
   const enrichedQuotes=(q.data||[]).map((item:any)=>({...item,company_name:companyNames.get(item.contractor_id)||"Izvođač"}));
   if(ex.error)throw ex.error;if(member.error)throw member.error;
   setIsProjectMember(!!member.data);
-  setProject(p.data);setProfile(me.data);setContractor(cp.data);setQuotes(enrichedQuotes);setUpdates(u.data||[]);setMessages(m.data||[]);setExpenses(ex.data||[]);
+  const expenseRows=(ex.data||[]) as ProjectExpense[];
+  const expensesWithUrls=await Promise.all(expenseRows.map(async item=>{
+   if(!item.receipt_path)return {...item,receipt_url:null};
+   const {data,error}=await db.storage.from("project-photos").createSignedUrl(item.receipt_path,3600);
+   return {...item,receipt_url:error?null:data.signedUrl};
+  }));
+  setProject(p.data);setProfile(me.data);setContractor(cp.data);setQuotes(enrichedQuotes);setUpdates(u.data||[]);setMessages(m.data||[]);setExpenses(expensesWithUrls);
   const paths=(u.data||[]).flatMap((item:ProjectUpdate)=> (item.photo_paths||[]).map(path=>({path,title:item.title,created_at:item.created_at})));
   const signed=await Promise.all(paths.map(async (photo:any)=>{const {data,error}=await db.storage.from("project-photos").createSignedUrl(photo.path,3600);return error?null:{...photo,url:data.signedUrl};}));
   setPhotos(signed.filter(Boolean) as Photo[]);
@@ -119,13 +126,26 @@ export default function Projekt(){
   const amount=Number(expenseAmount);
   if(!expenseTitle.trim()||expenseTitle.trim().length<2) {setError("Unesi naziv troška.");return;}
   if(!Number.isFinite(amount)||amount<=0||amount>100000000){setError("Unesi valjan iznos veći od 0 €.");return;}
+  if(receiptFile&&(!["application/pdf","image/jpeg","image/png","image/webp","image/heic"].includes(receiptFile.type)||receiptFile.size>10*1024*1024)){setError("Račun mora biti PDF ili slika (JPG, PNG, WEBP, HEIC) do 10 MB.");return;}
   setExpenseBusy(true);
+  let uploadedReceipt:string|null=null;
   try{
    const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("Prijava je istekla.");
-   const {error}=await db.from("project_expenses").insert({project_id:id,created_by:user.id,category:expenseCategory,title:expenseTitle.trim(),vendor:expenseVendor.trim()||null,amount_eur:Number(amount.toFixed(2)),expense_date:expenseDate,notes:expenseNotes.trim()||null});
+   if(receiptFile){
+    const safeName=receiptFile.name.toLowerCase().replace(/[^a-z0-9._-]+/g,"-");
+    uploadedReceipt=id+"/receipts/"+crypto.randomUUID()+"-"+safeName;
+    const {error:uploadError}=await db.storage.from("project-photos").upload(uploadedReceipt,receiptFile,{contentType:receiptFile.type,upsert:false});
+    if(uploadError)throw uploadError;
+   }
+   const {error}=await db.from("project_expenses").insert({project_id:id,created_by:user.id,category:expenseCategory,title:expenseTitle.trim(),vendor:expenseVendor.trim()||null,amount_eur:Number(amount.toFixed(2)),expense_date:expenseDate,notes:expenseNotes.trim()||null,receipt_path:uploadedReceipt});
    if(error)throw error;
-   setExpenseTitle("");setExpenseVendor("");setExpenseAmount("");setExpenseNotes("");setSuccess("Trošak je spremljen.");await load();
-  }catch(e){setError(e instanceof Error?e.message:"Greška pri spremanju troška.");}
+   setExpenseTitle("");setExpenseVendor("");setExpenseAmount("");setExpenseNotes("");setReceiptFile(null);
+   const receiptPicker=document.getElementById("expense-receipt-input") as HTMLInputElement|null;if(receiptPicker)receiptPicker.value="";
+   setSuccess("Trošak i račun su spremljeni.");await load();
+  }catch(e){
+   if(uploadedReceipt){const db=createClient();await db.storage.from("project-photos").remove([uploadedReceipt]);}
+   setError(e instanceof Error?e.message:"Greška pri spremanju troška.");
+  }
   finally{setExpenseBusy(false);}
  }
  async function deleteExpense(expenseId:string){
@@ -227,12 +247,13 @@ export default function Projekt(){
       <div className="field"><label>Iznos (€)</label><input required type="number" min="0.01" max="100000000" step="0.01" value={expenseAmount} onChange={e=>setExpenseAmount(e.target.value)} placeholder="0,00"/></div>
       <div className="field"><label>Trgovina / izvođač (opcionalno)</label><input maxLength={120} value={expenseVendor} onChange={e=>setExpenseVendor(e.target.value)} placeholder="Naziv dobavljača"/></div>
      </div>
+     <div className="field"><label>Račun / potvrda (opcionalno)</label><input id="expense-receipt-input" type="file" accept="application/pdf,image/jpeg,image/png,image/webp,image/heic" onChange={e=>setReceiptFile(e.target.files?.[0]||null)}/><small className="muted">{receiptFile?receiptFile.name:"PDF ili slika, najviše 10 MB"}</small></div>
      <div className="field"><label>Napomena (opcionalno)</label><textarea rows={2} maxLength={1000} value={expenseNotes} onChange={e=>setExpenseNotes(e.target.value)} placeholder="Detalji, račun ili dogovor…"/></div>
      <button disabled={expenseBusy}>{expenseBusy?"Spremam…":"Spremi trošak"}</button>
     </form>
    </div>
    <div className="list" style={{marginTop:16}}>{expenses.map(item=><article className="item" key={item.id}>
-    <div style={{flex:1}}><strong>{item.title}</strong><p className="muted" style={{margin:"4px 0"}}>{({materijal:"Materijal",radovi:"Radovi",oprema:"Oprema",prijevoz:"Prijevoz",ostalo:"Ostalo"} as Record<string,string>)[item.category]||item.category} · {new Date(item.expense_date+"T12:00:00").toLocaleDateString("hr-HR")}{item.vendor?" · "+item.vendor:""}</p>{item.notes&&<p className="muted">{item.notes}</p>}<strong>{formatEUR(Number(item.amount_eur))}</strong></div>
+    <div style={{flex:1}}><strong>{item.title}</strong><p className="muted" style={{margin:"4px 0"}}>{({materijal:"Materijal",radovi:"Radovi",oprema:"Oprema",prijevoz:"Prijevoz",ostalo:"Ostalo"} as Record<string,string>)[item.category]||item.category} · {new Date(item.expense_date+"T12:00:00").toLocaleDateString("hr-HR")}{item.vendor?" · "+item.vendor:""}</p>{item.notes&&<p className="muted">{item.notes}</p>}{item.receipt_url&&<p><a href={item.receipt_url} target="_blank" rel="noreferrer">Otvori priloženi račun ↗</a></p>}<strong>{formatEUR(Number(item.amount_eur))}</strong></div>
     {item.created_by===profile?.id&&<button type="button" className="light" onClick={()=>deleteExpense(item.id)}>Obriši</button>}
    </article>)}{expenses.length===0&&<p className="muted">Još nema evidentiranih troškova.</p>}</div>
   </section>}
