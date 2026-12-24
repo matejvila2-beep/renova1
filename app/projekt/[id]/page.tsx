@@ -153,6 +153,25 @@ export default function Projekt(){
   try{const db=createClient();const {error}=await db.from("project_expenses").delete().eq("id",expenseId);if(error)throw error;setSuccess("Trošak je obrisan.");await load();}
   catch(e){setError(e instanceof Error?e.message:"Greška pri brisanju troška.");}
  }
+ function exportExpenseReport(){
+  const popup=window.open("","_blank");
+  if(!popup){setError("Preglednik je blokirao izvještaj. Dopusti skočne prozore za ovu stranicu i pokušaj ponovno.");return;}
+  const esc=(value:unknown)=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char] as string));
+  const categoryNames:Record<string,string>={materijal:"Materijal",radovi:"Radovi",oprema:"Oprema",prijevoz:"Prijevoz",ostalo:"Ostalo"};
+  const totalExpenses=expenses.reduce((sum,item)=>sum+Number(item.amount_eur||0),0);
+  const categoryTotals=Object.entries(expenses.reduce((totals,item)=>({...totals,[item.category]:(totals[item.category]||0)+Number(item.amount_eur||0)}),{} as Record<string,number>));
+  const rows=expenses.map(item=>`<tr><td>${esc(new Date(item.expense_date+"T12:00:00").toLocaleDateString("hr-HR"))}</td><td>${esc(categoryNames[item.category]||item.category)}</td><td><strong>${esc(item.title)}</strong>${item.notes?`<br><small>${esc(item.notes)}</small>`:""}</td><td>${esc(item.vendor||"—")}</td><td class="amount">${esc(formatEUR(Number(item.amount_eur)))}</td><td>${item.receipt_url?`<a href="${esc(item.receipt_url)}" target="_blank">Otvori račun</a>`:"—"}</td></tr>`).join("");
+  const generated=new Date().toLocaleString("hr-HR");
+  popup.document.open();
+  popup.document.write(`<!doctype html><html lang="hr"><head><meta charset="utf-8"><title>Izvještaj troškova — ${esc(project.title)}</title><style>
+   *{box-sizing:border-box}body{font:14px Arial,sans-serif;color:#202522;margin:32px;line-height:1.45}h1{font-size:25px;margin:0 0 6px}h2{font-size:17px;margin:24px 0 8px}.muted{color:#66716b}.meta{margin:0 0 24px}.summary{display:flex;gap:12px;margin:18px 0}.card{border:1px solid #dce2dd;border-radius:10px;padding:14px;flex:1}.big{font-size:21px;font-weight:700;margin-top:5px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border-bottom:1px solid #e1e5e2;padding:10px 8px;text-align:left;vertical-align:top}th{background:#f3f5f3;font-size:12px}.amount{text-align:right;white-space:nowrap;font-weight:700}a{color:#246b50}.footer{margin-top:30px;font-size:11px;color:#77817b}@media print{body{margin:12mm}.no-print{display:none}.card{break-inside:avoid}tr{break-inside:avoid}a{color:#202522;text-decoration:none}}@page{size:A4;margin:12mm}
+  </style></head><body><h1>RENOVA DOM — Izvještaj troškova</h1><p class="meta muted">${esc(project.title)} · ${esc(project.city||"")} · Izrađeno: ${esc(generated)}</p>
+  <div class="summary"><div class="card"><div class="muted">Ukupno evidentirano</div><div class="big">${esc(formatEUR(totalExpenses))}</div></div><div class="card"><div class="muted">Početni budžet</div><div class="big">${project.budget_eur?esc(formatEUR(Number(project.budget_eur))):"Nije zadan"}</div></div><div class="card"><div class="muted">Preostali budžet</div><div class="big">${project.budget_eur?esc(formatEUR(Math.max(0,Number(project.budget_eur)-totalExpenses))):"—"}</div></div></div>
+  <h2>Pregled po kategorijama</h2><table><thead><tr><th>Kategorija</th><th class="amount">Ukupno</th></tr></thead><tbody>${categoryTotals.map(([category,amount])=>`<tr><td>${esc(categoryNames[category]||category)}</td><td class="amount">${esc(formatEUR(amount))}</td></tr>`).join("")||'<tr><td colspan="2">Nema evidentiranih troškova.</td></tr>'}</tbody></table>
+  <h2>Pojedinačni troškovi</h2><table><thead><tr><th>Datum</th><th>Kategorija</th><th>Opis</th><th>Dobavljač</th><th class="amount">Iznos</th><th>Račun</th></tr></thead><tbody>${rows||'<tr><td colspan="6">Nema evidentiranih troškova.</td></tr>'}</tbody></table>
+  <p class="footer">Izvještaj je generiran iz podataka evidentiranih u RENOVA DOM-u. Priloženi računi otvaraju se putem privatnih poveznica koje su vremenski ograničene.</p><div class="no-print" style="margin-top:24px"><button onclick="window.print()">Ispis / Spremi kao PDF</button></div><script>window.onload=()=>setTimeout(()=>window.print(),300)</script></body></html>`);
+  popup.document.close();
+ }
  async function postMessage(e:React.FormEvent){
   e.preventDefault();setError("");setSuccess("");
   try{const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("Prijava je istekla.");
@@ -232,6 +251,7 @@ export default function Projekt(){
    </form>
   </div>}
   {isProjectMember&&<section className="section"><h2>Troškovi projekta</h2>
+   <div style={{display:"flex",justifyContent:"flex-end",marginBottom:12}}><button type="button" className="light" onClick={exportExpenseReport}>Izvezi izvještaj / Spremi kao PDF</button></div>
    <div className="grid2" style={{marginBottom:16}}>
     <div className="panel"><small className="muted">Ukupno evidentirano</small><h2 style={{margin:"8px 0"}}>{formatEUR(expenses.reduce((sum,item)=>sum+Number(item.amount_eur||0),0))}</h2><small className="muted">{expenses.length} {expenses.length===1?"trošak":expenses.length<5?"troška":"troškova"}</small></div>
     <div className="panel"><small className="muted">Preostalo od budžeta</small><h2 style={{margin:"8px 0"}}>{project.budget_eur?formatEUR(Math.max(0,Number(project.budget_eur)-expenses.reduce((sum,item)=>sum+Number(item.amount_eur||0),0))):"—"}</h2><small className="muted">{project.budget_eur?"U odnosu na početni budžet projekta":"Budžet nije zadan"}</small></div>
