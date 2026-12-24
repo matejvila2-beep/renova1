@@ -27,7 +27,10 @@ export async function GET(request: Request) {
   if (error) return NextResponse.json({ error: "Could not load price sources" }, { status: 500 });
 
   const results: Array<{ source: string; status: number | null; changed: boolean; error?: string }> = [];
-  for (const source of sources || []) {
+  const sourceRows = sources || [];
+  for (let index = 0; index < sourceRows.length; index += 5) {
+    const batch = sourceRows.slice(index, index + 5);
+    const batchResults = await Promise.all(batch.map(async (source) => {
     let status: number | null = null;
     let hash: string | null = null;
     let failure: string | null = null;
@@ -109,13 +112,15 @@ export async function GET(request: Request) {
       error: failure,
     });
     const writeError = updateError || historyError;
-    results.push({
+    return {
       source: source.source_name,
       status,
       changed,
       ...(failure ? { error: failure } : {}),
       ...(writeError ? { error: "Database write failed: " + writeError.message } : {}),
-    });
+    };
+    }));
+    results.push(...batchResults);
   }
 
   return NextResponse.json({
