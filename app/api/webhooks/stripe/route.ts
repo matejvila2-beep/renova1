@@ -36,9 +36,9 @@ export async function POST(request: Request) {
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
   const stripeKey = process.env.STRIPE_SECRET_KEY;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  if (!webhookSecret || !stripeKey || !supabaseUrl || !serviceKey) {
+  if (!webhookSecret || !stripeKey || !supabaseUrl || !publishableKey) {
     return NextResponse.json({ error: "Webhook nije konfiguriran." }, { status: 503 });
   }
   if (!verifyStripeSignature(rawBody, signature, webhookSecret)) {
@@ -59,44 +59,53 @@ export async function POST(request: Request) {
         : object.parent?.subscription_details?.subscription || object.lines?.data?.[0]?.parent?.subscription_item_details?.subscription || null;
     }
 
-    const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const db = createClient(supabaseUrl, publishableKey, { auth: { persistSession: false, autoRefreshToken: false } });
     if (subscriptionId) {
       const subscription = await stripeGet(`/v1/subscriptions/${encodeURIComponent(subscriptionId)}`, stripeKey);
       const contractorId = subscription?.metadata?.supabase_user_id;
-      const planValue = subscription?.metadata?.plan;
-      const intervalValue = subscription?.metadata?.billing_interval;
-      if (!contractorId || !["start", "pro", "business"].includes(planValue) || !["month", "year"].includes(intervalValue)) {
+      const plan = subscription?.metadata?.plan;
+      const interval = subscription?.metadata?.billing_interval;
+      if (!contractorId || !["start", "pro", "business"].includes(plan) || !["month", "year"].includes(interval)) {
         console.error("RENOVA webhook missing or invalid subscription metadata", subscriptionId);
         return NextResponse.json({ error: "Pretplata nema valjane RENOVA metapodatke." }, { status: 400 });
       }
-      const status = String(subscription.status || "incomplete");
-      const paidState = ["active", "trialing", "past_due"].includes(status);
+      const rawStatus = String(subscription.status || "incomplete");
+      const status = ["active", "trialing", "past_due", "incomplete", "unpaid", "canceled"].includes(rawStatus) ? rawStatus : "incomplete";
       const customerId = typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id || null;
       const periodStart = subscription.current_period_start ? new Date(subscription.current_period_start * 1000).toISOString() : null;
       const periodEnd = subscription.current_period_end ? new Date(subscription.current_period_end * 1000).toISOString() : null;
-      const row = {
-        contractor_id: contractorId,
-        plan: paidState ? planValue : "free",
-        billing_interval: paidState ? intervalValue : null,
-        status: ["active", "trialing", "past_due", "incomplete", "unpaid", "canceled"].includes(status) ? status : "incomplete",
-        stripe_customer_id: customerId,
-        stripe_subscription_id: paidState ? subscription.id : null,
-        current_period_start: periodStart,
-        current_period_end: periodEnd,
-        cancel_at_period_end: Boolean(subscription.cancel_at_period_end),
-        updated_at: new Date().toISOString(),
-      };
-      const { error } = await admin.from("contractor_subscriptions").upsert(row, { onConflict: "contractor_id" });
+      const { error } = await db.rpc("process_renova_stripe_event", {
+        p_webhook_secret: webhookSecret,
+        p_event_id: String(event.id),
+        p_event_type: String(event.type || "unknown"),
+        p_subscription_id: subscription.id,
+        p_contractor_id: contractorId,
+        p_plan: plan,
+        p_interval: interval,
+        p_status: status,
+        p_customer_id: customerId,
+        p_period_start: periodStart,
+        p_period_end: periodEnd,
+        p_cancel_at_period_end: Boolean(subscription.cancel_at_period_end),
+      });
+      if (error) throw error;
+    } else {
+      const { error } = await db.rpc("process_renova_stripe_event", {
+        p_webhook_secret: webhookSecret,
+        p_event_id: String(event.id),
+        p_event_type: String(event.type || "unknown"),
+        p_subscription_id: null,
+        p_contractor_id: null,
+        p_plan: null,
+        p_interval: null,
+        p_status: null,
+        p_customer_id: null,
+        p_period_start: null,
+        p_period_end: null,
+        p_cancel_at_period_end: false,
+      });
       if (error) throw error;
     }
-
-    const { error: eventError } = await admin.from("stripe_webhook_events").upsert({
-      id: String(event.id),
-      event_type: String(event.type || "unknown"),
-      stripe_subscription_id: subscriptionId,
-      processed_at: new Date().toISOString(),
-    }, { onConflict: "id", ignoreDuplicates: true });
-    if (eventError) throw eventError;
     return NextResponse.json({ received: true });
   } catch (error) {
     console.error("RENOVA Stripe webhook processing failed", error);
