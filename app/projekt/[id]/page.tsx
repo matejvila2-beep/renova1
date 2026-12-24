@@ -6,7 +6,7 @@ import {createClient} from "@/lib/supabase/client";
 
 type ProjectUpdate={id:string;title:string;body:string|null;photo_paths:string[];created_at:string};
 type ProjectMessage={id:string;body:string;created_at:string};
-type Quote={id:string;total_eur:number;description:string|null;status:string};
+type Quote={id:string;contractor_id:string;total_eur:number;description:string|null;status:string;company_name?:string};
 type Photo={path:string;url:string;title:string;created_at:string};
 
 export default function Projekt(){
@@ -38,7 +38,13 @@ export default function Projekt(){
    db.from("project_messages").select("*").eq("project_id",id).order("created_at",{ascending:true})
   ]);
   if(p.error)throw p.error;if(me.error)throw me.error;
-  setProject(p.data);setProfile(me.data);setQuotes(q.data||[]);setUpdates(u.data||[]);setMessages(m.data||[]);
+  const contractorIds=Array.from(new Set((q.data||[]).map((item:any)=>item.contractor_id).filter(Boolean)));
+  const {data:contractors}=contractorIds.length
+   ? await db.from("contractor_profiles").select("user_id,company_name").in("user_id",contractorIds)
+   : {data:[] as any[]};
+  const companyNames=new Map((contractors||[]).map((item:any)=>[item.user_id,item.company_name]));
+  const enrichedQuotes=(q.data||[]).map((item:any)=>({...item,company_name:companyNames.get(item.contractor_id)||"Izvođač"}));
+  setProject(p.data);setProfile(me.data);setQuotes(enrichedQuotes);setUpdates(u.data||[]);setMessages(m.data||[]);
   const paths=(u.data||[]).flatMap((item:ProjectUpdate)=> (item.photo_paths||[]).map(path=>({path,title:item.title,created_at:item.created_at})));
   const signed=await Promise.all(paths.map(async (photo:any)=>{const {data,error}=await db.storage.from("project-photos").createSignedUrl(photo.path,3600);return error?null:{...photo,url:data.signedUrl};}));
   setPhotos(signed.filter(Boolean) as Photo[]);
@@ -88,12 +94,26 @@ export default function Projekt(){
  }
  if(!project)return <main className="page"><div className="wrap"><Link href="/dashboard">← Nadzorna ploča</Link><p>{error||"Učitavam projekt…"}</p></div></main>;
  const client=profile?.role==="client";
+ const comparableQuotes=quotes.filter(q=>q.status==="sent"||q.status==="accepted");
+ const sortedQuotes=[...comparableQuotes].sort((a,b)=>Number(a.total_eur)-Number(b.total_eur));
+ const lowestQuote=sortedQuotes[0];
+ const averageQuote=comparableQuotes.length?comparableQuotes.reduce((sum,q)=>sum+Number(q.total_eur),0)/comparableQuotes.length:0;
  return <main className="page"><div className="wrap">
   <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><Link href="/dashboard">← Nadzorna ploča</Link></nav>
   <header className="pagehead"><div className="eyebrow">{project.city} · {project.property_type}</div><h1>{project.title}</h1><p className="muted">{project.area_m2} m² · {project.status} · {project.progress_percent}% dovršeno</p><div className="progress"><span style={{width:project.progress_percent+"%"}}/></div></header>
   {error&&<div className="notice error" style={{marginBottom:14}}>{error}</div>}{success&&<div className="notice" style={{marginBottom:14}}>{success}</div>}
   <div className="panel"><h2>Opis projekta</h2><p>{project.description||"Nema dodatnog opisa."}</p><p className="muted">Budžet: {project.budget_eur?Number(project.budget_eur).toLocaleString("hr-HR")+" €":"Nije naveden"}</p></div>
-  {client?<section className="section"><h2>Ponude izvođača</h2><div className="list">{quotes.map(q=><div className="item" key={q.id}><div><h3>{Number(q.total_eur).toLocaleString("hr-HR")} €</h3><p className="muted">{q.description}</p><span className="pill">{q.status}</span></div>{q.status==="sent"&&project.status!=="quoted"&&<div style={{display:"flex",gap:8}}><button onClick={()=>decide(q.id,"accepted")}>Prihvati</button><button className="light" onClick={()=>decide(q.id,"rejected")}>Odbij</button></div>}</div>)}{quotes.length===0&&<p className="muted">Još nema pristiglih ponuda.</p>}</div></section>:project.status==="open"&&<div className="panel" style={{marginTop:24}}><h2>Pošalji ponudu</h2><form className="form" onSubmit={offer}><div className="field"><label>Ukupna cijena (€)</label><input required type="number" min="0" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)}/></div><div className="field"><label>Opis ponude</label><textarea value={description} onChange={e=>setDescription(e.target.value)}/></div><button>Pošalji ponudu</button></form></div>}
+  {client?<section className="section"><h2>Usporedba ponuda</h2>
+   {comparableQuotes.length>0&&<div className="grid2" style={{marginBottom:16}}>
+    <div className="panel"><small className="muted">Najpovoljnija ponuda</small><h2 style={{margin:"8px 0"}}>{Number(lowestQuote?.total_eur||0).toLocaleString("hr-HR")} €</h2><strong>{lowestQuote?.company_name}</strong></div>
+    <div className="panel"><small className="muted">Prosjek pristiglih ponuda</small><h2 style={{margin:"8px 0"}}>{averageQuote.toLocaleString("hr-HR",{maximumFractionDigits:2})} €</h2><span className="muted">{comparableQuotes.length} {comparableQuotes.length===1?"ponuda":comparableQuotes.length<5?"ponude":"ponuda"} za usporedbu</span></div>
+   </div>}
+   <div className="list">{[...quotes].sort((a,b)=>Number(a.total_eur)-Number(b.total_eur)).map(q=><div className="item" key={q.id}>
+    <div style={{flex:1}}><h3>{q.company_name||"Izvođač"}</h3><strong>{Number(q.total_eur).toLocaleString("hr-HR")} €</strong><p className="muted">{q.description||"Izvođač nije dodao opis ponude."}</p><span className="pill">{q.status==="sent"?"Na čekanju":q.status==="accepted"?"Prihvaćena":q.status==="rejected"?"Odbijena":q.status}</span>{q.id===lowestQuote?.id&&q.status==="sent"&&<span className="pill" style={{marginLeft:8}}>Najniža cijena</span>}</div>
+    {q.status==="sent"&&project.status!=="quoted"&&<div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button onClick={()=>decide(q.id,"accepted")}>Prihvati</button><button className="light" onClick={()=>decide(q.id,"rejected")}>Odbij</button></div>}
+   </div>)}{quotes.length===0&&<p className="muted">Još nema pristiglih ponuda.</p>}</div>
+   <p className="muted" style={{fontSize:12,marginTop:12}}>Usporedba prikazuje cijene i opise koje su poslali izvođači. Prije prihvaćanja provjeri opseg radova, materijale i rokove.</p>
+  </section>:project.status==="open"&&<div className="panel" style={{marginTop:24}}><h2>Pošalji ponudu</h2><form className="form" onSubmit={offer}><div className="field"><label>Ukupna cijena (€)</label><input required type="number" min="0" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)}/></div><div className="field"><label>Opis ponude</label><textarea value={description} onChange={e=>setDescription(e.target.value)}/></div><button>Pošalji ponudu</button></form></div>}
   <section className="section"><h2>Napredak projekta</h2><div className="panel"><form className="form" onSubmit={postUpdate}>
    <div className="field"><label>Što je novo na projektu?</label><input required maxLength={120} value={note} onChange={e=>setNote(e.target.value)} placeholder="Npr. Završeni su pripremni radovi"/></div>
    <div className="field"><label>Fotografije s gradilišta (do 4, max 10 MB po fotografiji)</label><input id="project-photo-input" type="file" accept="image/jpeg,image/png,image/webp,image/heic" multiple onChange={e=>setFiles(Array.from(e.target.files||[]))}/><small className="muted">{files.length?files.map(f=>f.name).join(" · "):"JPG, PNG, WEBP ili HEIC"}</small></div>
