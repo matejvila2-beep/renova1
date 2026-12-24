@@ -1,0 +1,29 @@
+"use client";
+import Link from "next/link";
+import {useState} from "react";
+
+const plans = [
+ {id:"free",name:"FREE",monthly:0,annual:0,description:"Za izvođače koji tek ulaze u RENOVA-u.",features:["Javni profil izvođača","Primanje upita za projekte","Slanje osnovnih ponuda","Osnovna komunikacija s klijentima"]},
+ {id:"start",name:"START",monthly:4.99,annual:49.90,description:"Za male obrte koji žele raditi jednostavnije.",features:["Sve iz FREE paketa","RENOVA AI pomoćnik za ponude","Više fotografija radova","Osnovna statistika profila"]},
+ {id:"pro",name:"PRO",monthly:9.99,annual:99.90,description:"Za aktivne izvođače koji žele više upita.",features:["Sve iz START paketa","Istaknut profil u imeniku","Napredna statistika","Napredni AI alati"]},
+ {id:"business",name:"BUSINESS",monthly:19.99,annual:199.90,description:"Za tvrtke i timove koji rastu.",features:["Sve iz PRO paketa","Prioritetna vidljivost","Više članova tima","Napredna poslovna analitika"]}
+];
+const euro=(n:number)=>n.toLocaleString("hr-HR",{minimumFractionDigits:2,maximumFractionDigits:2});
+export default function Pretplata(){
+ const [yearly,setYearly]=useState(false);
+ return <main className="page"><div className="wrap">
+  <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><div className="navlinks"><Link href="/dashboard">Nadzorna ploča</Link><Link className="btn light" href="/prijava">Prijava</Link></div></nav>
+  <header className="pagehead" style={{textAlign:"center",maxWidth:760,margin:"48px auto 28px"}}><div className="eyebrow">Jednostavno i pristupačno</div><h1>Rast poslovanja bez velikih troškova.</h1><p className="muted">Odaberi paket koji odgovara tvom obrtu. Klijenti RENOVA-u koriste potpuno besplatno.</p>
+   <div style={{display:"inline-flex",gap:8,alignItems:"center",padding:6,border:"1px solid var(--line,#ddd)",borderRadius:999,marginTop:16}}>
+    <button type="button" className={!yearly?"btn":"btn light"} onClick={()=>setYearly(false)}>Mjesečno</button><button type="button" className={yearly?"btn":"btn light"} onClick={()=>setYearly(true)}>Godišnje · 2 mj. gratis</button>
+   </div>
+  </header>
+  <section className="cards" style={{alignItems:"stretch"}}>
+   {plans.map((p,i)=><article className="card" key={p.id} style={{display:"flex",flexDirection:"column",border:i===2?"2px solid #b8d64b":undefined}}>
+    <div className="num">{p.name}</div><h2 style={{fontSize:34,margin:"12px 0 4px"}}>{yearly?(p.annual===0?"0 €":euro(p.annual)+" €"):(p.monthly===0?"0 €":euro(p.monthly)+" €")} </h2><p className="muted" style={{marginTop:0}}>{yearly?(p.annual===0?"zauvijek besplatno":"godišnje · "+euro(p.annual/12)+" €/mj. u prosjeku"):"mjesečno"}</p><p>{p.description}</p><ul style={{paddingLeft:20,lineHeight:1.9,flex:1}}>{p.features.map(f=><li key={f}>{f}</li>)}</ul><Link className={i===2?"btn lime":"btn light"} href="/prijava">Započni besplatno ↗</Link>
+   </article>)}
+  </section>
+  <section className="section"><div className="band"><div><div className="eyebrow" style={{color:"#d8f36a"}}>Bez sitnih slova</div><h2>Prvo izgradi posao. Paket odaberi kad ti zatreba.</h2><p>Registracija i osnovno korištenje ostaju besplatni. Plaćeni paketi aktivirat će se nakon povezivanja sigurnog kartičnog plaćanja.</p></div><Link className="btn lime" href="/prijava">Otvori RENOVA račun ↗</Link></div></section>
+  <p className="muted" style={{fontSize:13,textAlign:"center",marginTop:24}}>Prikazane cijene su planirane cijene za RENOVA-u. Konačan prikaz PDV-a i uvjeti naplate bit će navedeni prije aktivacije pretplate.</p>
+ </div></main>;
+}
