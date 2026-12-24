@@ -96,6 +96,29 @@ export default function Projekt(){
  const validItems=lineItems.filter(item=>item.name.trim()&&item.unit.trim()&&item.quantityNumber>0&&item.priceNumber>=0&&item.unitPrice!=="");
  function updateItem(key:string,field:keyof WorkItem,value:string){setItems(current=>current.map(item=>item.key===key?{...item,[field]:value}:item));}
  function formatEUR(value:number){return value.toLocaleString("hr-HR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";}
+ function exportQuotePdf(q:Quote){
+  const popup=window.open("","_blank");
+  if(!popup){setError("Preglednik je blokirao PDF ponude. Dopusti skočne prozore za ovu stranicu i pokušaj ponovno.");return;}
+  const esc=(value:unknown)=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char] as string));
+  const rows=(q.description||"Ponuda nema dodatni opis.").split("\\n").map(line=>line.trim()).filter(Boolean);
+  const detail=rows.map(line=>"<div class='line'>"+esc(line)+"</div>").join("");
+  const date=new Date(q.created_at||Date.now()).toLocaleDateString("hr-HR");
+  const total=formatEUR(Number(q.total_eur||0));
+  popup.document.open();
+  popup.document.write(`<!doctype html><html lang="hr"><head><meta charset="utf-8"><title>RENOVA ponuda — ${esc(project.title)}</title><style>
+   *{box-sizing:border-box}body{font:14px Arial,sans-serif;color:#202522;margin:38px;line-height:1.55}.top{display:flex;justify-content:space-between;border-bottom:3px solid #234b3b;padding-bottom:18px}.brand{font-size:28px;font-weight:800;letter-spacing:-1px;color:#234b3b}.brand span{color:#8ba83d}.muted{color:#66716b}.meta{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:26px 0}.card{background:#f5f7f3;border-radius:12px;padding:16px}.label{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:#6b8650;font-weight:bold}.line{padding:9px 0;border-bottom:1px solid #e6ebe5;white-space:pre-wrap;overflow-wrap:anywhere}.total{margin-top:24px;background:#203d31;color:white;padding:20px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;font-size:18px}.total strong{font-size:27px}.notes{margin-top:28px;font-size:12px;color:#66716b}.foot{margin-top:45px;padding-top:14px;border-top:1px solid #ddd;font-size:11px;color:#66716b}@media print{body{margin:18mm}.total,.card{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+  </style></head><body>
+   <div class="top"><div><div class="brand">RENOVA<span>.</span></div><div class="muted">Ponuda za radove i materijal</div></div><div style="text-align:right"><div class="label">Ponuda</div><strong>#${esc(q.id.slice(0,8).toUpperCase())}</strong><div class="muted">${esc(date)}</div></div></div>
+   <h1 style="font-size:25px;margin:28px 0 4px">Ponuda za renovaciju</h1><p class="muted" style="margin-top:0">${esc(project.title)}</p>
+   <div class="meta"><div class="card"><div class="label">Izvođač</div><strong>${esc(q.company_name||"RENOVA izvođač")}</strong><div class="muted">Podaci izvođača dostupni su na RENOVA profilu.</div></div><div class="card"><div class="label">Projekt</div><strong>${esc(project.title)}</strong><div class="muted">${esc(project.city||"")} · ${esc(project.property_type||"")} · ${esc(project.area_m2||"")} m²</div></div></div>
+   <h2 style="font-size:17px">Opis i stavke ponude</h2><div>${detail}</div>
+   <div class="total"><span>UKUPNO ZA PONUDU</span><strong>${esc(total)}</strong></div>
+   <div class="notes"><strong>Napomene:</strong><br>PDV, rok valjanosti ponude, rokovi izvođenja, dinamika plaćanja i jamstveni uvjeti nisu navedeni ako ih izvođač nije izričito upisao u opis ponude. Prije prihvaćanja potrebno je usuglasiti opseg radova, materijale i sve komercijalne uvjete. Ovaj dokument prikazuje podatke unesene u RENOVA-u i nije zaseban ugovor.</div>
+   <div class="foot">Dokument izrađen putem platforme RENOVA · ${esc(new Date().toLocaleString("hr-HR"))}</div>
+   <script>window.onload=()=>setTimeout(()=>window.print(),250);</script></body></html>`);
+  popup.document.close();
+ }
+
 
  async function generateDescription(){
   setError("");setSuccess("");
@@ -273,7 +296,7 @@ export default function Projekt(){
     <div className="panel"><small className="muted">Prosjek pristiglih ponuda</small><h2 style={{margin:"8px 0"}}>{averageQuote.toLocaleString("hr-HR",{maximumFractionDigits:2})} €</h2><span className="muted">{comparableQuotes.length} {comparableQuotes.length===1?"ponuda":comparableQuotes.length<5?"ponude":"ponuda"} za usporedbu</span></div>
    </div>}
    <div className="list">{[...quotes].sort((a,b)=>Number(a.total_eur)-Number(b.total_eur)).map(q=><div className="item" key={q.id}>
-    <div style={{flex:1}}><h3>{q.company_name||"Izvođač"}</h3><strong>{Number(q.total_eur).toLocaleString("hr-HR")} €</strong><p className="muted" style={{whiteSpace:"pre-wrap"}}>{q.description||"Izvođač nije dodao opis ponude."}</p><span className="pill">{q.status==="sent"?"Na čekanju":q.status==="accepted"?"Prihvaćena":q.status==="rejected"?"Odbijena":q.status}</span>{q.id===lowestQuote?.id&&q.status==="sent"&&<span className="pill" style={{marginLeft:8}}>Najniža cijena</span>}</div>
+    <div style={{flex:1}}><h3>{q.company_name||"Izvođač"}</h3><strong>{Number(q.total_eur).toLocaleString("hr-HR")} €</strong><p className="muted" style={{whiteSpace:"pre-wrap"}}>{q.description||"Izvođač nije dodao opis ponude."}</p><span className="pill">{q.status==="sent"?"Na čekanju":q.status==="accepted"?"Prihvaćena":q.status==="rejected"?"Odbijena":q.status}</span><div style={{marginTop:10}}><button type="button" className="light" onClick={()=>exportQuotePdf(q)}>Preuzmi ponudu kao PDF</button></div>{q.id===lowestQuote?.id&&q.status==="sent"&&<span className="pill" style={{marginLeft:8}}>Najniža cijena</span>}</div>
     {q.status==="sent"&&project.status!=="quoted"&&<div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button onClick={()=>decide(q.id,"accepted")}>Prihvati</button><button className="light" onClick={()=>decide(q.id,"rejected")}>Odbij</button></div>}
    </div>)}{quotes.length===0&&<p className="muted">Još nema pristiglih ponuda.</p>}</div>
    <p className="muted" style={{fontSize:12,marginTop:12}}>Usporedba prikazuje cijene i opise koje su poslali izvođači. Prije prihvaćanja provjeri opseg radova, materijale i rokove.</p>
@@ -305,6 +328,7 @@ export default function Projekt(){
     <small className="muted">AI izrađuje samo tekstualni nacrt na temelju tvojih unosa. Ne određuje cijene, rokove ni uvjete. Prije slanja provjeri sve podatke i ponudu.</small>
    </form>
   </div>}
+  {profile?.role==="contractor"&&quotes.filter(q=>q.contractor_id===profile.id).length>0&&<section className="section"><h2>Moje poslane ponude</h2><div className="list">{quotes.filter(q=>q.contractor_id===profile.id).map(q=><div className="item" key={q.id}><div><strong>{formatEUR(Number(q.total_eur))}</strong><p className="muted">{project.title} · {q.status==="sent"?"Na čekanju":q.status==="accepted"?"Prihvaćena":q.status==="rejected"?"Odbijena":q.status}</p></div><button type="button" className="light" onClick={()=>exportQuotePdf(q)}>Preuzmi PDF</button></div>)}</div></section>}
   {isProjectMember&&<section className="section"><h2>Troškovi projekta</h2>
    <div style={{display:"flex",justifyContent:"flex-end",marginBottom:12}}><button type="button" className="light" onClick={exportExpenseReport}>Izvezi izvještaj / Spremi kao PDF</button></div>
    <div className="grid2" style={{marginBottom:16}}>
