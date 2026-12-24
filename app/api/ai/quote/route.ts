@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-type WorkItem = { name: string; quantity: number; unit: string; unitPrice: number };
+type WorkItem = { name: string; quantity: number; unit: string; unitPrice: number; category: string; vatRate: number; priceIncludesVat: boolean };
 
 export async function POST(request: Request) {
   try {
@@ -49,7 +49,10 @@ export async function POST(request: Request) {
           !Number.isFinite(unitPrice) || unitPrice < 0 || quantity > 100000 || unitPrice > 10000000) {
         return NextResponse.json({ error: "Provjeri naziv, količinu, jedinicu i cijenu svake stavke." }, { status: 400 });
       }
-      cleanItems.push({ name, unit, quantity, unitPrice });
+      const category = ["radovi", "materijal", "oprema", "prijevoz", "ostalo"].includes(String(raw?.category)) ? String(raw.category) : "radovi";
+      const vatRate = [0, 5, 13, 25].includes(Number(raw?.vatRate)) ? Number(raw.vatRate) : 25;
+      const priceIncludesVat = raw?.priceIncludesVat !== false;
+      cleanItems.push({ name, unit, quantity, unitPrice, category, vatRate, priceIncludesVat });
     }
 
     const safeProject = {
@@ -74,7 +77,7 @@ ${JSON.stringify(safeContractor)}
 Stavke i cijene koje je unio izvođač:
 ${JSON.stringify(cleanItems)}
 
-Sastavi profesionalni opis ponude spreman za slanje klijentu. Uključi kratak uvod, opseg radova kao preglednu listu, količine/jedinice i jedinične cijene iz unosa, te završnu napomenu. Ne mijenjaj, ne procjenjuj i ne izmišljaj cijene, količine, materijale, rokove, jamstva, PDV ili uvjete plaćanja. Ako neki podatak nije unesen, nemoj ga pretpostaviti. Ne računaj ukupnu cijenu; aplikacija je računa zasebno. Ako su materijali ili rokovi nepoznati, jasno napiši da se dogovaraju s klijentom. Bez Markdown tablica. Maksimalno 1200 znakova.`;
+Sastavi profesionalni opis ponude spreman za slanje klijentu. Uključi kratak uvod, opseg radova kao preglednu listu, količine/jedinice i jedinične cijene iz unosa, te završnu napomenu. Uz svaku stavku navedi vrstu (rad/materijal/oprema/prijevoz/ostalo), stopu PDV-a i je li PDV uključen, točno prema unesenim podacima. Ne mijenjaj, ne procjenjuj i ne izmišljaj cijene, količine, materijale, rokove, jamstva, PDV ili uvjete plaćanja. Ako neki podatak nije unesen, nemoj ga pretpostaviti. Ne računaj ukupnu cijenu; aplikacija je računa zasebno. Ako su materijali ili rokovi nepoznati, jasno napiši da se dogovaraju s klijentom. Bez Markdown tablica. Maksimalno 1200 znakova.`;
 
     const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
       method: "POST",
