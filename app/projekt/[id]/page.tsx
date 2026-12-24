@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import {useEffect,useState} from "react";
+import {useEffect,useMemo,useState} from "react";
 import {useParams} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
 
@@ -8,17 +8,22 @@ type ProjectUpdate={id:string;title:string;body:string|null;photo_paths:string[]
 type ProjectMessage={id:string;body:string;created_at:string};
 type Quote={id:string;contractor_id:string;total_eur:number;description:string|null;status:string;company_name?:string};
 type Photo={path:string;url:string;title:string;created_at:string};
+type WorkItem={key:string;name:string;quantity:string;unit:string;unitPrice:string};
+
+const newItem=():WorkItem=>({key:crypto.randomUUID(),name:"",quantity:"1",unit:"kom",unitPrice:""});
 
 export default function Projekt(){
  const {id}=useParams<{id:string}>();
  const [project,setProject]=useState<any>(null);
  const [profile,setProfile]=useState<any>(null);
+ const [contractor,setContractor]=useState<any>(null);
  const [quotes,setQuotes]=useState<Quote[]>([]);
  const [updates,setUpdates]=useState<ProjectUpdate[]>([]);
  const [messages,setMessages]=useState<ProjectMessage[]>([]);
  const [photos,setPhotos]=useState<Photo[]>([]);
- const [amount,setAmount]=useState("");
+ const [items,setItems]=useState<WorkItem[]>([newItem()]);
  const [description,setDescription]=useState("");
+ const [aiBusy,setAiBusy]=useState(false);
  const [note,setNote]=useState("");
  const [msg,setMsg]=useState("");
  const [files,setFiles]=useState<File[]>([]);
@@ -30,12 +35,13 @@ export default function Projekt(){
   const db=createClient();
   const {data:{user}}=await db.auth.getUser();
   if(!user){location.href="/prijava";return;}
-  const [p,me,q,u,m]=await Promise.all([
+  const [p,me,q,u,m,cp]=await Promise.all([
    db.from("projects").select("*").eq("id",id).single(),
    db.from("profiles").select("*").eq("id",user.id).single(),
    db.from("quotes").select("*").eq("project_id",id).order("created_at",{ascending:false}),
    db.from("project_updates").select("*").eq("project_id",id).order("created_at",{ascending:false}),
-   db.from("project_messages").select("*").eq("project_id",id).order("created_at",{ascending:true})
+   db.from("project_messages").select("*").eq("project_id",id).order("created_at",{ascending:true}),
+   db.from("contractor_profiles").select("*").eq("user_id",user.id).maybeSingle()
   ]);
   if(p.error)throw p.error;if(me.error)throw me.error;
   const contractorIds=Array.from(new Set((q.data||[]).map((item:any)=>item.contractor_id).filter(Boolean)));
@@ -44,18 +50,49 @@ export default function Projekt(){
    : {data:[] as any[]};
   const companyNames=new Map((contractors||[]).map((item:any)=>[item.user_id,item.company_name]));
   const enrichedQuotes=(q.data||[]).map((item:any)=>({...item,company_name:companyNames.get(item.contractor_id)||"Izvođač"}));
-  setProject(p.data);setProfile(me.data);setQuotes(enrichedQuotes);setUpdates(u.data||[]);setMessages(m.data||[]);
+  setProject(p.data);setProfile(me.data);setContractor(cp.data);setQuotes(enrichedQuotes);setUpdates(u.data||[]);setMessages(m.data||[]);
   const paths=(u.data||[]).flatMap((item:ProjectUpdate)=> (item.photo_paths||[]).map(path=>({path,title:item.title,created_at:item.created_at})));
   const signed=await Promise.all(paths.map(async (photo:any)=>{const {data,error}=await db.storage.from("project-photos").createSignedUrl(photo.path,3600);return error?null:{...photo,url:data.signedUrl};}));
   setPhotos(signed.filter(Boolean) as Photo[]);
  }
  useEffect(()=>{load().catch(e=>setError(e.message));},[id]);
 
+ const lineItems=useMemo(()=>items.map(item=>({...item,quantityNumber:Number(item.quantity),priceNumber:Number(item.unitPrice)})),[items]);
+ const total=lineItems.reduce((sum,item)=>sum+(Number.isFinite(item.quantityNumber)&&Number.isFinite(item.priceNumber)?item.quantityNumber*item.priceNumber:0),0);
+ const validItems=lineItems.filter(item=>item.name.trim()&&item.unit.trim()&&item.quantityNumber>0&&item.priceNumber>=0&&item.unitPrice!=="");
+ function updateItem(key:string,field:keyof WorkItem,value:string){setItems(current=>current.map(item=>item.key===key?{...item,[field]:value}:item));}
+ function formatEUR(value:number){return value.toLocaleString("hr-HR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";}
+
+ async function generateDescription(){
+  setError("");setSuccess("");
+  if(validItems.length!==items.length||items.length===0){setError("Ispuni naziv, količinu, jedinicu i cijenu svih stavki prije AI sastavljanja.");return;}
+  setAiBusy(true);
+  try{
+   const db=createClient();const {data:{session}}=await db.auth.getSession();
+   if(!session?.access_token)throw new Error("Prijava je istekla.");
+   const response=await fetch("/api/ai/quote",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({
+    project:{title:project.title,property_type:project.property_type,city:project.city,area_m2:project.area_m2,description:project.description},
+    contractor:{company_name:contractor?.company_name,description:contractor?.description,services:Array.isArray(contractor?.services)?contractor.services.join(", "):contractor?.services},
+    items:validItems.map(item=>({name:item.name,quantity:item.quantityNumber,unit:item.unit,unitPrice:item.priceNumber}))
+   })});
+   const result=await response.json();if(!response.ok)throw new Error(result.error||"AI nije uspio sastaviti ponudu.");
+   setDescription(result.description||"");setSuccess("AI je sastavio nacrt ponude. Pregledaj ga i po potrebi uredi prije slanja.");
+  }catch(e){setError(e instanceof Error?e.message:"Greška pri radu AI pomoćnika.");}
+  finally{setAiBusy(false);}
+ }
+
  async function offer(e:React.FormEvent){
   e.preventDefault();setError("");setSuccess("");
-  try{const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("Prijava je istekla.");
-   const {error}=await db.from("quotes").insert({project_id:id,contractor_id:user.id,total_eur:Number(amount),description,status:"sent"});
-   if(error)throw error;setAmount("");setDescription("");setSuccess("Ponuda je poslana klijentu.");await load();
+  try{
+   if(validItems.length!==items.length||items.length===0)throw new Error("Provjeri sve stavke radova.");
+   if(!Number.isFinite(total)||total<=0)throw new Error("Ukupna cijena mora biti veća od 0 €.");
+   if(total>100000000)throw new Error("Ukupna cijena je previsoka. Provjeri unesene iznose.");
+   const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("Prijava je istekla.");
+   const breakdown=validItems.map(item=>`• ${item.name.trim()} — ${item.quantityNumber} ${item.unit.trim()} × ${formatEUR(item.priceNumber)} = ${formatEUR(item.quantityNumber*item.priceNumber)}`).join("\\n");
+   const fullDescription=[description.trim(),description.trim()?"":"Ponuda radova:",breakdown,"",`UKUPNO: ${formatEUR(total)}`].filter(Boolean).join("\\n").slice(0,2950);
+   const {error}=await db.from("quotes").insert({project_id:id,contractor_id:user.id,total_eur:Number(total.toFixed(2)),description:fullDescription,status:"sent"});
+   if(error)throw error;
+   setItems([newItem()]);setDescription("");setSuccess("Ponuda je poslana klijentu.");await load();
   }catch(e){setError(e instanceof Error?e.message:"Greška pri slanju ponude.");}
  }
  async function decide(qid:string,status:string){
@@ -109,11 +146,38 @@ export default function Projekt(){
     <div className="panel"><small className="muted">Prosjek pristiglih ponuda</small><h2 style={{margin:"8px 0"}}>{averageQuote.toLocaleString("hr-HR",{maximumFractionDigits:2})} €</h2><span className="muted">{comparableQuotes.length} {comparableQuotes.length===1?"ponuda":comparableQuotes.length<5?"ponude":"ponuda"} za usporedbu</span></div>
    </div>}
    <div className="list">{[...quotes].sort((a,b)=>Number(a.total_eur)-Number(b.total_eur)).map(q=><div className="item" key={q.id}>
-    <div style={{flex:1}}><h3>{q.company_name||"Izvođač"}</h3><strong>{Number(q.total_eur).toLocaleString("hr-HR")} €</strong><p className="muted">{q.description||"Izvođač nije dodao opis ponude."}</p><span className="pill">{q.status==="sent"?"Na čekanju":q.status==="accepted"?"Prihvaćena":q.status==="rejected"?"Odbijena":q.status}</span>{q.id===lowestQuote?.id&&q.status==="sent"&&<span className="pill" style={{marginLeft:8}}>Najniža cijena</span>}</div>
+    <div style={{flex:1}}><h3>{q.company_name||"Izvođač"}</h3><strong>{Number(q.total_eur).toLocaleString("hr-HR")} €</strong><p className="muted" style={{whiteSpace:"pre-wrap"}}>{q.description||"Izvođač nije dodao opis ponude."}</p><span className="pill">{q.status==="sent"?"Na čekanju":q.status==="accepted"?"Prihvaćena":q.status==="rejected"?"Odbijena":q.status}</span>{q.id===lowestQuote?.id&&q.status==="sent"&&<span className="pill" style={{marginLeft:8}}>Najniža cijena</span>}</div>
     {q.status==="sent"&&project.status!=="quoted"&&<div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button onClick={()=>decide(q.id,"accepted")}>Prihvati</button><button className="light" onClick={()=>decide(q.id,"rejected")}>Odbij</button></div>}
    </div>)}{quotes.length===0&&<p className="muted">Još nema pristiglih ponuda.</p>}</div>
    <p className="muted" style={{fontSize:12,marginTop:12}}>Usporedba prikazuje cijene i opise koje su poslali izvođači. Prije prihvaćanja provjeri opseg radova, materijale i rokove.</p>
-  </section>:project.status==="open"&&<div className="panel" style={{marginTop:24}}><h2>Pošalji ponudu</h2><form className="form" onSubmit={offer}><div className="field"><label>Ukupna cijena (€)</label><input required type="number" min="0" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)}/></div><div className="field"><label>Opis ponude</label><textarea value={description} onChange={e=>setDescription(e.target.value)}/></div><button>Pošalji ponudu</button></form></div>}
+  </section>:profile?.role==="contractor"&&project.status==="open"&&<div className="panel" style={{marginTop:24}}>
+   <h2>Sastavi ponudu</h2>
+   <p className="muted">Unesi radove, količine i svoje cijene. RENOVA AI pomoćnik sastavit će profesionalan opis, a ukupni iznos izračunava se iz tvojih stavki.</p>
+   <form className="form" onSubmit={offer}>
+    <div className="field"><label>Stavke radova i materijala</label>
+     <div style={{display:"grid",gap:10}}>
+      {items.map((item,index)=><div key={item.key} className="panel" style={{padding:12}}>
+       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:8}}><strong>Stavka {index+1}</strong>{items.length>1&&<button type="button" className="light" onClick={()=>setItems(current=>current.filter(row=>row.key!==item.key))}>Ukloni</button>}</div>
+       <div className="field"><label>Naziv rada / materijala</label><input required maxLength={120} value={item.name} placeholder="Npr. Postavljanje keramičkih pločica" onChange={e=>updateItem(item.key,"name",e.target.value)}/></div>
+       <div className="grid2">
+        <div className="field"><label>Količina</label><input required type="number" min="0.01" step="0.01" value={item.quantity} onChange={e=>updateItem(item.key,"quantity",e.target.value)}/></div>
+        <div className="field"><label>Jedinica</label><input required maxLength={24} value={item.unit} placeholder="m², kom, sat…" onChange={e=>updateItem(item.key,"unit",e.target.value)}/></div>
+       </div>
+       <div className="field"><label>Cijena po jedinici (€)</label><input required type="number" min="0" step="0.01" value={item.unitPrice} placeholder="0,00" onChange={e=>updateItem(item.key,"unitPrice",e.target.value)}/></div>
+       <small className="muted">Iznos stavke: {formatEUR((Number(item.quantity)||0)*(Number(item.unitPrice)||0))}</small>
+      </div>)}
+     </div>
+     <button type="button" className="light" onClick={()=>{if(items.length<30)setItems(current=>[...current,newItem()]);}}>+ Dodaj stavku</button>
+    </div>
+    <div className="panel"><small className="muted">Ukupna cijena ponude</small><h2 style={{margin:"6px 0"}}>{formatEUR(total)}</h2><small className="muted">Zbroj svih unesenih količina × jediničnih cijena. Provjeri uključuje li cijena PDV i sve dogovorene troškove.</small></div>
+    <div className="field"><label>Opis ponude</label><textarea rows={8} maxLength={2950} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Ovdje će se pojaviti AI nacrt. Možeš ga slobodno urediti prije slanja."/><small className="muted">{description.length}/2950 znakova</small></div>
+    <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
+     <button type="button" className="light" disabled={aiBusy||validItems.length!==items.length} onClick={generateDescription}>{aiBusy?"AI sastavlja ponudu…":"✦ Sastavi opis pomoću AI-ja"}</button>
+     <button type="submit" disabled={validItems.length!==items.length||total<=0}>Pošalji ponudu klijentu · {formatEUR(total)}</button>
+    </div>
+    <small className="muted">AI izrađuje samo tekstualni nacrt na temelju tvojih unosa. Ne određuje cijene, rokove ni uvjete. Prije slanja provjeri sve podatke i ponudu.</small>
+   </form>
+  </div>}
   <section className="section"><h2>Napredak projekta</h2><div className="panel"><form className="form" onSubmit={postUpdate}>
    <div className="field"><label>Što je novo na projektu?</label><input required maxLength={120} value={note} onChange={e=>setNote(e.target.value)} placeholder="Npr. Završeni su pripremni radovi"/></div>
    <div className="field"><label>Fotografije s gradilišta (do 4, max 10 MB po fotografiji)</label><input id="project-photo-input" type="file" accept="image/jpeg,image/png,image/webp,image/heic" multiple onChange={e=>setFiles(Array.from(e.target.files||[]))}/><small className="muted">{files.length?files.map(f=>f.name).join(" · "):"JPG, PNG, WEBP ili HEIC"}</small></div>
