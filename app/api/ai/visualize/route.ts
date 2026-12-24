@@ -1,0 +1,72 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+export async function POST(request: Request) {
+  try {
+    const authorization = request.headers.get("authorization");
+    const token = authorization?.startsWith("Bearer ") ? authorization.slice(7) : "";
+    if (!token) return NextResponse.json({ error: "Prijavi se za korištenje AI Studija." }, { status: 401 });
+
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const gatewayKey = process.env.AI_GATEWAY_API_KEY;
+    if (!supabaseUrl || !anonKey || !gatewayKey) {
+      return NextResponse.json({ error: "AI Studio trenutačno nije potpuno konfiguriran." }, { status: 503 });
+    }
+
+    const supabase = createClient(supabaseUrl, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !user) return NextResponse.json({ error: "Sesija je istekla. Prijavi se ponovno." }, { status: 401 });
+
+    const form = await request.formData();
+    const image = form.get("image");
+    const description = String(form.get("description") || "").trim().slice(0, 1200);
+    const style = String(form.get("style") || "Moderni").slice(0, 80);
+    if (!(image instanceof File)) return NextResponse.json({ error: "Dodaj fotografiju prostora." }, { status: 400 });
+    if (!ALLOWED_TYPES.has(image.type)) return NextResponse.json({ error: "Podržani formati su JPG, PNG i WebP." }, { status: 400 });
+    if (image.size < 1 || image.size > MAX_IMAGE_BYTES) return NextResponse.json({ error: "Fotografija mora biti manja od 8 MB." }, { status: 400 });
+
+    const prompt = [
+      "Photorealistic interior renovation visualization based on the uploaded source photograph.",
+      "Preserve the exact room architecture, dimensions, camera viewpoint, perspective, doors, windows and structural openings.",
+      "Change only finishes, colors, lighting, furniture and decor to create a believable renovated version of the same room.",
+      `Design style: ${style}.`,
+      description ? `Client brief: ${description}` : "",
+      "Professional interior design photography, realistic materials, natural lighting, high detail. No text, no labels, no collage, one single coherent image.",
+    ].filter(Boolean).join(" ");
+
+    const body = new FormData();
+    body.append("model", "openai/gpt-image-2");
+    body.append("prompt", prompt);
+    body.append("image", image, image.name || "room-photo");
+
+    const response = await fetch("https://ai-gateway.vercel.sh/v1/images/edits", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${gatewayKey}` },
+      body,
+      signal: AbortSignal.timeout(55000),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.error("RENOVA AI Gateway error", response.status, result?.error?.message || result?.message || "unknown");
+      return NextResponse.json({ error: "AI trenutačno ne može izraditi vizualizaciju. Pokušaj ponovno za koju minutu." }, { status: 502 });
+    }
+    const encoded = result?.data?.[0]?.b64_json;
+    if (!encoded || typeof encoded !== "string") {
+      return NextResponse.json({ error: "AI nije vratio gotovu sliku. Pokušaj s drugom fotografijom." }, { status: 502 });
+    }
+    return NextResponse.json({ image: `data:image/png;base64,${encoded}` });
+  } catch (error) {
+    console.error("RENOVA AI Studio request failed", error);
+    return NextResponse.json({ error: "Dogodila se greška pri izradi vizualizacije." }, { status: 500 });
+  }
+}
