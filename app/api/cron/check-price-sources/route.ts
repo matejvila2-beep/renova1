@@ -37,13 +37,31 @@ export async function GET(request: Request) {
           ["localhost", "127.0.0.1", "::1"].includes(parsed.hostname)) {
         throw new Error("URL is not allowed");
       }
-      const response = await fetch(parsed.toString(), {
-        method: "GET",
-        redirect: "error",
-        cache: "no-store",
-        headers: { "User-Agent": "RENOVA-PriceSourceMonitor/1.0" },
-        signal: AbortSignal.timeout(10000),
-      });
+      let target = parsed;
+      let response: Response | null = null;
+      for (let redirects = 0; redirects <= 3; redirects += 1) {
+        const candidate = await fetch(target.toString(), {
+          method: "GET",
+          redirect: "manual",
+          cache: "no-store",
+          headers: { "User-Agent": "RENOVA-PriceSourceMonitor/1.0" },
+          signal: AbortSignal.timeout(10000),
+        });
+        if (candidate.status >= 300 && candidate.status < 400) {
+          const location = candidate.headers.get("location");
+          if (!location) throw new Error("Source returned a redirect without a location");
+          const nextUrl = new URL(location, target);
+          if (nextUrl.protocol !== "https:" || nextUrl.hostname !== parsed.hostname || nextUrl.username || nextUrl.password) {
+            throw new Error("Redirect to another host or non-HTTPS URL is not allowed");
+          }
+          if (redirects === 3) throw new Error("Too many redirects");
+          target = nextUrl;
+          continue;
+        }
+        response = candidate;
+        break;
+      }
+      if (!response) throw new Error("Source did not return a final response");
       status = response.status;
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const contentType = response.headers.get("content-type") || "";
