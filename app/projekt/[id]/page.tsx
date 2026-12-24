@@ -10,9 +10,9 @@ type ProjectExpense={id:string;category:string;title:string;vendor:string|null;a
 type ProjectMessage={id:string;body:string;created_at:string};
 type Quote={id:string;contractor_id:string;total_eur:number;description:string|null;status:string;created_at?:string;company_name?:string};
 type Photo={path:string;url:string;title:string;created_at:string};
-type WorkItem={key:string;name:string;quantity:string;unit:string;unitPrice:string};
+type WorkItem={key:string;name:string;quantity:string;unit:string;unitPrice:string;category:string;vatRate:string;priceIncludesVat:boolean};
 
-const newItem=():WorkItem=>({key:crypto.randomUUID(),name:"",quantity:"1",unit:"kom",unitPrice:""});
+const newItem=():WorkItem=>({key:crypto.randomUUID(),name:"",quantity:"1",unit:"kom",unitPrice:"",category:"radovi",vatRate:"25",priceIncludesVat:true});
 
 export default function Projekt(){
  const {id}=useParams<{id:string}>();
@@ -147,8 +147,10 @@ export default function Projekt(){
    const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("Prijava je istekla.");
    const breakdown=validItems.map(item=>`• ${item.name.trim()} — ${item.quantityNumber} ${item.unit.trim()} × ${formatEUR(item.priceNumber)} = ${formatEUR(item.quantityNumber*item.priceNumber)}`).join("\n");
    const fullDescription=[description.trim(),description.trim()?"":"Ponuda radova:",breakdown,"",`UKUPNO: ${formatEUR(total)}`].filter(Boolean).join("\n").slice(0,2950);
-   const {error}=await db.from("quotes").insert({project_id:id,contractor_id:user.id,total_eur:Number(total.toFixed(2)),description:fullDescription,status:"sent"});
+   const {data:createdQuote,error}=await db.from("quotes").insert({project_id:id,contractor_id:user.id,total_eur:Number(total.toFixed(2)),description:fullDescription,status:"sent"}).select("id").single();
    if(error)throw error;
+   const {error:lineItemsError}=await db.from("quote_line_items").insert(validItems.map(item=>({quote_id:createdQuote.id,name:item.name.trim(),category:item.category,quantity:item.quantityNumber,unit:item.unit.trim(),unit_price_eur:Number(item.priceNumber.toFixed(2)),vat_rate_percent:Number(item.vatRate),price_includes_vat:item.priceIncludesVat,line_total_eur:Number((item.quantityNumber*item.priceNumber).toFixed(2))})));
+   if(lineItemsError){await db.from("quotes").delete().eq("id",createdQuote.id);throw lineItemsError;}
    setItems([newItem()]);setDescription("");setSuccess("Ponuda je poslana klijentu.");await load();
   }catch(e){setError(e instanceof Error?e.message:"Greška pri slanju ponude.");}
  }
@@ -313,8 +315,10 @@ export default function Projekt(){
         <div className="field"><label>Količina</label><input required type="number" min="0.01" step="0.01" value={item.quantity} onChange={e=>updateItem(item.key,"quantity",e.target.value)}/></div>
         <div className="field"><label>Jedinica</label><input required maxLength={8} value={item.unit} placeholder="m², kom, sat…" onChange={e=>updateItem(item.key,"unit",e.target.value)}/></div>
        </div>
+       <div className="grid2"><div className="field"><label>Vrsta stavke</label><select value={item.category} onChange={e=>updateItem(item.key,"category",e.target.value)}><option value="radovi">Rad</option><option value="materijal">Materijal</option><option value="oprema">Oprema</option><option value="prijevoz">Prijevoz</option><option value="ostalo">Ostalo</option></select></div><div className="field"><label>Stopa PDV-a</label><select value={item.vatRate} onChange={e=>updateItem(item.key,"vatRate",e.target.value)}><option value="25">25%</option><option value="13">13%</option><option value="5">5%</option><option value="0">0%</option></select></div></div>
        <div className="field"><label>Cijena po jedinici (€)</label><input required type="number" min="0" step="0.01" value={item.unitPrice} placeholder="0,00" onChange={e=>updateItem(item.key,"unitPrice",e.target.value)}/></div>
-       <small className="muted">Iznos stavke: {formatEUR((Number(item.quantity)||0)*(Number(item.unitPrice)||0))}</small>
+       <label style={{display:"flex",gap:8,alignItems:"center"}}><input type="checkbox" checked={item.priceIncludesVat} onChange={e=>setItems(current=>current.map(row=>row.key===item.key?{...row,priceIncludesVat:e.target.checked}:row))}/> Cijena uključuje PDV</label>
+       <small className="muted">Iznos stavke: {formatEUR((Number(item.quantity)||0)*(Number(item.unitPrice)||0))} · {item.category==="radovi"?"Rad":item.category==="materijal"?"Materijal":item.category} · PDV {item.vatRate}% {item.priceIncludesVat?"uključen":"nije uključen"}</small>
       </div>)}
      </div>
      <button type="button" className="light" disabled={items.length>=12} onClick={()=>{if(items.length<12)setItems(current=>[...current,newItem()]);}}>+ Dodaj stavku (do 12)</button>
