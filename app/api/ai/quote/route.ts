@@ -36,13 +36,13 @@ export async function POST(request: Request) {
     const project = payload?.project || {};
     const contractor = payload?.contractor || {};
     const items = payload?.items;
-    if (!Array.isArray(items) || items.length < 1 || items.length > 30) {
+    if (!Array.isArray(items) || items.length < 1 || items.length > 12) {
       return NextResponse.json({ error: "Dodaj od 1 do 30 stavki radova." }, { status: 400 });
     }
     const cleanItems: WorkItem[] = [];
     for (const raw of items) {
-      const name = String(raw?.name || "").trim().slice(0, 120);
-      const unit = String(raw?.unit || "").trim().slice(0, 24);
+      const name = String(raw?.name || "").trim().slice(0, 80);
+      const unit = String(raw?.unit || "").trim().slice(0, 12);
       const quantity = Number(raw?.quantity);
       const unitPrice = Number(raw?.unitPrice);
       if (!name || !unit || !Number.isFinite(quantity) || quantity <= 0 ||
@@ -74,7 +74,7 @@ ${JSON.stringify(safeContractor)}
 Stavke i cijene koje je unio izvođač:
 ${JSON.stringify(cleanItems)}
 
-Sastavi profesionalni opis ponude spreman za slanje klijentu. Uključi kratak uvod, opseg radova kao preglednu listu, količine/jedinice i jedinične cijene iz unosa, te završnu napomenu. Ne mijenjaj, ne procjenjuj i ne izmišljaj cijene, količine, materijale, rokove, jamstva, PDV ili uvjete plaćanja. Ako neki podatak nije unesen, nemoj ga pretpostaviti. Ne računaj ukupnu cijenu; aplikacija je računa zasebno. Ako su materijali ili rokovi nepoznati, jasno napiši da se dogovaraju s klijentom. Bez Markdown tablica. Maksimalno 1800 znakova.`;
+Sastavi profesionalni opis ponude spreman za slanje klijentu. Uključi kratak uvod, opseg radova kao preglednu listu, količine/jedinice i jedinične cijene iz unosa, te završnu napomenu. Ne mijenjaj, ne procjenjuj i ne izmišljaj cijene, količine, materijale, rokove, jamstva, PDV ili uvjete plaćanja. Ako neki podatak nije unesen, nemoj ga pretpostaviti. Ne računaj ukupnu cijenu; aplikacija je računa zasebno. Ako su materijali ili rokovi nepoznati, jasno napiši da se dogovaraju s klijentom. Bez Markdown tablica. Maksimalno 1200 znakova.`;
 
     const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
       method: "POST",
@@ -96,7 +96,7 @@ Sastavi profesionalni opis ponude spreman za slanje klijentu. Uključi kratak uv
       return NextResponse.json({ error: "AI trenutačno ne može sastaviti ponudu. Pokušaj ponovno." }, { status: 502 });
     }
     const content = result?.choices?.[0]?.message?.content;
-    const text = typeof content === "string" ? content.trim().slice(0, 2200) : "";
+    const text = typeof content === "string" ? content.trim().slice(0, 1200) : "";
     if (!text) return NextResponse.json({ error: "AI nije vratio tekst ponude. Pokušaj ponovno." }, { status: 502 });
     return NextResponse.json({ description: text });
   } catch (error) {
