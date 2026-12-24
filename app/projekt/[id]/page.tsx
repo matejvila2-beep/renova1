@@ -9,6 +9,7 @@ type ProjectTask={id:string;phase:string;title:string;weight:number;is_completed
 type ProjectExpense={id:string;category:string;title:string;vendor:string|null;amount_eur:number;expense_date:string;notes:string|null;created_by:string;receipt_path:string|null;receipt_url?:string|null};
 type ProjectMessage={id:string;body:string;created_at:string};
 type Quote={id:string;contractor_id:string;total_eur:number;description:string|null;status:string;created_at?:string;company_name?:string};
+type QuoteLineItem={id:string;quote_id:string;name:string;category:string;quantity:number;unit:string;unit_price_eur:number;vat_rate_percent:number;price_includes_vat:boolean;line_total_eur:number};
 type Photo={path:string;url:string;title:string;created_at:string};
 type WorkItem={key:string;name:string;quantity:string;unit:string;unitPrice:string;category:string;vatRate:string;priceIncludesVat:boolean};
 
@@ -20,6 +21,7 @@ export default function Projekt(){
  const [profile,setProfile]=useState<any>(null);
  const [contractor,setContractor]=useState<any>(null);
  const [quotes,setQuotes]=useState<Quote[]>([]);
+ const [quoteLineItems,setQuoteLineItems]=useState<QuoteLineItem[]>([]);
  const [updates,setUpdates]=useState<ProjectUpdate[]>([]);
  const [tasks,setTasks]=useState<ProjectTask[]>([]);
  const [taskTitle,setTaskTitle]=useState("");
@@ -76,6 +78,11 @@ export default function Projekt(){
    : {data:[] as any[]};
   const companyNames=new Map((contractors||[]).map((item:any)=>[item.user_id,item.company_name]));
   const enrichedQuotes=(q.data||[]).map((item:any)=>({...item,company_name:companyNames.get(item.contractor_id)||"Izvođač"}));
+  const quoteIds=enrichedQuotes.map((item:any)=>item.id);
+  const {data:lineRows,error:lineItemsLoadError}=quoteIds.length
+   ? await db.from("quote_line_items").select("*").in("quote_id",quoteIds)
+   : {data:[] as QuoteLineItem[],error:null};
+  if(lineItemsLoadError)throw lineItemsLoadError;
   if(ex.error)throw ex.error;if(member.error)throw member.error;
   setIsProjectMember(!!member.data);
   const expenseRows=(ex.data||[]) as ProjectExpense[];
@@ -84,15 +91,25 @@ export default function Projekt(){
    const {data,error}=await db.storage.from("project-photos").createSignedUrl(item.receipt_path,3600);
    return {...item,receipt_url:error?null:data.signedUrl};
   }));
-  setProject(p.data);setProfile(me.data);setContractor(cp.data);setQuotes(enrichedQuotes);setUpdates(u.data||[]);setTasks((taskRows||[]) as ProjectTask[]);setMessages(m.data||[]);setExpenses(expensesWithUrls);
+  setProject(p.data);setProfile(me.data);setContractor(cp.data);setQuotes(enrichedQuotes);setQuoteLineItems((lineRows||[]) as QuoteLineItem[]);setUpdates(u.data||[]);setTasks((taskRows||[]) as ProjectTask[]);setMessages(m.data||[]);setExpenses(expensesWithUrls);
   const paths=(u.data||[]).flatMap((item:ProjectUpdate)=> (item.photo_paths||[]).map(path=>({path,title:item.title,created_at:item.created_at})));
   const signed=await Promise.all(paths.map(async (photo:any)=>{const {data,error}=await db.storage.from("project-photos").createSignedUrl(photo.path,3600);return error?null:{...photo,url:data.signedUrl};}));
   setPhotos(signed.filter(Boolean) as Photo[]);
  }
  useEffect(()=>{load().catch(e=>setError(e.message));},[id]);
 
- const lineItems=useMemo(()=>items.map(item=>({...item,quantityNumber:Number(item.quantity),priceNumber:Number(item.unitPrice)})),[items]);
- const total=lineItems.reduce((sum,item)=>sum+(Number.isFinite(item.quantityNumber)&&Number.isFinite(item.priceNumber)?item.quantityNumber*item.priceNumber:0),0);
+ const lineItems=useMemo(()=>items.map(item=>({...item,quantityNumber:Number(item.quantity),priceNumber:Number(item.unitPrice),vatRateNumber:Number(item.vatRate)})),[items]);
+ const roundMoney=(value:number)=>Math.round((value+Number.EPSILON)*100)/100;
+ const pricedItems=lineItems.map(item=>{
+  const base=item.quantityNumber*item.priceNumber;
+  const rate=item.vatRateNumber/100;
+  const gross=item.priceIncludesVat?base:base*(1+rate);
+  const net=item.priceIncludesVat?(rate>0?base/(1+rate):base):base;
+  return {...item,net:roundMoney(net),vat:roundMoney(gross-net),gross:roundMoney(gross)};
+ });
+ const totalNet=roundMoney(pricedItems.reduce((sum,item)=>sum+item.net,0));
+ const totalVat=roundMoney(pricedItems.reduce((sum,item)=>sum+item.vat,0));
+ const total=roundMoney(pricedItems.reduce((sum,item)=>sum+item.gross,0));
  const validItems=lineItems.filter(item=>item.name.trim()&&item.unit.trim()&&item.quantityNumber>0&&item.priceNumber>=0&&item.unitPrice!=="");
  function updateItem(key:string,field:keyof WorkItem,value:string){setItems(current=>current.map(item=>item.key===key?{...item,[field]:value}:item));}
  function formatEUR(value:number){return value.toLocaleString("hr-HR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";}
@@ -100,25 +117,37 @@ export default function Projekt(){
   const popup=window.open("","_blank");
   if(!popup){setError("Preglednik je blokirao PDF ponude. Dopusti skočne prozore za ovu stranicu i pokušaj ponovno.");return;}
   const esc=(value:unknown)=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char] as string));
-  const rows=(q.description||"Ponuda nema dodatni opis.").split("\\n").map(line=>line.trim()).filter(Boolean);
+  const money=(value:number)=>formatEUR(Number(value)||0);
+  const rows=(q.description||"Ponuda nema dodatni opis.").split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
   const detail=rows.map(line=>"<div class='line'>"+esc(line)+"</div>").join("");
+  const itemsForQuote=quoteLineItems.filter(item=>item.quote_id===q.id);
+  const calculations=itemsForQuote.map(item=>{
+   const base=Number(item.quantity)*Number(item.unit_price_eur);
+   const rate=Number(item.vat_rate_percent)||0;
+   const gross=item.price_includes_vat?base:base*(1+rate/100);
+   const net=item.price_includes_vat?(rate>0?base/(1+rate/100):base):base;
+   return {item,net:roundMoney(net),vat:roundMoney(gross-net),gross:roundMoney(gross)};
+  });
+  const netTotal=roundMoney(calculations.reduce((sum,row)=>sum+row.net,0));
+  const vatTotal=roundMoney(calculations.reduce((sum,row)=>sum+row.vat,0));
+  const grossTotal=Number(q.total_eur||0);
+  const itemTable=calculations.length?`<table><thead><tr><th>Stavka</th><th>Količina</th><th>Jed. cijena</th><th>PDV</th><th>Neto</th><th>Iznos PDV-a</th><th>Ukupno</th></tr></thead><tbody>${calculations.map(({item,net,vat,gross})=>`<tr><td>${esc(item.name)}<small>${esc(item.category)} · ${item.price_includes_vat?"PDV uključen u cijenu":"PDV obračunat dodatno"}</small></td><td>${esc(item.quantity)} ${esc(item.unit)}</td><td>${money(Number(item.unit_price_eur))}</td><td>${esc(item.vat_rate_percent)}%</td><td>${money(net)}</td><td>${money(vat)}</td><td><strong>${money(gross)}</strong></td></tr>`).join("")}</tbody></table><div class="vat-summary"><div><span>Neto iznos</span><strong>${money(netTotal)}</strong></div><div><span>Ukupno PDV</span><strong>${money(vatTotal)}</strong></div></div>`:"<p class='muted'>Za ovu stariju ponudu nisu spremljene strukturirane stavke i podaci o PDV-u. Prikazan je izvorni iznos ponude bez naknadnog nagađanja poreznog obračuna.</p>";
   const date=new Date(q.created_at||Date.now()).toLocaleDateString("hr-HR");
-  const total=formatEUR(Number(q.total_eur||0));
   popup.document.open();
-  popup.document.write(`<!doctype html><html lang="hr"><head><meta charset="utf-8"><title>RENOVA ponuda — ${esc(project.title)}</title><style>
-   *{box-sizing:border-box}body{font:14px Arial,sans-serif;color:#202522;margin:38px;line-height:1.55}.top{display:flex;justify-content:space-between;border-bottom:3px solid #234b3b;padding-bottom:18px}.brand{font-size:28px;font-weight:800;letter-spacing:-1px;color:#234b3b}.brand span{color:#8ba83d}.muted{color:#66716b}.meta{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:26px 0}.card{background:#f5f7f3;border-radius:12px;padding:16px}.label{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:#6b8650;font-weight:bold}.line{padding:9px 0;border-bottom:1px solid #e6ebe5;white-space:pre-wrap;overflow-wrap:anywhere}.total{margin-top:24px;background:#203d31;color:white;padding:20px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;font-size:18px}.total strong{font-size:27px}.notes{margin-top:28px;font-size:12px;color:#66716b}.foot{margin-top:45px;padding-top:14px;border-top:1px solid #ddd;font-size:11px;color:#66716b}@media print{body{margin:18mm}.total,.card{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+  popup.document.write(`<!doctype html><html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RENOVA ponuda — ${esc(project.title)}</title><style>
+   *{box-sizing:border-box}body{font:13px Arial,sans-serif;color:#202522;margin:34px;line-height:1.5}.top{display:flex;justify-content:space-between;border-bottom:3px solid #234b3b;padding-bottom:18px}.brand{font-size:28px;font-weight:800;letter-spacing:-1px;color:#234b3b}.brand span{color:#8ba83d}.muted{color:#66716b}.meta{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:24px 0}.card{background:#f5f7f3;border-radius:10px;padding:14px}.label{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:#6b8650;font-weight:bold}.line{padding:7px 0;border-bottom:1px solid #e6ebe5;white-space:pre-wrap;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;margin:12px 0;font-size:11px}th{text-align:left;background:#f1f4ef;color:#425449}th,td{padding:9px 7px;border-bottom:1px solid #e1e7e0;vertical-align:top}td small{display:block;color:#66716b;margin-top:3px}.vat-summary{display:flex;justify-content:flex-end;gap:26px;margin:14px 0}.vat-summary div{display:grid;gap:4px}.total{margin-top:20px;background:#203d31;color:white;padding:18px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;font-size:17px}.total strong{font-size:25px}.notes{margin-top:24px;font-size:11px;color:#66716b}.foot{margin-top:36px;padding-top:12px;border-top:1px solid #ddd;font-size:10px;color:#66716b}@media(max-width:600px){body{margin:18px}.meta{grid-template-columns:1fr}table{font-size:9px}th,td{padding:5px 3px}}@media print{body{margin:16mm}.total,.card,th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
   </style></head><body>
    <div class="top"><div><div class="brand">RENOVA<span>.</span></div><div class="muted">Ponuda za radove i materijal</div></div><div style="text-align:right"><div class="label">Ponuda</div><strong>#${esc(q.id.slice(0,8).toUpperCase())}</strong><div class="muted">${esc(date)}</div></div></div>
-   <h1 style="font-size:25px;margin:28px 0 4px">Ponuda za renovaciju</h1><p class="muted" style="margin-top:0">${esc(project.title)}</p>
+   <h1 style="font-size:24px;margin:26px 0 4px">Ponuda za renovaciju</h1><p class="muted" style="margin-top:0">${esc(project.title)}</p>
    <div class="meta"><div class="card"><div class="label">Izvođač</div><strong>${esc(q.company_name||"RENOVA izvođač")}</strong><div class="muted">Podaci izvođača dostupni su na RENOVA profilu.</div></div><div class="card"><div class="label">Projekt</div><strong>${esc(project.title)}</strong><div class="muted">${esc(project.city||"")} · ${esc(project.property_type||"")} · ${esc(project.area_m2||"")} m²</div></div></div>
-   <h2 style="font-size:17px">Opis i stavke ponude</h2><div>${detail}</div>
-   <div class="total"><span>UKUPNO ZA PONUDU</span><strong>${esc(total)}</strong></div>
-   <div class="notes"><strong>Napomene:</strong><br>PDV, rok valjanosti ponude, rokovi izvođenja, dinamika plaćanja i jamstveni uvjeti nisu navedeni ako ih izvođač nije izričito upisao u opis ponude. Prije prihvaćanja potrebno je usuglasiti opseg radova, materijale i sve komercijalne uvjete. Ovaj dokument prikazuje podatke unesene u RENOVA-u i nije zaseban ugovor.</div>
+   <h2 style="font-size:16px">Stavke i obračun</h2>${itemTable}
+   <h2 style="font-size:16px;margin-top:24px">Opis i uvjeti</h2><div>${detail}</div>
+   <div class="total"><span>UKUPNO ZA PONUDU</span><strong>${money(grossTotal)}</strong></div>
+   <div class="notes"><strong>Napomene:</strong><br>PDV je prikazan prema stopama i načinu unosa cijene za svaku stavku. Rok valjanosti ponude, rokovi izvođenja, dinamika plaćanja i jamstveni uvjeti vrijede samo ako su izričito navedeni u opisu ponude. Prije prihvaćanja usuglasite opseg radova, materijale i komercijalne uvjete. Ovaj dokument prikazuje podatke unesene u RENOVA-u i nije zaseban ugovor.</div>
    <div class="foot">Dokument izrađen putem platforme RENOVA · ${esc(new Date().toLocaleString("hr-HR"))}</div>
    <script>window.onload=()=>setTimeout(()=>window.print(),250);</script></body></html>`);
   popup.document.close();
  }
-
 
  async function generateDescription(){
   setError("");setSuccess("");
@@ -145,11 +174,11 @@ export default function Projekt(){
    if(!Number.isFinite(total)||total<=0)throw new Error("Ukupna cijena mora biti veća od 0 €.");
    if(total>100000000)throw new Error("Ukupna cijena je previsoka. Provjeri unesene iznose.");
    const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("Prijava je istekla.");
-   const breakdown=validItems.map(item=>`• ${item.name.trim()} — ${item.quantityNumber} ${item.unit.trim()} × ${formatEUR(item.priceNumber)} = ${formatEUR(item.quantityNumber*item.priceNumber)}`).join("\n");
-   const fullDescription=[description.trim(),description.trim()?"":"Ponuda radova:",breakdown,"",`UKUPNO: ${formatEUR(total)}`].filter(Boolean).join("\n").slice(0,2950);
+   const breakdown=pricedItems.map(item=>`• ${item.name.trim()} — ${item.quantityNumber} ${item.unit.trim()} × ${formatEUR(item.priceNumber)}; neto ${formatEUR(item.net)}, PDV ${item.vatRateNumber}% (${formatEUR(item.vat)}), ukupno ${formatEUR(item.gross)}${item.priceIncludesVat?" (PDV uključen u jediničnu cijenu)":" (PDV dodan na jediničnu cijenu)"}`).join("\\n");
+   const fullDescription=[description.trim(),description.trim()?"":"Ponuda radova:",breakdown,"",`NETO: ${formatEUR(totalNet)}`,`PDV: ${formatEUR(totalVat)}`,`UKUPNO S PDV-om: ${formatEUR(total)}`].filter(Boolean).join("\\n").slice(0,2950);
    const {data:createdQuote,error}=await db.from("quotes").insert({project_id:id,contractor_id:user.id,total_eur:Number(total.toFixed(2)),description:fullDescription,status:"sent"}).select("id").single();
    if(error)throw error;
-   const {error:lineItemsError}=await db.from("quote_line_items").insert(validItems.map(item=>({quote_id:createdQuote.id,name:item.name.trim(),category:item.category,quantity:item.quantityNumber,unit:item.unit.trim(),unit_price_eur:Number(item.priceNumber.toFixed(2)),vat_rate_percent:Number(item.vatRate),price_includes_vat:item.priceIncludesVat,line_total_eur:Number((item.quantityNumber*item.priceNumber).toFixed(2))})));
+   const {error:lineItemsError}=await db.from("quote_line_items").insert(validItems.map(item=>({quote_id:createdQuote.id,name:item.name.trim(),category:item.category,quantity:item.quantityNumber,unit:item.unit.trim(),unit_price_eur:Number(item.priceNumber.toFixed(2)),vat_rate_percent:Number(item.vatRate),price_includes_vat:item.priceIncludesVat,line_total_eur:Number(item.gross.toFixed(2))})));
    if(lineItemsError){await db.from("quotes").delete().eq("id",createdQuote.id);throw lineItemsError;}
    setItems([newItem()]);setDescription("");setSuccess("Ponuda je poslana klijentu.");await load();
   }catch(e){setError(e instanceof Error?e.message:"Greška pri slanju ponude.");}
@@ -319,12 +348,12 @@ export default function Projekt(){
        <div className="grid2"><div className="field"><label>Vrsta stavke</label><select value={item.category} onChange={e=>updateItem(item.key,"category",e.target.value)}><option value="radovi">Rad</option><option value="materijal">Materijal</option><option value="oprema">Oprema</option><option value="prijevoz">Prijevoz</option><option value="ostalo">Ostalo</option></select></div><div className="field"><label>Stopa PDV-a</label><select value={item.vatRate} onChange={e=>updateItem(item.key,"vatRate",e.target.value)}><option value="25">25%</option><option value="13">13%</option><option value="5">5%</option><option value="0">0%</option></select></div></div>
        <div className="field"><label>Cijena po jedinici (€)</label><input required type="number" min="0" step="0.01" value={item.unitPrice} placeholder="0,00" onChange={e=>updateItem(item.key,"unitPrice",e.target.value)}/></div>
        <label style={{display:"flex",gap:8,alignItems:"center"}}><input type="checkbox" checked={item.priceIncludesVat} onChange={e=>setItems(current=>current.map(row=>row.key===item.key?{...row,priceIncludesVat:e.target.checked}:row))}/> Cijena uključuje PDV</label>
-       <small className="muted">Iznos stavke: {formatEUR((Number(item.quantity)||0)*(Number(item.unitPrice)||0))} · {item.category==="radovi"?"Rad":item.category==="materijal"?"Materijal":item.category} · PDV {item.vatRate}% {item.priceIncludesVat?"uključen":"nije uključen"}</small>
+       <small className="muted">Iznos stavke s PDV-om: {formatEUR(pricedItems.find(row=>row.key===item.key)?.gross||0)} · {item.category==="radovi"?"Rad":item.category==="materijal"?"Materijal":item.category} · PDV {item.vatRate}% {item.priceIncludesVat?"uključen u cijenu":"dodaje se na cijenu"}</small>
       </div>)}
      </div>
      <button type="button" className="light" disabled={items.length>=12} onClick={()=>{if(items.length<12)setItems(current=>[...current,newItem()]);}}>+ Dodaj stavku (do 12)</button>
     </div>
-    <div className="panel"><small className="muted">Ukupna cijena ponude</small><h2 style={{margin:"6px 0"}}>{formatEUR(total)}</h2><small className="muted">Zbroj svih unesenih količina × jediničnih cijena. Provjeri uključuje li cijena PDV i sve dogovorene troškove.</small></div>
+    <div className="panel"><small className="muted">Obračun ponude</small><div style={{display:"grid",gap:6,marginTop:8}}><div style={{display:"flex",justifyContent:"space-between",gap:12}}><span>Neto iznos</span><strong>{formatEUR(totalNet)}</strong></div><div style={{display:"flex",justifyContent:"space-between",gap:12}}><span>PDV ukupno</span><strong>{formatEUR(totalVat)}</strong></div><div style={{display:"flex",justifyContent:"space-between",gap:12,borderTop:"1px solid var(--border,#ddd)",paddingTop:8}}><strong>Ukupno s PDV-om</strong><strong>{formatEUR(total)}</strong></div></div><small className="muted">Za svaku stavku PDV se računa prema odabranoj stopi i tome je li unesena jedinična cijena već uključivala PDV. Ukupan iznos je iznos za plaćanje.</small></div>
     <div className="field"><label>Opis ponude</label><textarea rows={8} maxLength={1200} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Ovdje će se pojaviti AI nacrt. Možeš ga slobodno urediti prije slanja."/><small className="muted">{description.length}/1200 znakova</small></div>
     <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
      <button type="button" className="light" disabled={aiBusy||validItems.length!==items.length} onClick={generateDescription}>{aiBusy?"AI sastavlja ponudu…":"✦ Sastavi opis pomoću AI-ja"}</button>
