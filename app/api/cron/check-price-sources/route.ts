@@ -1,0 +1,87 @@
+import { NextResponse } from "next/server";
+import { createHash } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+export async function GET(request: Request) {
+  const secret = process.env.CRON_SECRET;
+  const authorization = request.headers.get("authorization");
+  if (!secret || authorization !== `Bearer ${secret}`) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) {
+    return NextResponse.json({ error: "Source monitor is not configured" }, { status: 503 });
+  }
+
+  const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: sources, error } = await db.from("price_sources")
+    .select("id,source_url,source_name,last_content_hash")
+    .eq("active", true)
+    .order("created_at", { ascending: true })
+    .limit(40);
+  if (error) return NextResponse.json({ error: "Could not load price sources" }, { status: 500 });
+
+  const results: Array<{ source: string; status: number | null; changed: boolean; error?: string }> = [];
+  for (const source of sources || []) {
+    let status: number | null = null;
+    let hash: string | null = null;
+    let failure: string | null = null;
+    try {
+      const parsed = new URL(source.source_url);
+      if (parsed.protocol !== "https:" || parsed.username || parsed.password ||
+          ["localhost", "127.0.0.1", "::1"].includes(parsed.hostname)) {
+        throw new Error("URL is not allowed");
+      }
+      const response = await fetch(parsed.toString(), {
+        method: "GET",
+        redirect: "follow",
+        headers: { "User-Agent": "RENOVA-PriceSourceMonitor/1.0 (+https://renova-platform-eta.vercel.app)" },
+        signal: AbortSignal.timeout(10000),
+      });
+      status = response.status;
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const contentType = response.headers.get("content-type") || "";
+      if (!contentType.includes("text/html") && !contentType.includes("text/plain") && !contentType.includes("application/json")) {
+        throw new Error("Unsupported content type");
+      }
+      const body = await response.text();
+      if (body.length > 1_000_000) throw new Error("Source page exceeds 1 MB check limit");
+      hash = createHash("sha256").update(body).digest("hex");
+    } catch (e) {
+      failure = e instanceof Error ? e.message.slice(0, 300) : "Unknown fetch error";
+    }
+
+    const changed = !!hash && !!source.last_content_hash && hash !== source.last_content_hash;
+    const checkedAt = new Date().toISOString();
+    await db.from("price_sources").update({
+      last_checked_at: checkedAt,
+      last_http_status: status,
+      last_content_hash: hash || source.last_content_hash,
+      changed_since_last_check: changed,
+      last_error: failure,
+      updated_at: checkedAt,
+    }).eq("id", source.id);
+    await db.from("price_source_checks").insert({
+      source_id: source.id,
+      checked_at: checkedAt,
+      http_status: status,
+      content_hash: hash,
+      changed,
+      error: failure,
+    });
+    results.push({ source: source.source_name, status, changed, ...(failure ? { error: failure } : {}) });
+  }
+
+  return NextResponse.json({
+    checked: results.length,
+    changed: results.filter((item) => item.changed).length,
+    failed: results.filter((item) => item.error).length,
+    results,
+    note: "Content changes are flagged for admin review; benchmark prices are never overwritten automatically.",
+  });
+}
