@@ -5,6 +5,7 @@ import {useParams} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
 
 type ProjectUpdate={id:string;title:string;body:string|null;photo_paths:string[];created_at:string};
+type ProjectExpense={id:string;category:string;title:string;vendor:string|null;amount_eur:number;expense_date:string;notes:string|null;created_by:string};
 type ProjectMessage={id:string;body:string;created_at:string};
 type Quote={id:string;contractor_id:string;total_eur:number;description:string|null;status:string;company_name?:string};
 type Photo={path:string;url:string;title:string;created_at:string};
@@ -21,6 +22,14 @@ export default function Projekt(){
  const [updates,setUpdates]=useState<ProjectUpdate[]>([]);
  const [messages,setMessages]=useState<ProjectMessage[]>([]);
  const [photos,setPhotos]=useState<Photo[]>([]);
+ const [expenses,setExpenses]=useState<ProjectExpense[]>([]);
+ const [expenseTitle,setExpenseTitle]=useState("");
+ const [expenseCategory,setExpenseCategory]=useState("materijal");
+ const [expenseVendor,setExpenseVendor]=useState("");
+ const [expenseAmount,setExpenseAmount]=useState("");
+ const [expenseDate,setExpenseDate]=useState(new Date().toISOString().slice(0,10));
+ const [expenseNotes,setExpenseNotes]=useState("");
+ const [expenseBusy,setExpenseBusy]=useState(false);
  const [items,setItems]=useState<WorkItem[]>([newItem()]);
  const [description,setDescription]=useState("");
  const [aiBusy,setAiBusy]=useState(false);
@@ -35,12 +44,13 @@ export default function Projekt(){
   const db=createClient();
   const {data:{user}}=await db.auth.getUser();
   if(!user){location.href="/prijava";return;}
-  const [p,me,q,u,m,cp]=await Promise.all([
+  const [p,me,q,u,m,ex,cp]=await Promise.all([
    db.from("projects").select("*").eq("id",id).single(),
    db.from("profiles").select("*").eq("id",user.id).single(),
    db.from("quotes").select("*").eq("project_id",id).order("created_at",{ascending:false}),
    db.from("project_updates").select("*").eq("project_id",id).order("created_at",{ascending:false}),
    db.from("project_messages").select("*").eq("project_id",id).order("created_at",{ascending:true}),
+   db.from("project_expenses").select("*").eq("project_id",id).order("expense_date",{ascending:false}),
    db.from("contractor_profiles").select("*").eq("user_id",user.id).maybeSingle()
   ]);
   if(p.error)throw p.error;if(me.error)throw me.error;
@@ -50,7 +60,8 @@ export default function Projekt(){
    : {data:[] as any[]};
   const companyNames=new Map((contractors||[]).map((item:any)=>[item.user_id,item.company_name]));
   const enrichedQuotes=(q.data||[]).map((item:any)=>({...item,company_name:companyNames.get(item.contractor_id)||"Izvođač"}));
-  setProject(p.data);setProfile(me.data);setContractor(cp.data);setQuotes(enrichedQuotes);setUpdates(u.data||[]);setMessages(m.data||[]);
+  if(ex.error)throw ex.error;
+  setProject(p.data);setProfile(me.data);setContractor(cp.data);setQuotes(enrichedQuotes);setUpdates(u.data||[]);setMessages(m.data||[]);setExpenses(ex.data||[]);
   const paths=(u.data||[]).flatMap((item:ProjectUpdate)=> (item.photo_paths||[]).map(path=>({path,title:item.title,created_at:item.created_at})));
   const signed=await Promise.all(paths.map(async (photo:any)=>{const {data,error}=await db.storage.from("project-photos").createSignedUrl(photo.path,3600);return error?null:{...photo,url:data.signedUrl};}));
   setPhotos(signed.filter(Boolean) as Photo[]);
@@ -99,6 +110,25 @@ export default function Projekt(){
   setError("");setSuccess("");
   try{const db=createClient();const {error}=await db.from("quotes").update({status}).eq("id",qid);if(error)throw error;setSuccess(status==="accepted"?"Ponuda je prihvaćena.":"Ponuda je odbijena.");await load();}
   catch(e){setError(e instanceof Error?e.message:"Greška pri odluci.");}
+ }
+ async function addExpense(e:React.FormEvent){
+  e.preventDefault();setError("");setSuccess("");
+  const amount=Number(expenseAmount);
+  if(!expenseTitle.trim()||expenseTitle.trim().length<2) {setError("Unesi naziv troška.");return;}
+  if(!Number.isFinite(amount)||amount<=0||amount>100000000){setError("Unesi valjan iznos veći od 0 €.");return;}
+  setExpenseBusy(true);
+  try{
+   const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("Prijava je istekla.");
+   const {error}=await db.from("project_expenses").insert({project_id:id,created_by:user.id,category:expenseCategory,title:expenseTitle.trim(),vendor:expenseVendor.trim()||null,amount_eur:Number(amount.toFixed(2)),expense_date:expenseDate,notes:expenseNotes.trim()||null});
+   if(error)throw error;
+   setExpenseTitle("");setExpenseVendor("");setExpenseAmount("");setExpenseNotes("");setSuccess("Trošak je spremljen.");await load();
+  }catch(e){setError(e instanceof Error?e.message:"Greška pri spremanju troška.");}
+  finally{setExpenseBusy(false);}
+ }
+ async function deleteExpense(expenseId:string){
+  setError("");setSuccess("");
+  try{const db=createClient();const {error}=await db.from("project_expenses").delete().eq("id",expenseId);if(error)throw error;setSuccess("Trošak je obrisan.");await load();}
+  catch(e){setError(e instanceof Error?e.message:"Greška pri brisanju troška.");}
  }
  async function postMessage(e:React.FormEvent){
   e.preventDefault();setError("");setSuccess("");
@@ -178,6 +208,31 @@ export default function Projekt(){
     <small className="muted">AI izrađuje samo tekstualni nacrt na temelju tvojih unosa. Ne određuje cijene, rokove ni uvjete. Prije slanja provjeri sve podatke i ponudu.</small>
    </form>
   </div>}
+  <section className="section"><h2>Troškovi projekta</h2>
+   <div className="grid2" style={{marginBottom:16}}>
+    <div className="panel"><small className="muted">Ukupno evidentirano</small><h2 style={{margin:"8px 0"}}>{formatEUR(expenses.reduce((sum,item)=>sum+Number(item.amount_eur||0),0))}</h2><small className="muted">{expenses.length} {expenses.length===1?"trošak":expenses.length<5?"troška":"troškova"}</small></div>
+    <div className="panel"><small className="muted">Preostalo od budžeta</small><h2 style={{margin:"8px 0"}}>{project.budget_eur?formatEUR(Math.max(0,Number(project.budget_eur)-expenses.reduce((sum,item)=>sum+Number(item.amount_eur||0),0))):"—"}</h2><small className="muted">{project.budget_eur?"U odnosu na početni budžet projekta":"Budžet nije zadan"}</small></div>
+   </div>
+   <div className="panel"><h3>Dodaj trošak</h3><p className="muted">Evidentiraj materijal, radove, opremu i ostale izdatke. Troškove vide članovi projekta.</p>
+    <form className="form" onSubmit={addExpense}>
+     <div className="grid2">
+      <div className="field"><label>Kategorija</label><select value={expenseCategory} onChange={e=>setExpenseCategory(e.target.value)}><option value="materijal">Materijal</option><option value="radovi">Radovi</option><option value="oprema">Oprema</option><option value="prijevoz">Prijevoz</option><option value="ostalo">Ostalo</option></select></div>
+      <div className="field"><label>Datum</label><input required type="date" value={expenseDate} onChange={e=>setExpenseDate(e.target.value)}/></div>
+     </div>
+     <div className="field"><label>Naziv troška</label><input required minLength={2} maxLength={120} value={expenseTitle} onChange={e=>setExpenseTitle(e.target.value)} placeholder="Npr. Keramičke pločice"/></div>
+     <div className="grid2">
+      <div className="field"><label>Iznos (€)</label><input required type="number" min="0.01" max="100000000" step="0.01" value={expenseAmount} onChange={e=>setExpenseAmount(e.target.value)} placeholder="0,00"/></div>
+      <div className="field"><label>Trgovina / izvođač (opcionalno)</label><input maxLength={120} value={expenseVendor} onChange={e=>setExpenseVendor(e.target.value)} placeholder="Naziv dobavljača"/></div>
+     </div>
+     <div className="field"><label>Napomena (opcionalno)</label><textarea rows={2} maxLength={1000} value={expenseNotes} onChange={e=>setExpenseNotes(e.target.value)} placeholder="Detalji, račun ili dogovor…"/></div>
+     <button disabled={expenseBusy}>{expenseBusy?"Spremam…":"Spremi trošak"}</button>
+    </form>
+   </div>
+   <div className="list" style={{marginTop:16}}>{expenses.map(item=><article className="item" key={item.id}>
+    <div style={{flex:1}}><strong>{item.title}</strong><p className="muted" style={{margin:"4px 0"}}>{({materijal:"Materijal",radovi:"Radovi",oprema:"Oprema",prijevoz:"Prijevoz",ostalo:"Ostalo"} as Record<string,string>)[item.category]||item.category} · {new Date(item.expense_date+"T12:00:00").toLocaleDateString("hr-HR")}{item.vendor?" · "+item.vendor:""}</p>{item.notes&&<p className="muted">{item.notes}</p>}<strong>{formatEUR(Number(item.amount_eur))}</strong></div>
+    {item.created_by===profile?.id&&<button type="button" className="light" onClick={()=>deleteExpense(item.id)}>Obriši</button>}
+   </article>)}{expenses.length===0&&<p className="muted">Još nema evidentiranih troškova.</p>}</div>
+  </section>
   <section className="section"><h2>Napredak projekta</h2><div className="panel"><form className="form" onSubmit={postUpdate}>
    <div className="field"><label>Što je novo na projektu?</label><input required maxLength={120} value={note} onChange={e=>setNote(e.target.value)} placeholder="Npr. Završeni su pripremni radovi"/></div>
    <div className="field"><label>Fotografije s gradilišta (do 4, max 10 MB po fotografiji)</label><input id="project-photo-input" type="file" accept="image/jpeg,image/png,image/webp,image/heic" multiple onChange={e=>setFiles(Array.from(e.target.files||[]))}/><small className="muted">{files.length?files.map(f=>f.name).join(" · "):"JPG, PNG, WEBP ili HEIC"}</small></div>
