@@ -7,6 +7,7 @@ export const maxDuration = 60;
 
 const ALLOWED_SOURCE_HOSTS = new Set([
   "allorainterijeri.com",
+  "www.adaptacije-rudi.org",
   "cijeneradova.hr",
   "podaci.dzs.hr",
   "eojn.nn.hr",
