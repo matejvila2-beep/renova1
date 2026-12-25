@@ -93,6 +93,24 @@ export async function POST(request: Request) {
     }
     const hasRenovaPaymentId = typeof object?.metadata?.renova_payment_id === "string"
       && object.metadata.renova_payment_id.length > 0;
+    if (event?.type === "charge.refunded" && object?.refunded === true && object?.payment_intent) {
+      const intentId = typeof object.payment_intent === "string" ? object.payment_intent : object.payment_intent?.id;
+      if (intentId) {
+        const intent = await stripeGet("/v1/payment_intents/" + encodeURIComponent(intentId), stripeKey);
+        if (intent?.metadata?.renova_product === "external_quote_analysis") {
+          const purchaseId = String(intent?.metadata?.purchase_id || "");
+          const clientId = String(intent?.metadata?.user_id || "");
+          const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SERVICE_ROLE_KEY;
+          if (!serviceKey) return NextResponse.json({ error: "Webhook baza nije konfigurirana." }, { status: 503 });
+          const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+          const { error } = await admin.from("external_quote_analysis_purchases").update({
+            status: "refunded", stripe_event_id: String(event.id), updated_at: new Date().toISOString(),
+          }).eq("id", purchaseId).eq("client_id", clientId).in("status", ["paid", "processing", "completed", "analysis_failed"]);
+          if (error) throw error;
+          return NextResponse.json({ received: true });
+        }
+      }
+    }
     const connectPaymentEventTypes = [
       "checkout.session.completed",
       "checkout.session.async_payment_succeeded",
