@@ -1,0 +1,12 @@
+begin;
+select plan(8);
+select has_table('public','client_subscriptions','client subscription table exists');
+select has_column('public','client_subscriptions','client_id','client subscription is linked to a client');
+select has_column('public','client_subscriptions','plan','client subscription stores plan');
+select has_column('public','client_subscriptions','stripe_subscription_id','client subscription stores Stripe subscription reference');
+select ok((select relrowsecurity from pg_class where oid='public.client_subscriptions'::regclass),'client subscriptions have RLS enabled');
+select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='client_subscriptions' and policyname='Clients read own subscription' and cmd='SELECT'),'clients can read their own subscription');
+select ok(not has_table_privilege('authenticated','public.client_subscriptions','INSERT'),'clients cannot directly assign or upgrade their own plan');
+select ok(exists(select 1 from pg_trigger where tgname='ensure_client_free_subscription' and not tgisinternal),'new client profiles receive a free subscription row');
+select * from finish();
+rollback;
