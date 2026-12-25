@@ -52,7 +52,7 @@ export async function processStripeConnectEvent(event: any): Promise<{ duplicate
           paid_at: status === "paid" ? now : null,
           updated_at: now,
         }).eq("id", paymentId);
-        if (status === "paid") query = query.not("status", "in", "(disputed,refunded,partially_refunded)");
+        if (status === "paid") query = query.not("status", "in", "(disputed,refunded,partially_refunded,refund_pending)");
         else query = query.in("status", ["creating", "pending", "processing"]);
         const { error } = await query;
         if (error) throw error;
@@ -64,7 +64,7 @@ export async function processStripeConnectEvent(event: any): Promise<{ duplicate
           payment_intent_id: object.id || null,
           paid_at: now,
           updated_at: now,
-        }).eq("id", paymentId).not("status", "in", "(disputed,refunded,partially_refunded)");
+        }).eq("id", paymentId).not("status", "in", "(disputed,refunded,partially_refunded,refund_pending)");
         if (error) throw error;
       }
     } else if (event.type === "refund.created" || event.type === "refund.updated" || event.type === "refund.failed") {
@@ -101,10 +101,12 @@ export async function processStripeConnectEvent(event: any): Promise<{ duplicate
       const paymentIntentId = typeof object.payment_intent === "string" ? object.payment_intent : object.payment_intent?.id;
       if (paymentIntentId) {
         const fullyRefunded = Number(object.amount_refunded || 0) >= Number(object.amount || 0);
-        const { error } = await db.from("project_milestone_payments").update({
+        let query = db.from("project_milestone_payments").update({
           status: fullyRefunded ? "refunded" : "partially_refunded",
           updated_at: now,
         }).eq("payment_intent_id", paymentIntentId);
+        if (!fullyRefunded) query = query.not("status", "in", "(disputed,refund_pending,refunded)");
+        const { error } = await query;
         if (error) throw error;
       }
     } else if (event.type === "charge.dispute.created" || event.type === "charge.dispute.closed") {
