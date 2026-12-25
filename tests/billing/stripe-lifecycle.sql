@@ -19,6 +19,7 @@ grant select,insert on public.stripe_webhook_events to service_role;
 \ir ../../supabase/migrations/20261226013000_renova_pro_entitlement.sql
 \ir ../../supabase/migrations/20261226013100_renova_pro_webhook_lifecycle.sql
 \ir ../../supabase/migrations/20261226013200_renova_pro_checkout_attempt.sql
+\ir ../../supabase/migrations/20261226013300_renova_pro_risk_hold.sql
 insert into public.profiles values ('00000000-0000-0000-0000-000000000001','contractor'),('00000000-0000-0000-0000-000000000002','client');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
@@ -88,4 +89,30 @@ select public.record_renova_pro_subscription('evt_5','customer.subscription.dele
 reset role;
 set local role authenticated;
 do $$ begin if public.has_contractor_pro() then raise exception 'canceled marked active'; end if; end $$;
+reset role;
+insert into public.profiles values ('00000000-0000-0000-0000-000000000003','contractor');
+set local role service_role;
+do $$
+declare u uuid := '00000000-0000-0000-0000-000000000003'; base timestamptz:=now();
+begin
+ if not public.record_renova_pro_risk_hold('evt_risk',false,u,'cus_risk','sub_risk','in_risk','ch_risk',base,base+interval '30 days','full_refund') then raise exception 'missing hold before subscription snapshot'; end if;
+ if public.record_renova_pro_risk_hold('evt_risk',false,u,'cus_risk','sub_risk','in_risk','ch_risk',base,base+interval '30 days','full_refund') then raise exception 'risk replay not deduped'; end if;
+ perform public.record_renova_pro_subscription('evt_riskpaid','invoice.paid','sub_risk',u,'active','cus_risk',base,base+interval '30 days',false,false,base-interval '2 seconds');
+ perform public.record_renova_pro_subscription('evt_risklate','customer.subscription.updated','sub_risk',u,'active','cus_risk',base,base+interval '30 days',false,false,base-interval '1 second');
+end $$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',true);
+do $$ begin
+  if public.has_contractor_pro() then raise exception 'late snapshot bypassed current-period payment hold'; end if;
+  if has_function_privilege('authenticated','public.record_renova_pro_risk_hold(text,boolean,uuid,text,text,text,text,timestamptz,timestamptz,text)','execute') then raise exception 'client got hold writer permission'; end if;
+end $$;
+reset role;
+set local role service_role;
+select public.record_renova_pro_subscription('evt_riskrenew','invoice.paid','sub_risk','00000000-0000-0000-0000-000000000003','active','cus_risk',now()+interval '30 days',now()+interval '60 days',false,false,now());
+reset role;
+set local role authenticated;
+do $$ begin
+  if not public.has_contractor_pro() then raise exception 'old risk hold clobbered next paid period'; end if;
+end $$;
 rollback;
