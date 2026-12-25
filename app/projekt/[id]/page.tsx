@@ -160,6 +160,10 @@ export default function Projekt(){
    : {data:[] as QuoteLineItem[],error:null};
   if(lineItemsLoadError)throw lineItemsLoadError;
   if(ex.error)throw ex.error;if(member.error)throw member.error;if(rv.error)throw rv.error;
+  if(p.data.client_id===user.id||member.data){
+   await db.from("notifications").update({read_at:new Date().toISOString()})
+    .eq("user_id",user.id).eq("project_id",id).eq("notification_type","new_project_message").is("read_at",null);
+  }
   const estimateResult=await db.from("project_estimates").select("*").eq("project_id",id).maybeSingle();
   const estimateSchemaMissing=!!estimateResult.error&&["42P01","PGRST205","PGRST200"].includes(estimateResult.error.code||"");
   if(estimateResult.error&&!estimateSchemaMissing)throw estimateResult.error;
