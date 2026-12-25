@@ -2,6 +2,7 @@
 import Link from "next/link";
 import {useEffect,useState} from "react";
 import {createClient} from "@/lib/supabase/client";
+import { formatPilotBrief, parsePilotBrief } from "@/lib/osijek-bathroom-pilot";
 
 const templates:Record<string,{phase:string;title:string;weight:number;days:number;duration:number}[]> = {
  "Stan":[
@@ -54,8 +55,31 @@ function addDays(date:Date,days:number){const next=new Date(date);next.setDate(n
 export default function NoviProjekt(){
  const [targetContractor,setTargetContractor]=useState<string|null>(null);const [targetName,setTargetName]=useState("");const [contractors,setContractors]=useState<{user_id:string;company_name:string;service_areas:string[];services:string[]}[]>([]);const [selectedContractors,setSelectedContractors]=useState<string[]>([]);
  const [title,setTitle]=useState("");const [type,setType]=useState("Stan");const [city,setCity]=useState("");const [area,setArea]=useState("");const [budget,setBudget]=useState("");const [description,setDescription]=useState("");const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);
+ const [inspirationTitle,setInspirationTitle]=useState("");
+ const [pilotIntent,setPilotIntent]=useState(false);
+ const [authState,setAuthState]=useState<"checking"|"guest"|"ready"|"error">("checking");
+ const [loginHref,setLoginHref]=useState("/prijava?role=client&next=%2Fnovi-projekt");
+ function projectLoginHref(){return "/prijava?role=client&next="+encodeURIComponent("/novi-projekt"+window.location.search);}
+ function chooseStarterRoom(room:string){
+  setType(room);
+  const target=new URL(window.location.href);
+  target.searchParams.set("room",room);
+  window.history.replaceState(window.history.state,"",target.pathname+target.search);
+  setLoginHref(projectLoginHref());
+ }
  const preview=templates[type]||templates.Stan;
- useEffect(()=>{let active=true;const params=new URLSearchParams(window.location.search);const id=params.get("contractor");const ids=(params.get("contractors")||"").split(",").filter(Boolean);if(id){setTargetContractor(id);setSelectedContractors([id]);}else if(ids.length){setSelectedContractors(ids.slice(0,10));}(async()=>{try{const db=createClient();const {data,error}=await db.from("contractor_profiles").select("user_id,company_name,service_areas,services").limit(200);if(error)throw error;if(!active)return;setContractors(data||[]);if(id){const chosen=(data||[]).find(x=>x.user_id===id);if(chosen?.company_name)setTargetName(chosen.company_name);else{setSelectedContractors([]);setMessage("Odabrani izvođač više nije dostupan. Možeš nastaviti bez izravnog odabira.");}}}catch(e){if(active)setMessage(e instanceof Error?"Ne mogu učitati popis izvođača: "+e.message:"Ne mogu učitati popis izvođača.");}})();return()=>{active=false;}},[]);
+ useEffect(()=>{let active=true;setLoginHref(projectLoginHref());
+  (async()=>{try{const db=createClient();const {data,error}=await db.auth.getSession();
+   if(active)setAuthState(error?"error":data.session?"ready":"guest");
+  }catch{if(active)setAuthState("error");}})();
+  return()=>{active=false;};
+ },[]);
+ useEffect(()=>{let active=true;const params=new URLSearchParams(window.location.search);const ideaTitle=(params.get("idea")||"").trim().slice(0,100);const ideaStyle=(params.get("style")||"").trim().slice(0,60);const ideaRoom=params.get("room");
+ if(ideaTitle){setInspirationTitle(ideaTitle);setTitle("Renovacija: "+ideaTitle);setDescription("Inspiracija: "+ideaTitle+(ideaStyle?" ("+ideaStyle+")":"")+".");}
+ if(ideaRoom==="Kuhinja"||ideaRoom==="Kupaonica"||ideaRoom==="Stan"||ideaRoom==="Kuća")setType(ideaRoom);
+ const pilot=parsePilotBrief(params);
+ if(pilot){setPilotIntent(true);setType("Kupaonica");setCity("Osijek");setTitle("Adaptacija kupaonice u Osijeku");setArea(pilot.area);setDescription(formatPilotBrief(pilot));}
+ const id=params.get("contractor");const ids=(params.get("contractors")||"").split(",").filter(Boolean);if(id){setTargetContractor(id);setSelectedContractors([id]);}else if(ids.length){setSelectedContractors(ids.slice(0,10));}(async()=>{try{const db=createClient();const {data,error}=await db.from("contractor_profiles").select("user_id,company_name,service_areas,services").limit(200);if(error)throw error;if(!active)return;setContractors(data||[]);if(id){const chosen=(data||[]).find(x=>x.user_id===id);if(chosen?.company_name)setTargetName(chosen.company_name);else{setSelectedContractors([]);setMessage("Odabrani izvođač više nije dostupan. Možeš nastaviti bez izravnog odabira.");}}}catch(e){if(active)setMessage(e instanceof Error?"Ne mogu učitati popis izvođača: "+e.message:"Ne mogu učitati popis izvođača.");}})();return()=>{active=false;}},[]);
  async function submit(e:React.FormEvent){
   e.preventDefault();setBusy(true);setMessage("");
   try{
@@ -66,7 +90,7 @@ export default function NoviProjekt(){
    if(!Number.isFinite(areaValue)||areaValue<1||areaValue>100000)throw new Error("Površina mora biti između 1 i 100.000 m².");
    if(budgetValue!==null&&(!Number.isFinite(budgetValue)||budgetValue<0||budgetValue>100000000))throw new Error("Budžet mora biti između 0 i 100.000.000 €.");
    if(cleanDescription.length>3000)throw new Error("Opis može imati najviše 3.000 znakova.");
-   const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user){location.href="/prijava";return;}
+   const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user){setMessage("Prijava je istekla. Prijavi se ponovno prije slanja upita.");return;}
    let projectId:string;
    if(selectedContractors.length){
     const {data,error}=await db.rpc("create_contractor_inquiry",{p_contractor_ids:selectedContractors,p_title:cleanTitle,p_property_type:type,p_city:cleanCity,p_area_m2:areaValue,p_budget_eur:budgetValue,p_description:cleanDescription||null});
@@ -82,5 +106,45 @@ export default function NoviProjekt(){
   }catch(e){setMessage(e instanceof Error?e.message:"Greška pri kreiranju projekta.");}
   finally{setBusy(false);}
  }
- return <main className="page"><div className="wrap"><nav className="nav"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><Link href="/dashboard">← Moje renovacije</Link></nav><header className="pagehead">{selectedContractors.length>0&&<div className="notice" role="status">Upit šalješ na {selectedContractors.length} odabranih izvođača. Svaki će dobiti obavijest i moći poslati svoju ponudu.</div>}<div className="eyebrow">Pokreni projekt</div><h1>Što želiš renovirati?</h1><p className="muted">RENOVA će pripremiti početni raspored radova. Troškove ćemo prikazivati samo kada postoje odgovarajući tržišni izvori ili ponuda izvođača.</p></header><div className="panel"><form className="form" onSubmit={submit}><div className="field"><label htmlFor="project-title">Naziv projekta</label><input id="project-title" required minLength={3} maxLength={120} value={title} onChange={e=>setTitle(e.target.value)}/></div><div className="grid2"><div className="field"><label htmlFor="project-type">Vrsta prostora</label><select id="project-type" value={type} onChange={e=>setType(e.target.value)}><option>Stan</option><option>Kuća</option><option>Kupaonica</option><option>Kuhinja</option></select></div><div className="field"><label htmlFor="project-city">Grad</label><input id="project-city" required maxLength={100} value={city} onChange={e=>setCity(e.target.value)}/></div></div><div className="grid2"><div className="field"><label htmlFor="project-area">Površina m²</label><input id="project-area" type="number" min="1" max="100000" step="0.1" required value={area} onChange={e=>setArea(e.target.value)}/></div><div className="field"><label htmlFor="project-budget">Budžet €</label><input id="project-budget" type="number" min="0" max="100000000" step="0.01" value={budget} onChange={e=>setBudget(e.target.value)}/></div></div><section className="panel"><h3>Odaberi izvođače (neobavezno)</h3><p className="muted">Možeš poslati isti projekt do 10 izvođača i usporediti njihove ponude. Ako ne odabereš nikoga, projekt ostaje otvoren prema uobičajenom postupku.</p><div className="list">{contractors.filter(c=>!city.trim()||c.service_areas?.some(a=>a.toLocaleLowerCase("hr")===city.trim().toLocaleLowerCase("hr"))).map(c=><label key={c.user_id} className="item" style={{display:"flex",gap:10,alignItems:"center"}}><input type="checkbox" checked={selectedContractors.includes(c.user_id)} disabled={!selectedContractors.includes(c.user_id)&&selectedContractors.length>=10} onChange={e=>setSelectedContractors(current=>e.target.checked?[...current,c.user_id]:current.filter(id=>id!==c.user_id))}/><span><strong>{c.company_name}</strong><small className="muted" style={{display:"block"}}>{(c.services||[]).slice(0,4).join(" · ")} · {(c.service_areas||[]).slice(0,4).join(", ")}</small></span></label>)}</div><small className="muted">{selectedContractors.length}/10 odabranih</small></section><div className="field"><label htmlFor="project-description">Opis radova</label><textarea id="project-description" maxLength={3000} value={description} onChange={e=>setDescription(e.target.value)}/></div><div className="panel"><h3>Predloženi plan · {preview.length} zadataka</h3><p className="muted">Planirani rokovi računaju se od danas i služe kao početni raspored, ne kao ugovoreni rokovi izvođača.</p><div className="list">{preview.map((item,index)=><div className="item" key={item.title}><div><strong>{index+1}. {item.title}</strong><p className="muted">{item.phase} · {item.days}.–{item.days+item.duration}. dan</p></div><span className="pill">Trošak još nije procijenjen</span></div>)}</div><p className="muted">Trošak nije unaprijed izmišljen. Za izračun koristi kalkulator s objavljenim cijenama ili dodaj ponudu izvođača.</p><Link className="btn light" href="/kalkulator">Otvori kalkulator cijena</Link></div><button disabled={busy}>{busy?"Kreiram plan…":selectedContractors.length?"Pošalji upit i objavi projekt":"Objavi projekt i izradi plan"}</button>{message&&<div className="notice error" role="alert" aria-live="assertive">{message}</div>}</form></div></div></main>;
+ return <main className="page"><div className="wrap"><nav className="nav"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><Link href="/dashboard">← Moje renovacije</Link></nav><header className="pagehead">{pilotIntent&&<p className="notice">Prenesen je opis iz pilota: <strong>Kupaonica u Osijeku</strong>. Provjeri podatke prije slanja.</p>}{inspirationTitle&&<p className="notice">Odabrana inspiracija: <strong>{inspirationTitle}</strong></p>}{selectedContractors.length>0&&<div className="notice" role="status">Upit šalješ na {selectedContractors.length} odabranih izvođača. Svaki će dobiti obavijest i moći poslati svoju ponudu.</div>}<div className="eyebrow">Pokreni projekt</div><h1>Što želiš renovirati?</h1><p className="muted">RENOVA će pripremiti početni raspored radova. Troškove ćemo prikazivati samo kada postoje odgovarajući tržišni izvori ili ponuda izvođača.</p></header><div className="panel">{authState==="checking"?<p role="status">Provjeravam prijavu…</p>:authState==="guest"?<section className="project-start" aria-labelledby="project-start-title">
+   <div className="project-start-main">
+    <span className="start-kicker">TVOJ PROJEKT · PRVI KORAK</span>
+    <h2 id="project-start-title">Od prve ideje<br/>do konkretnog plana.</h2>
+    <p>{inspirationTitle?"Ponesi odabranu ideju u projekt i prilagodi je svom prostoru.":"Opiši prostor, pripremi okvirni plan i odluči kome želiš poslati upit."}</p>
+    {!pilotIntent&&<fieldset className="start-rooms"><legend>Što renoviraš?</legend><div>{["Kupaonica","Kuhinja","Stan","Kuća"].map(room=><button type="button" key={room} aria-pressed={type===room} onClick={()=>chooseStarterRoom(room)}>{room}</button>)}</div></fieldset>}
+    <Link className="btn lime start-primary" href={loginHref}>Prijavi se ili izradi račun <span aria-hidden="true">↗</span></Link>
+    <small>Vratit ćeš se na ovaj korak s već odabranim podacima.</small>
+   </div>
+   <div className="project-start-steps">
+    <h3>Što slijedi?</h3>
+    <ol>
+     <li><span aria-hidden="true">01</span><div><strong>Opiši prostor</strong><p>Odaberi grad, vrstu prostora i opseg radova.</p></div></li>
+     <li><span aria-hidden="true">02</span><div><strong>Složi okvirni plan</strong><p>Dobit ćeš prijedlog faza za svoj projekt.</p></div></li>
+     <li><span aria-hidden="true">03</span><div><strong>Pošalji upit kad si spreman</strong><p>Odabir izvođača nije obavezan pri izradi projekta.</p></div></li>
+    </ol>
+   </div>
+   <style jsx>{`
+    .project-start{display:grid;grid-template-columns:1.13fr 1fr;gap:clamp(18px,4vw,36px);align-items:stretch}
+    .project-start-main{border-radius:20px;padding:clamp(18px,4vw,40px);background:#173d2e;color:#fff;min-width:0}
+    .start-kicker{display:block;color:#dbf78b;font-size:.7rem;letter-spacing:.13em;font-weight:800;line-height:1.5}
+    .project-start-main h2{color:#fff;font-size:clamp(1.7rem,3.8vw,3rem);line-height:1.06;letter-spacing:-.04em;margin:.55em 0 .45em}
+    .project-start-main p{color:#e1ede5;max-width:39ch;line-height:1.55;margin:0 0 1.25em}
+    .project-start-main small{display:block;color:#e1ede5;margin-top:12px;line-height:1.5}
+    .start-rooms{border:0;padding:0;margin:0 0 16px;min-width:0}
+    .start-rooms legend{padding:0 0 6px;font-weight:700;font-size:.85rem}
+    .start-rooms>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+    .start-rooms button{min-height:44px;background:#24513d;border:1px solid #799685;border-radius:12px;box-shadow:none;padding:6px;color:#fff;white-space:normal;overflow-wrap:anywhere}
+    .start-rooms button[aria-pressed=true]{background:#e2efd9;color:#173d2e;border-color:#e2efd9}
+    .start-rooms button:focus-visible{outline:2px solid #dbf78b;outline-offset:2px}
+    .project-start-main :global(.start-primary){display:inline-flex;justify-content:center;align-items:center;gap:10px;min-height:48px;white-space:normal;text-align:center;max-width:100%;background:#dbf78b;color:#173d2e}
+    .project-start-steps{padding:clamp(12px,3vw,26px);background:#f4f7f1;border-radius:20px;min-width:0}
+    .project-start-steps h3{margin:0 0 12px;color:#173d2e;font-size:1.15rem}
+    .project-start-steps ol{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+    .project-start-steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;padding:10px;border-radius:12px;background:#fff}
+    .project-start-steps li>span{display:grid;place-items:center;align-self:start;min-height:34px;border-radius:9px;background:#e6f0dc;color:#264e3a;font-size:.75rem;font-weight:800}
+    .project-start-steps li strong{color:#173d2e;display:block;margin:0 0 4px}
+    .project-start-steps li p{color:#516457;margin:0;line-height:1.4;font-size:.88rem}
+    @media(max-width:720px){.project-start{grid-template-columns:minmax(0,1fr);gap:12px}.project-start-main :global(.start-primary){width:100%}}
+   `}</style>
+  </section>:authState==="error"?<><p role="alert">Ne mogu provjeriti prijavu. Pokušaj ponovno.</p><button type="button" className="light" onClick={()=>window.location.reload()}>Pokušaj ponovno</button></>:<form className="form" onSubmit={submit}><div className="field"><label htmlFor="project-title">Naziv projekta</label><input id="project-title" required minLength={3} maxLength={120} value={title} onChange={e=>setTitle(e.target.value)}/></div><div className="grid2"><div className="field"><label htmlFor="project-type">Vrsta prostora</label><select id="project-type" value={type} onChange={e=>setType(e.target.value)}><option>Stan</option><option>Kuća</option><option>Kupaonica</option><option>Kuhinja</option></select></div><div className="field"><label htmlFor="project-city">Grad</label><input id="project-city" required maxLength={100} value={city} onChange={e=>setCity(e.target.value)}/></div></div><div className="grid2"><div className="field"><label htmlFor="project-area">Površina m²</label><input id="project-area" type="number" min="1" max="100000" step="0.1" required value={area} onChange={e=>setArea(e.target.value)}/></div><div className="field"><label htmlFor="project-budget">Budžet €</label><input id="project-budget" type="number" min="0" max="100000000" step="0.01" value={budget} onChange={e=>setBudget(e.target.value)}/></div></div><section className="panel"><h3>Odaberi izvođače (neobavezno)</h3><p className="muted">Možeš poslati isti projekt do 10 izvođača i usporediti njihove ponude. Ako ne odabereš nikoga, projekt ostaje otvoren prema uobičajenom postupku.</p><div className="list">{contractors.filter(c=>!city.trim()||c.service_areas?.some(a=>a.toLocaleLowerCase("hr")===city.trim().toLocaleLowerCase("hr"))).map(c=><label key={c.user_id} className="item" style={{display:"flex",gap:10,alignItems:"center"}}><input type="checkbox" checked={selectedContractors.includes(c.user_id)} disabled={!selectedContractors.includes(c.user_id)&&selectedContractors.length>=10} onChange={e=>setSelectedContractors(current=>e.target.checked?[...current,c.user_id]:current.filter(id=>id!==c.user_id))}/><span><strong>{c.company_name}</strong><small className="muted" style={{display:"block"}}>{(c.services||[]).slice(0,4).join(" · ")} · {(c.service_areas||[]).slice(0,4).join(", ")}</small></span></label>)}</div><small className="muted">{selectedContractors.length}/10 odabranih</small></section><div className="field"><label htmlFor="project-description">Opis radova</label><textarea id="project-description" maxLength={3000} value={description} onChange={e=>setDescription(e.target.value)}/></div><div className="panel"><h3>Predloženi plan · {preview.length} zadataka</h3><p className="muted">Planirani rokovi računaju se od danas i služe kao početni raspored, ne kao ugovoreni rokovi izvođača.</p><div className="list">{preview.map((item,index)=><div className="item" key={item.title}><div><strong>{index+1}. {item.title}</strong><p className="muted">{item.phase} · {item.days}.–{item.days+item.duration}. dan</p></div><span className="pill">Trošak još nije procijenjen</span></div>)}</div><p className="muted">Trošak nije unaprijed izmišljen. Za izračun koristi kalkulator s objavljenim cijenama ili dodaj ponudu izvođača.</p><Link className="btn light" href="/kalkulator">Otvori kalkulator cijena</Link></div><button disabled={busy}>{busy?"Kreiram plan…":selectedContractors.length?"Pošalji upit i objavi projekt":"Objavi projekt i izradi plan"}</button>{message&&<div className="notice error" role="alert" aria-live="assertive">{message}{message.startsWith("Prijava je istekla.")&&<> <Link href={loginHref}>Prijavi se ponovno</Link></>}</div>}</form>}</div></div></main>;
 }
