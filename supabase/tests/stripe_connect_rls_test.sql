@@ -1,6 +1,6 @@
 begin;
 
-select plan(16);
+select plan(19);
 
 select has_table('public', 'contractor_stripe_accounts', 'contractor Stripe account table exists');
 select has_table('public', 'project_milestone_payments', 'milestone payment table exists');
@@ -54,6 +54,9 @@ select ok(
 select has_column('public', 'project_milestone_payments', 'stripe_refund_id', 'refund Stripe ID is stored');
 select has_column('public', 'project_milestone_payments', 'refund_requested_by', 'refund requester is auditable');
 select has_column('public', 'project_milestone_payments', 'refund_attempt', 'refund attempts are counted for idempotency');
+select has_column('public', 'project_milestone_payments', 'stripe_dispute_id', 'Stripe dispute ID is stored separately');
+select has_column('public', 'project_milestone_payments', 'stripe_dispute_status', 'Stripe dispute status is stored separately');
+select has_column('public', 'project_milestone_payments', 'disputed_at', 'Stripe dispute timestamp is stored');
 select ok(
   exists (
     select 1 from pg_constraint
