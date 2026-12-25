@@ -1,0 +1,33 @@
+name: RENOVA Billing SQL
+on:
+  pull_request:
+    paths:
+      - 'app/api/billing/**'
+      - 'app/api/webhooks/stripe/**'
+      - 'lib/renova-billing-pilot.ts'
+      - 'supabase/migrations/*renova_pro*'
+      - 'tests/billing/**'
+      - '.github/workflows/renova-billing.yml'
+permissions:
+  contents: read
+jobs:
+  lifecycle:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate lifecycle in a disposable PostgreSQL service
+        env:
+          PGHOST: 127.0.0.1
+          PGUSER: postgres
+          PGPASSWORD: local-ci-only
+        run: psql -X -f tests/billing/stripe-lifecycle.sql
