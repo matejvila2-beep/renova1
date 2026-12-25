@@ -5,6 +5,7 @@ on:
       - 'app/api/billing/**'
       - 'app/api/webhooks/stripe/**'
       - 'lib/renova-billing-*.ts'
+      - 'lib/renova-pro-billing-risk.ts'
       - 'supabase/migrations/*renova_pro*'
       - 'tests/billing/**'
       - '.github/workflows/renova-billing.yml'
@@ -36,6 +37,8 @@ jobs:
         run: node tests/billing/checkout-display.cjs
       - name: Verify default-off live billing preflight
         run: node tests/billing/stripe-live-preflight.cjs
+      - name: Verify Endive refund and dispute reconciliation without provider writes
+        run: node tests/billing/stripe-risk.cjs
       - name: Validate lifecycle in a disposable PostgreSQL service
         env:
           PGHOST: 127.0.0.1
