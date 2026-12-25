@@ -34,7 +34,8 @@ export async function POST(request: Request) {
   const rawBody = await request.text();
   const signature = request.headers.get("stripe-signature") || "";
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
-  const stripeKey = process.env.STRIPE_SECRET_KEY;
+  const stripeKeyRaw = process.env.STRIPE_SECRET_KEY || process.env.STRIPE_SECRET_KEY2;
+  const stripeKey = stripeKeyRaw?.trim().replace(/^["']|["']$/g, "");
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
