@@ -164,7 +164,7 @@ export default function Home() {
 
         .cinema-motion{min-height:44px;padding:8px 14px;background:#14291dd9;border:1px solid #e8f0e660;color:#fff;font-size:12px;letter-spacing:0;white-space:nowrap}
         @media(prefers-reduced-motion:reduce){.cinema-video,.cta-orbit{animation:none}}
-        .home-modern .mobile-menu-heading,.home-modern .mobile-nav-item-copy small,.home-modern .mobile-menu-account > span{display:none}
+        .home-modern .mobile-menu-heading,.home-modern .mobile-nav-item-copy small,.home-modern :global(a.mobile-menu-account) > span{display:none}
         .home-modern .mobile-nav-item-copy strong{font-weight:inherit}
         /* Compact mobile navigation sheet — balanced for small iPhone viewports */
         @media(max-width:760px){
@@ -182,12 +182,12 @@ export default function Home() {
           .home-modern .mobile-menu-heading{display:flex;flex-direction:column;gap:3px;padding:1px 3px 5px}
           .home-modern .mobile-menu-eyebrow{font-size:9px;letter-spacing:1.35px;font-weight:800;color:#829187}
           .home-modern .mobile-menu-heading strong{font-size:19px;line-height:1.2;letter-spacing:-.45px;color:#183d2e}
-          .home-modern .navlinks.menu-open>a.mobile-nav-item,
-          .home-modern .navlinks.menu-open>a.mobile-nav-item:link,
-          .home-modern .navlinks.menu-open>a.mobile-nav-item:visited,
-          .home-modern .navlinks.menu-open>a.mobile-nav-item:hover,
-          .home-modern .navlinks.menu-open>a.mobile-nav-item:active,
-          .home-modern .navlinks.menu-open>a.mobile-nav-item:focus{
+          .home-modern .navlinks.menu-open>:global(a.mobile-nav-item),
+          .home-modern .navlinks.menu-open>:global(a.mobile-nav-item:link),
+          .home-modern .navlinks.menu-open>:global(a.mobile-nav-item:visited),
+          .home-modern .navlinks.menu-open>:global(a.mobile-nav-item:hover),
+          .home-modern .navlinks.menu-open>:global(a.mobile-nav-item:active),
+          .home-modern .navlinks.menu-open>:global(a.mobile-nav-item:focus){
             display:flex!important;align-items:center;justify-content:space-between;
             width:100%;min-height:56px;height:56px;max-height:56px;flex:0 0 56px;
             box-sizing:border-box;margin:0;padding:0 13px;
@@ -200,15 +200,15 @@ export default function Home() {
           .home-modern .mobile-nav-item-copy small{display:grid;place-items:center;flex:0 0 25px;width:25px;height:25px;
             border-radius:8px;background:#e9efe8;color:#718578;font-size:9px;font-weight:800}
           .home-modern .mobile-nav-item-copy strong{font-size:14px;line-height:1.2;font-weight:700;color:#214536}
-          .home-modern .navlinks.menu-open>a.mobile-nav-item::after{
+          .home-modern .navlinks.menu-open>:global(a.mobile-nav-item)::after{
             content:"";display:block;flex:0 0 8px;width:8px;height:8px;
             border-top:1.8px solid #82958a;border-right:1.8px solid #82958a;
             transform:rotate(45deg);margin-right:3px;
           }
-          .home-modern .navlinks.menu-open>a.mobile-menu-account,
-          .home-modern .navlinks.menu-open>a.mobile-menu-account:hover,
-          .home-modern .navlinks.menu-open>a.mobile-menu-account:active,
-          .home-modern .navlinks.menu-open>a.mobile-menu-account:focus{
+          .home-modern .navlinks.menu-open>:global(a.mobile-menu-account),
+          .home-modern .navlinks.menu-open>:global(a.mobile-menu-account:hover),
+          .home-modern .navlinks.menu-open>:global(a.mobile-menu-account:active),
+          .home-modern .navlinks.menu-open>:global(a.mobile-menu-account:focus){
             display:flex!important;align-items:center;justify-content:center;gap:10px;
             width:100%;min-height:50px;height:50px;max-height:50px;flex:0 0 50px;
             box-sizing:border-box;margin:3px 0 0;padding:0 16px;
@@ -218,12 +218,12 @@ export default function Home() {
             opacity:1!important;transform:none!important;text-decoration:none!important;
             font-size:14px;font-weight:750;transition:none!important;
           }
-          .home-modern .mobile-menu-account > span{display:inline;font-size:17px}
-          .home-modern .navlinks.menu-open>a:focus-visible{outline:2px solid #83a995;outline-offset:2px}
+          .home-modern :global(a.mobile-menu-account) > span{display:inline;font-size:17px}
+          .home-modern .navlinks.menu-open>:global(a:focus-visible){outline:2px solid #83a995;outline-offset:2px}
         }
         @media(max-height:700px) and (max-width:760px){
           .home-modern .navlinks.menu-open{max-height:calc(100dvh - 205px);gap:6px;padding:12px}
-          .home-modern .navlinks.menu-open>a.mobile-nav-item{min-height:50px;height:50px;max-height:50px;flex-basis:50px}
+          .home-modern .navlinks.menu-open>:global(a.mobile-nav-item){min-height:50px;height:50px;max-height:50px;flex-basis:50px}
         }
 
       `}</style>
