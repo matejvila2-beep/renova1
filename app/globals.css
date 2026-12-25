@@ -81,6 +81,7 @@ input,select,textarea{min-width:0}
   accent-color: var(--green);
 }
 @media (max-width: 760px) {
+  .navlinks { flex-wrap: wrap; overflow: visible; }
   .navlinks a, .navlinks button { min-height: 44px; }
   .field label { line-height: 1.4; }
   .notice { max-width: 100%; overflow-wrap: anywhere; }
