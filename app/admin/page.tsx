@@ -9,8 +9,8 @@ type Project={id:string;title:string;city:string|null;status:string;client_id:st
 type Quote={id:string;project_id:string;contractor_id:string;total_eur:number;status:string;created_at:string};
 type Subscription={contractor_id:string;plan:string;status:string;billing_interval:string|null;current_period_end:string|null};
 type Source={id:string;source_name:string;active:boolean;last_checked_at:string|null;last_http_status:number|null;changed_since_last_check:boolean;last_error:string|null};
-type Metrics={profiles:number;clients:number;contractors:number;admins:number;projects:number;activeProjects:number;quotes:number;sentQuotes:number;acceptedQuotes:number;subscriptions:number;activeSubscriptions:number;benchmarks:number;activeSources:number};
-const emptyMetrics:Metrics={profiles:0,clients:0,contractors:0,admins:0,projects:0,activeProjects:0,quotes:0,sentQuotes:0,acceptedQuotes:0,subscriptions:0,activeSubscriptions:0,benchmarks:0,activeSources:0};
+type Metrics={profiles:number;clients:number;contractors:number;admins:number;projects:number;activeProjects:number;quotes:number;sentQuotes:number;acceptedQuotes:number;subscriptions:number;activeSubscriptions:number;benchmarks:number;activeSources:number;newProfiles:number;newProjects:number;newQuotes:number};
+const emptyMetrics:Metrics={profiles:0,clients:0,contractors:0,admins:0,projects:0,activeProjects:0,quotes:0,sentQuotes:0,acceptedQuotes:0,subscriptions:0,activeSubscriptions:0,benchmarks:0,activeSources:0,newProfiles:0,newProjects:0,newQuotes:0};
 
 export default function Admin(){
  const [loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[error,setError]=useState(""),[allowed,setAllowed]=useState(false);
@@ -49,7 +49,7 @@ export default function Admin(){
    for(const item of result)if(item.error)throw item.error;
    const [p,pr,q,s,src,allP,clients,contractors,admins,allPr,activePr,allQ,sentQ,acceptedQ,allS,activeS,benchmarks,activeSources,newUsers,newProjects,newQuotes]=result as any[];
    setProfiles(p.data||[]);setProjects(pr.data||[]);setQuotes(q.data||[]);setSubscriptions(s.data||[]);setSources(src.data||[]);
-   setMetrics({profiles:allP.count||0,clients:clients.count||0,contractors:contractors.count||0,admins:admins.count||0,projects:allPr.count||0,activeProjects:activePr.count||0,quotes:allQ.count||0,sentQuotes:sentQ.count||0,acceptedQuotes:acceptedQ.count||0,subscriptions:allS.count||0,activeSubscriptions:activeS.count||0,benchmarks:benchmarks.count||0,activeSources:activeSources.count||0});
+   setMetrics({profiles:allP.count||0,clients:clients.count||0,contractors:contractors.count||0,admins:admins.count||0,projects:allPr.count||0,activeProjects:activePr.count||0,quotes:allQ.count||0,sentQuotes:sentQ.count||0,acceptedQuotes:acceptedQ.count||0,subscriptions:allS.count||0,activeSubscriptions:activeS.count||0,benchmarks:benchmarks.count||0,activeSources:activeSources.count||0,newProfiles:newUsers.count||0,newProjects:newProjects.count||0,newQuotes:newQuotes.count||0});
    setLastUpdated(new Date().toISOString());
   }catch(e){setError(e instanceof Error?e.message:"Greška pri učitavanju admin panela.");}
   finally{setLoading(false);setRefreshing(false);}
@@ -75,9 +75,9 @@ export default function Admin(){
   <header className="pagehead"><div className="eyebrow">RENOVA · KONTROLNI CENTAR</div><h1>Admin board</h1><p className="muted">Operativni pregled korisnika, projekata, ponuda, pretplata i izvora podataka.</p><small className="muted">Zadnje osvježeno: {date(lastUpdated)}</small></header>
   {error&&<div className="notice error" role="alert">{error}</div>}
   <div className="grid3" style={{marginBottom:16}}>
-   <div className="panel"><div className="eyebrow">Korisnici</div><h2>{metrics.profiles}</h2><p className="muted">{metrics.clients} klijenata · {metrics.contractors} izvođača · {metrics.admins} admina</p><small className="muted">Novi ovaj mjesec: {profiles.filter(p=>new Date(p.created_at)>=new Date(new Date().getFullYear(),new Date().getMonth(),1)).length} u učitanom prikazu</small></div>
-   <div className="panel"><div className="eyebrow">Projekti</div><h2>{metrics.projects}</h2><p className="muted">{metrics.activeProjects} otvorenih ili u tijeku</p><small className="muted">Prikaz zadnjih {projects.length}</small></div>
-   <div className="panel"><div className="eyebrow">Ponude</div><h2>{metrics.quotes}</h2><p className="muted">{metrics.sentQuotes} čeka odgovor · {metrics.acceptedQuotes} prihvaćenih</p><small className="muted">Prikaz zadnjih {quotes.length}</small></div>
+   <div className="panel"><div className="eyebrow">Korisnici</div><h2>{metrics.profiles}</h2><p className="muted">{metrics.clients} klijenata · {metrics.contractors} izvođača · {metrics.admins} admina</p><small className="muted">Novi ovaj mjesec: {metrics.newProfiles}</small></div>
+   <div className="panel"><div className="eyebrow">Projekti</div><h2>{metrics.projects}</h2><p className="muted">{metrics.activeProjects} otvorenih ili u tijeku</p><small className="muted">Novi ovaj mjesec: {metrics.newProjects} · prikaz zadnjih {projects.length}</small></div>
+   <div className="panel"><div className="eyebrow">Ponude</div><h2>{metrics.quotes}</h2><p className="muted">{metrics.sentQuotes} čeka odgovor · {metrics.acceptedQuotes} prihvaćenih</p><small className="muted">Novi ovaj mjesec: {metrics.newQuotes} · prikaz zadnjih {quotes.length}</small></div>
    <div className="panel"><div className="eyebrow">Pretplate</div><h2>{metrics.activeSubscriptions}</h2><p className="muted">Aktivne ili probne · {metrics.subscriptions} ukupno</p></div>
    <div className="panel"><div className="eyebrow">Cjenik</div><h2>{metrics.benchmarks}</h2><p className="muted">Aktivnih referentnih stavki</p></div>
    <div className="panel"><div className="eyebrow">Izvori cijena</div><h2>{metrics.activeSources}</h2><p className="muted">{needsAttention.length} traži provjeru administratora</p></div>
