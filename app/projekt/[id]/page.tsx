@@ -72,13 +72,14 @@ export default function Projekt(){
    db.from("project_members").select("user_id").eq("project_id",id).eq("user_id",user.id).maybeSingle(),
       db.from("contractor_reviews").select("*").eq("project_id",id).maybeSingle()
   ]);
-  if(p.error)throw p.error;if(me.error)throw me.error;
+  if(p.error)throw p.error;if(me.error)throw me.error;if(q.error)throw q.error;if(u.error)throw u.error;if(m.error)throw m.error;
   const {data:taskRows,error:taskError}=await db.from("project_tasks").select("*").eq("project_id",id).order("created_at",{ascending:true});
   if(taskError)throw taskError;
   const contractorIds=Array.from(new Set((q.data||[]).map((item:any)=>item.contractor_id).filter(Boolean)));
-  const {data:contractors}=contractorIds.length
+  const {data:contractors,error:contractorsError}=contractorIds.length
    ? await db.from("contractor_profiles").select("user_id,company_name").in("user_id",contractorIds)
-   : {data:[] as any[]};
+   : {data:[] as any[],error:null};
+  if(contractorsError)throw contractorsError;
   const companyNames=new Map((contractors||[]).map((item:any)=>[item.user_id,item.company_name]));
   const enrichedQuotes=(q.data||[]).map((item:any)=>({...item,company_name:companyNames.get(item.contractor_id)||"Izvođač"}));
   const quoteIds=enrichedQuotes.map((item:any)=>item.id);
