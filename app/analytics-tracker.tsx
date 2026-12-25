@@ -7,7 +7,7 @@ import {createClient} from "@/lib/supabase/client";
 export default function AnalyticsTracker(){
  const pathname=usePathname();
  useEffect(()=>{
-  if(!pathname || pathname.startsWith("/admin") || pathname.startsWith("/auth") || pathname.startsWith("/prijava") || pathname.startsWith("/reset-lozinke")) return;
+  if(!consent || !pathname || pathname.startsWith("/admin") || pathname.startsWith("/auth") || pathname.startsWith("/prijava") || pathname.startsWith("/reset-lozinke")) return;
   try{
    let sessionId=sessionStorage.getItem("renova_analytics_session_v1");
    if(!sessionId){sessionId=crypto.randomUUID();sessionStorage.setItem("renova_analytics_session_v1",sessionId);}
@@ -19,6 +19,6 @@ export default function AnalyticsTracker(){
   }catch{
    // Analytics must never interrupt the visitor's navigation.
   }
- },[pathname]);
+ },[pathname,consent]);
  return null;
 }
