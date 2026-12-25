@@ -104,7 +104,9 @@ export async function POST(request: Request) {
       }),
       signal: AbortSignal.timeout(45000),
     });
-    const aiPayload: any = await aiResponse.json().catch(() => ({}));\n    measuredUsage = aiPayload?.usage || null;\n    modelUsed = String(aiPayload?.model || model);
+    const aiPayload: any = await aiResponse.json().catch(() => ({}));
+    measuredUsage = aiPayload?.usage || null;
+    modelUsed = String(aiPayload?.model || model);
     if (!aiResponse.ok || aiPayload.status !== "completed") {
       console.error("RENOVA paid quote analysis failed", aiResponse.status, aiPayload?.error?.code || aiPayload?.error?.type || "incomplete");
       throw new Error("AI trenutačno nije mogao dovršiti izvještaj. Pokušaj ponovno.");
