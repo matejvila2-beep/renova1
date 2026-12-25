@@ -15,6 +15,7 @@ export default function IzvodacProfil(){
  useEffect(()=>{setEmailConfirmed(new URLSearchParams(window.location.search).get("potvrda")==="uspjeh");(async()=>{try{const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user){location.href="/prijava";return;}const [{data:p,error:pe},{data:cp,error:ce}]=await Promise.all([db.from("profiles").select("role,phone,city").eq("id",user.id).single(),db.from("contractor_profiles").select("*").eq("user_id",user.id).maybeSingle()]);if(pe)throw pe;if(ce)throw ce;if(p.role!=="contractor"){location.href="/dashboard";return;}const primaryCity=p.city||cp?.service_areas?.[0]||"";setPhone(p.phone||"");setCity(primaryCity);setCompany(cp?.company_name||"");setDescription(cp?.description||"");setServices((cp?.services||[]).join(", "));setAreas((cp?.service_areas||[]).filter((value:string)=>value.trim().toLocaleLowerCase("hr-HR")!==primaryCity.trim().toLocaleLowerCase("hr-HR")).join(", "));setWebsite(cp?.website||"");setLogoPath(cp?.logo_path||null);setPortfolioPaths(cp?.portfolio_paths||[]);}catch(e){setMessage(e instanceof Error?e.message:"Ne mogu učitati profil.");}finally{setBusy(false);}})();},[]);
  async function save(e:React.FormEvent){
   e.preventDefault();setSaving(true);setMessage("");
+  const uploadedPaths:string[]=[];
   try{
    const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("Prijava je istekla.");
    const primaryCity=city.trim();if(!primaryCity||primaryCity.length>100)throw new Error("Unesi svoj matični grad (najviše 100 znakova).");
@@ -32,7 +33,6 @@ export default function IzvodacProfil(){
    if(logoFile&&(!allowedTypes.includes(logoFile.type)||logoFile.size>5*1024*1024))throw new Error("Logotip mora biti JPG, PNG ili WEBP i manji od 5 MB.");
    if(galleryFiles.some(file=>!allowedTypes.includes(file.type)||file.size>5*1024*1024))throw new Error("Svaka fotografija mora biti JPG, PNG ili WEBP i manja od 5 MB.");
    if(portfolioPaths.length+galleryFiles.length>12)throw new Error("Galerija može imati najviše 12 fotografija. Ukloni postojeće fotografije prije dodavanja novih.");
-   const uploadedPaths:string[]=[];
    const upload=async(file:File,kind:string)=>{const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";const path=user.id+"/"+kind+"/"+crypto.randomUUID()+"."+ext;const {error}=await db.storage.from("contractor-media").upload(path,file,{contentType:file.type,upsert:false});if(error)throw error;uploadedPaths.push(path);return path;};
    let nextLogo=logoPath;let nextPortfolio=[...portfolioPaths];
    if(logoFile)nextLogo=await upload(logoFile,"logo");
@@ -44,7 +44,7 @@ export default function IzvodacProfil(){
    setAreas(areaList.slice(1).join(", "));setMessage("Profil izvođača i fotografije uspješno su spremljeni.");
   }catch(e){
    const db=createClient();
-   if(typeof uploadedPaths!=="undefined"&&uploadedPaths.length){const {error:cleanupError}=await db.storage.from("contractor-media").remove(uploadedPaths);if(cleanupError)setMessage("Spremanje nije uspjelo, a privremene fotografije nisu automatski uklonjene. "+(e instanceof Error?e.message:"Pokušaj ponovno."));else setMessage(e instanceof Error?e.message:"Ne mogu spremiti profil.");}
+   if(uploadedPaths.length){const {error:cleanupError}=await db.storage.from("contractor-media").remove(uploadedPaths);if(cleanupError)setMessage("Spremanje nije uspjelo, a privremene fotografije nisu automatski uklonjene. "+(e instanceof Error?e.message:"Pokušaj ponovno."));else setMessage(e instanceof Error?e.message:"Ne mogu spremiti profil.");}
    else setMessage(e instanceof Error?e.message:"Ne mogu spremiti profil.");
   }
   finally{setSaving(false);}
