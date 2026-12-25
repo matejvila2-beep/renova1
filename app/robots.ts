@@ -17,6 +17,8 @@ export default function robots(): MetadataRoute.Robots {
           "/prijava",
           "/reset-lozinke",
           "/novi-projekt",
+          "/projekt",
+          "/izvodac-profil",
         ],
       },
     ],
