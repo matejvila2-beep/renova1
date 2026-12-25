@@ -5,6 +5,7 @@ on:
       - 'app/api/billing/**'
       - 'app/api/webhooks/stripe/**'
       - 'lib/renova-billing-*.ts'
+      - 'lib/renova-pro-billing-risk.ts'
       - 'supabase/migrations/*renova_pro*'
       - 'tests/billing/**'
       - '.github/workflows/renova-billing.yml'
