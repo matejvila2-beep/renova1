@@ -31,8 +31,18 @@ export async function GET(request: NextRequest) {
       }
     );
 
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(destination);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) {
+      const role = data.user?.user_metadata?.role;
+      if (role === "contractor") {
+        const onboarding = new URL("/izvodac-profil", requestUrl.origin);
+        onboarding.searchParams.set("potvrda", "uspjeh");
+        onboarding.searchParams.set("next", destination.pathname + destination.search);
+        return NextResponse.redirect(onboarding);
+      }
+      destination.searchParams.set("potvrda", "uspjeh");
+      return NextResponse.redirect(destination);
+    }
   }
 
   return NextResponse.redirect(new URL("/prijava?greska=potvrda", requestUrl.origin));
