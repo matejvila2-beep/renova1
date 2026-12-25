@@ -18,7 +18,7 @@ export default function ProjectPaymentPlan({projectId,quote,isClient,userId}:{pr
  const total=Number(quote.total_eur||0);
  const draftTotal=useMemo(()=>drafts.reduce((sum,row)=>sum+(Number(row.amount)||0),0),[drafts]);
  async function load(){
-  const {data,error}=await createClient().from("project_payment_milestones").select("*").eq("quote_id",quote.id).order("sort_order",{ascending:true});
+  const {data,error}=await createClient().from("project_payment_milestones").select("*").eq("quote_id",quote.id).eq("project_id",projectId).order("sort_order",{ascending:true});
   if(error)throw error;
   setRows((data||[]) as Milestone[]);
  }
@@ -64,7 +64,6 @@ export default function ProjectPaymentPlan({projectId,quote,isClient,userId}:{pr
  }
  const approvedTotal=rows.filter(row=>row.status==="approved").reduce((sum,row)=>sum+Number(row.amount_eur),0);
  const submittedTotal=rows.filter(row=>row.status==="submitted").reduce((sum,row)=>sum+Number(row.amount_eur),0);
- const contractor=rows.some(row=>row.status==="submitted"||row.status==="approved");
  return <section className="section">
   <h2>Plan faza i dinamika plaćanja</h2>
   <div className="panel">
