@@ -2,6 +2,7 @@
 import Link from "next/link";
 import {useEffect,useState} from "react";
 import {createClient} from "@/lib/supabase/client";
+import { formatPilotBrief, parsePilotBrief } from "@/lib/osijek-bathroom-pilot";
 
 const templates:Record<string,{phase:string;title:string;weight:number;days:number;duration:number}[]> = {
  "Stan":[
@@ -55,6 +56,7 @@ export default function NoviProjekt(){
  const [targetContractor,setTargetContractor]=useState<string|null>(null);const [targetName,setTargetName]=useState("");const [contractors,setContractors]=useState<{user_id:string;company_name:string;service_areas:string[];services:string[]}[]>([]);const [selectedContractors,setSelectedContractors]=useState<string[]>([]);
  const [title,setTitle]=useState("");const [type,setType]=useState("Stan");const [city,setCity]=useState("");const [area,setArea]=useState("");const [budget,setBudget]=useState("");const [description,setDescription]=useState("");const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);
  const [inspirationTitle,setInspirationTitle]=useState("");
+ const [pilotIntent,setPilotIntent]=useState(false);
  const [authState,setAuthState]=useState<"checking"|"guest"|"ready"|"error">("checking");
  const [loginHref,setLoginHref]=useState("/prijava?role=client&next=%2Fnovi-projekt");
  function projectLoginHref(){return "/prijava?role=client&next="+encodeURIComponent("/novi-projekt"+window.location.search);}
@@ -75,6 +77,8 @@ export default function NoviProjekt(){
  useEffect(()=>{let active=true;const params=new URLSearchParams(window.location.search);const ideaTitle=(params.get("idea")||"").trim().slice(0,100);const ideaStyle=(params.get("style")||"").trim().slice(0,60);const ideaRoom=params.get("room");
  if(ideaTitle){setInspirationTitle(ideaTitle);setTitle("Renovacija: "+ideaTitle);setDescription("Inspiracija: "+ideaTitle+(ideaStyle?" ("+ideaStyle+")":"")+".");}
  if(ideaRoom==="Kuhinja"||ideaRoom==="Kupaonica"||ideaRoom==="Stan"||ideaRoom==="Kuća")setType(ideaRoom);
+ const pilot=parsePilotBrief(params);
+ if(pilot){setPilotIntent(true);setType("Kupaonica");setCity("Osijek");setTitle("Adaptacija kupaonice u Osijeku");setArea(pilot.area);setDescription(formatPilotBrief(pilot));}
  const id=params.get("contractor");const ids=(params.get("contractors")||"").split(",").filter(Boolean);if(id){setTargetContractor(id);setSelectedContractors([id]);}else if(ids.length){setSelectedContractors(ids.slice(0,10));}(async()=>{try{const db=createClient();const {data,error}=await db.from("contractor_profiles").select("user_id,company_name,service_areas,services").limit(200);if(error)throw error;if(!active)return;setContractors(data||[]);if(id){const chosen=(data||[]).find(x=>x.user_id===id);if(chosen?.company_name)setTargetName(chosen.company_name);else{setSelectedContractors([]);setMessage("Odabrani izvođač više nije dostupan. Možeš nastaviti bez izravnog odabira.");}}}catch(e){if(active)setMessage(e instanceof Error?"Ne mogu učitati popis izvođača: "+e.message:"Ne mogu učitati popis izvođača.");}})();return()=>{active=false;}},[]);
  async function submit(e:React.FormEvent){
   e.preventDefault();setBusy(true);setMessage("");
@@ -102,14 +106,14 @@ export default function NoviProjekt(){
   }catch(e){setMessage(e instanceof Error?e.message:"Greška pri kreiranju projekta.");}
   finally{setBusy(false);}
  }
- return <main className="page"><div className="wrap"><nav className="nav"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><Link href="/dashboard">← Moje renovacije</Link></nav><header className="pagehead">{inspirationTitle&&<p className="notice">Odabrana inspiracija: <strong>{inspirationTitle}</strong></p>}{selectedContractors.length>0&&<div className="notice" role="status">Upit šalješ na {selectedContractors.length} odabranih izvođača. Svaki će dobiti obavijest i moći poslati svoju ponudu.</div>}<div className="eyebrow">Pokreni projekt</div><h1>Što želiš renovirati?</h1><p className="muted">RENOVA će pripremiti početni raspored radova. Troškove ćemo prikazivati samo kada postoje odgovarajući tržišni izvori ili ponuda izvođača.</p></header><div className="panel">{authState==="checking"?<p role="status">Provjeravam prijavu…</p>:authState==="guest"?<section className="project-start" aria-labelledby="project-start-title">
+ return <main className="page"><div className="wrap"><nav className="nav"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><Link href="/dashboard">← Moje renovacije</Link></nav><header className="pagehead">{pilotIntent&&<p className="notice">Prenesen je opis iz pilota: <strong>Kupaonica u Osijeku</strong>. Provjeri podatke prije slanja.</p>}{inspirationTitle&&<p className="notice">Odabrana inspiracija: <strong>{inspirationTitle}</strong></p>}{selectedContractors.length>0&&<div className="notice" role="status">Upit šalješ na {selectedContractors.length} odabranih izvođača. Svaki će dobiti obavijest i moći poslati svoju ponudu.</div>}<div className="eyebrow">Pokreni projekt</div><h1>Što želiš renovirati?</h1><p className="muted">RENOVA će pripremiti početni raspored radova. Troškove ćemo prikazivati samo kada postoje odgovarajući tržišni izvori ili ponuda izvođača.</p></header><div className="panel">{authState==="checking"?<p role="status">Provjeravam prijavu…</p>:authState==="guest"?<section className="project-start" aria-labelledby="project-start-title">
    <div className="project-start-main">
     <span className="start-kicker">TVOJ PROJEKT · PRVI KORAK</span>
     <h2 id="project-start-title">Od prve ideje<br/>do konkretnog plana.</h2>
     <p>{inspirationTitle?"Ponesi odabranu ideju u projekt i prilagodi je svom prostoru.":"Opiši prostor, pripremi okvirni plan i odluči kome želiš poslati upit."}</p>
-    <fieldset className="start-rooms"><legend>Što renoviraš?</legend><div>{["Kupaonica","Kuhinja","Stan","Kuća"].map(room=><button type="button" key={room} aria-pressed={type===room} onClick={()=>chooseStarterRoom(room)}>{room}</button>)}</div></fieldset>
+    {!pilotIntent&&<fieldset className="start-rooms"><legend>Što renoviraš?</legend><div>{["Kupaonica","Kuhinja","Stan","Kuća"].map(room=><button type="button" key={room} aria-pressed={type===room} onClick={()=>chooseStarterRoom(room)}>{room}</button>)}</div></fieldset>}
     <Link className="btn lime start-primary" href={loginHref}>Prijavi se ili izradi račun <span aria-hidden="true">↗</span></Link>
-    <small>Vratit ćeš se na ovaj korak, s istom inspiracijom ili izvođačem.</small>
+    <small>Vratit ćeš se na ovaj korak s već odabranim podacima.</small>
    </div>
    <div className="project-start-steps">
     <h3>Što slijedi?</h3>
