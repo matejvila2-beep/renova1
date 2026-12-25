@@ -62,6 +62,21 @@ export async function stripeV2Request(path: string, key: string, body?: Record<s
   return result;
 }
 
+export async function stripeV1Get(path: string, key: string) {
+  const response = await fetch("https://api.stripe.com" + path, {
+    method: "GET",
+    headers: { Authorization: `Bearer ${key}` },
+    cache: "no-store",
+    signal: AbortSignal.timeout(15000),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = result?.error?.message || "Stripe Checkout sesija nije dostupna.";
+    throw new Error(String(message).slice(0, 500));
+  }
+  return result;
+}
+
 export class StripeRequestError extends Error {
   readonly outcomeKnown: boolean;
   constructor(message: string, outcomeKnown: boolean) {
