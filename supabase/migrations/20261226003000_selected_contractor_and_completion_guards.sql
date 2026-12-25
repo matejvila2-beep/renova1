@@ -127,3 +127,49 @@ revoke all on function public.request_project_task_completion(uuid) from public,
 grant execute on function public.request_project_task_completion(uuid) to authenticated;
 revoke all on function public.complete_project(uuid) from public, anon;
 grant execute on function public.complete_project(uuid) to authenticated;
+
+
+drop policy if exists "Only project owner adds tasks" on public.project_tasks;
+create policy "Only project owner adds tasks"
+on public.project_tasks for insert to authenticated
+with check (
+  created_by = (select auth.uid())
+  and exists (
+    select 1 from public.projects p
+    where p.id = project_tasks.project_id
+      and p.client_id = (select auth.uid())
+      and p.status <> 'completed'::public.project_status
+  )
+);
+
+drop policy if exists "Only project owner deletes tasks" on public.project_tasks;
+create policy "Only project owner deletes tasks"
+on public.project_tasks for delete to authenticated
+using (
+  exists (
+    select 1 from public.projects p
+    where p.id = project_tasks.project_id
+      and p.client_id = (select auth.uid())
+      and p.status <> 'completed'::public.project_status
+  )
+);
+
+drop policy if exists "Only project owner updates tasks" on public.project_tasks;
+create policy "Only project owner updates tasks"
+on public.project_tasks for update to authenticated
+using (
+  exists (
+    select 1 from public.projects p
+    where p.id = project_tasks.project_id
+      and p.client_id = (select auth.uid())
+      and p.status <> 'completed'::public.project_status
+  )
+)
+with check (
+  exists (
+    select 1 from public.projects p
+    where p.id = project_tasks.project_id
+      and p.client_id = (select auth.uid())
+      and p.status <> 'completed'::public.project_status
+  )
+);
