@@ -25,11 +25,6 @@ export default function Projekt(){
  const [interests,setInterests]=useState<ContractorInterest[]>([]);
  const [interestStart,setInterestStart]=useState("");const [interestEnd,setInterestEnd]=useState("");const [interestMessage,setInterestMessage]=useState("");const [interestBusy,setInterestBusy]=useState(false);
  const [quoteLineItems,setQuoteLineItems]=useState<QuoteLineItem[]>([]);
- const [externalQuotes,setExternalQuotes]=useState<ExternalQuote[]>([]);
- const [externalQuoteFile,setExternalQuoteFile]=useState<File|null>(null);
- const [externalQuoteTotal,setExternalQuoteTotal]=useState("");
- const [externalQuoteNotes,setExternalQuoteNotes]=useState("");
- const [externalQuoteBusy,setExternalQuoteBusy]=useState(false);
  const [updates,setUpdates]=useState<ProjectUpdate[]>([]);
  const [tasks,setTasks]=useState<ProjectTask[]>([]);
  const [taskTitle,setTaskTitle]=useState("");
@@ -186,28 +181,6 @@ export default function Projekt(){
    setItems([newItem()]);setDescription("");setSuccess("Ponuda je poslana klijentu.");await load();
   }catch(e){setError(e instanceof Error?e.message:"Greška pri slanju ponude.");}
   finally{setQuoteBusy(false);}
- }
- async function addExternalQuote(e:React.FormEvent){
-  e.preventDefault();setError("");setSuccess("");
-  if(!externalQuoteFile){setError("Odaberi PDF ili fotografiju ponude.");return;}
-  if(!["application/pdf","image/jpeg","image/png","image/webp"].includes(externalQuoteFile.type)){setError("Dopušteni su PDF, JPG, PNG i WEBP dokumenti.");return;}
-  if(externalQuoteFile.size>15*1024*1024){setError("Dokument može imati najviše 15 MB.");return;}
-  const amount=Number(externalQuoteTotal);
-  if(!Number.isFinite(amount)||amount<=0||amount>100000000){setError("Unesi ispravan ukupan iznos ponude.");return;}
-  setExternalQuoteBusy(true);
-  try{
-   const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("Prijava je istekla.");
-   const safeName=externalQuoteFile.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-100)||"ponuda";
-   const path=user.id+"/"+id+"/"+crypto.randomUUID()+"-"+safeName;
-   const {error:uploadError}=await db.storage.from("external-quotes").upload(path,externalQuoteFile,{contentType:externalQuoteFile.type,upsert:false});
-   if(uploadError)throw uploadError;
-   const {error:insertError}=await db.from("external_quotes").insert({project_id:id,client_id:user.id,file_path:path,file_name:externalQuoteFile.name,mime_type:externalQuoteFile.type,total_eur:Number(amount.toFixed(2)),notes:externalQuoteNotes.trim()||null,assessment:"pending"});
-   if(insertError){await db.storage.from("external-quotes").remove([path]);throw insertError;}
-   setExternalQuoteFile(null);setExternalQuoteTotal("");setExternalQuoteNotes("");setSuccess("Vanjska ponuda je spremljena uz projekt. Za sada je evidentiran iznos i dokument; automatsko čitanje stavki i stručna procjena nisu uključeni.");
-   const input=document.getElementById("external-quote-file") as HTMLInputElement|null;if(input)input.value="";
-   await load();
-  }catch(e){setError(e instanceof Error?e.message:"Ne mogu spremiti vanjsku ponudu.");}
-  finally{setExternalQuoteBusy(false);}
  }
  async function expressInterest(e:React.FormEvent){
   e.preventDefault();setError("");setSuccess("");
