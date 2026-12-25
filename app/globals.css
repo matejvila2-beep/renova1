@@ -765,3 +765,73 @@ button:disabled,.btn[aria-disabled="true"] {
 .paid-analysis-report>p{line-height:1.65}
 @media(max-width:600px){.paid-analysis-head{flex-direction:column}.paid-analysis-score{justify-items:start}}
 @media print{.paid-analysis-report button{display:none}.paid-analysis-report{break-inside:avoid;border:0}}
+
+
+/* Mobile usability pass: role dashboards, project controls and touch targets */
+@media(max-width:760px){
+ .dashboard-page,.dashboard-page .wrap{min-width:0;max-width:100%;overflow-x:clip}
+ .dashboard-nav{gap:10px;align-items:flex-start}
+ .dashboard-nav .logo{flex:0 0 auto}
+ .dashboard-nav-actions{min-width:0;justify-content:flex-end}
+ .dashboard-nav-actions .btn,.dashboard-nav-actions button{min-height:42px}
+ .dashboard-hero{gap:18px}
+ .dashboard-hero-actions{display:grid;grid-template-columns:1fr}
+ .dashboard-hero-actions .btn{width:100%;min-height:46px}
+ .dashboard-section-head{flex-wrap:wrap}
+ .dashboard-section-head>div{min-width:0;flex:1 1 190px}
+ .dashboard-count{flex:0 0 auto}
+ .dashboard-project-top{flex-wrap:wrap}
+ .dashboard-project-top>div{min-width:0;flex:1 1 180px}
+ .dashboard-project-meta{display:block;line-height:1.55;overflow-wrap:anywhere}
+ .dashboard-status{white-space:normal;text-align:center;max-width:100%}
+ .dashboard-project-bottom{align-items:flex-start;flex-wrap:wrap}
+ .dashboard-project-bottom small{flex:1 1 120px}
+ .dashboard-project-bottom a{padding:7px 0}
+ .dashboard-quote-card{grid-template-columns:minmax(0,1fr)}
+ .dashboard-quote-card .dashboard-project-bottom{grid-column:auto}
+ .dashboard-aside{min-width:0}
+ .dashboard-side-card{min-width:0;padding:16px}
+ .dashboard-notice strong,.dashboard-notice p{overflow-wrap:anywhere}
+ .dashboard-notice-actions{flex-wrap:wrap}
+ .dashboard-tools a{min-height:0}
+ .dashboard-page button,.dashboard-page a.btn,.dashboard-page input,.dashboard-page select,
+ .project-page button,.project-page input,.project-page select,.project-page textarea{scroll-margin-top:16px}
+ .chat-composer>textarea{font-size:16px;min-height:100px}
+ .chat-composer-footer{align-items:stretch}
+ .chat-composer-footer>button{min-height:44px}
+ .chat-attach-control{width:100%}
+ .chat-attach-control>label{display:inline-flex;align-items:center;min-height:40px;padding:0 4px}
+ .schedule-calendar,.schedule-calendar .panel{min-width:0}
+ .schedule-range{flex-wrap:wrap;line-height:1.5}
+ .schedule-next>div{align-items:flex-start;flex-wrap:wrap}
+}
+@media(max-width:420px){
+ .dashboard-page .wrap{padding-inline:14px}
+ .dashboard-nav{flex-wrap:wrap}
+ .dashboard-nav-actions{width:100%;justify-content:flex-start}
+ .dashboard-nav-actions>*{flex:1 1 auto;text-align:center}
+ .dashboard-hero{padding:23px 18px}
+ .dashboard-hero h1{font-size:33px;letter-spacing:-1.4px}
+ .dashboard-stats{gap:7px}
+ .dashboard-stat{padding:12px}
+ .dashboard-stat span{font-size:11px}
+ .dashboard-stat strong{font-size:24px}
+ .dashboard-stat small{font-size:10px;line-height:1.4}
+ .dashboard-project-card{padding:13px}
+ .dashboard-project-top{display:grid;grid-template-columns:minmax(0,1fr)}
+ .dashboard-status{justify-self:start}
+ .dashboard-side-card{padding:14px}
+ .dashboard-notice{gap:8px}
+ .dashboard-notice-actions{gap:10px}
+ .dashboard-notice-actions button,.dashboard-notice-actions a{min-height:36px;display:inline-flex;align-items:center}
+ .chat-thread{max-height:58vh}
+ .chat-message{width:100%;max-width:100%}
+ .chat-message-meta{align-items:flex-start;flex-wrap:wrap}
+ .chat-message-meta time{white-space:normal}
+ .chat-attachment>a{flex-wrap:wrap}
+ .chat-attachment>a>small{margin-left:0}
+ .schedule-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){
+ .dashboard-project-card,.dashboard-tools a,.chat-thread{transition:none;scroll-behavior:auto}
+}
