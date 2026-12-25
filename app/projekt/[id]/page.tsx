@@ -225,8 +225,9 @@ export default function Projekt(){
   setError("");setSuccess("");setQuoteDecisionBusy(true);
   try{
    const db=createClient();
-   const {error}=await db.from("quotes").update({status}).eq("id",qid).eq("status","sent");
+   const {data:updatedQuote,error}=await db.from("quotes").update({status}).eq("id",qid).eq("status","sent").select("id").maybeSingle();
    if(error)throw error;
+   if(!updatedQuote)throw new Error("Ponuda je u međuvremenu promijenjena. Osvježi projekt prije nove odluke.");
    setSuccess(status==="accepted"?"Ponuda je prihvaćena. Provjeri dogovorene rokove i sljedeće korake s izvođačem.":"Ponuda je odbijena.");
    await load();
   }catch(e){setError(e instanceof Error?e.message:"Greška pri odluci.");}
