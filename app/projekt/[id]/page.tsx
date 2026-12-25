@@ -3,6 +3,7 @@ import Link from "next/link";
 import {useEffect,useMemo,useState} from "react";
 import {useParams} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
+import ExternalQuotePanel from "./external-quote-panel";
 
 type ProjectUpdate={id:string;title:string;body:string|null;photo_paths:string[];created_at:string};
 type ProjectTask={id:string;phase:string;title:string;weight:number;is_completed:boolean;created_by:string;created_at:string;planned_start:string|null;planned_end:string|null;estimated_cost_eur:number};
@@ -11,7 +12,6 @@ type ProjectMessage={id:string;sender_id:string;body:string;created_at:string};
 type Quote={id:string;contractor_id:string;total_eur:number;description:string|null;status:string;created_at?:string;company_name?:string};
 type ContractorInterest={id:string;project_id:string;contractor_id:string;proposed_start_date:string|null;proposed_end_date:string|null;message:string|null;status:string;created_at:string;company_name?:string};
 type QuoteLineItem={id:string;quote_id:string;name:string;category:string;quantity:number;unit:string;unit_price_eur:number;vat_rate_percent:number;price_includes_vat:boolean;line_total_eur:number};
-type ExternalQuote={id:string;project_id:string;client_id:string;file_path:string;file_name:string;mime_type:string;total_eur:number;notes:string|null;assessment:string;created_at:string;file_url?:string|null};
 type Photo={path:string;url:string;title:string;created_at:string};
 type WorkItem={key:string;name:string;quantity:string;unit:string;unitPrice:string;category:string;vatRate:string;priceIncludesVat:boolean};
 
@@ -97,13 +97,6 @@ export default function Projekt(){
    : {data:[] as QuoteLineItem[],error:null};
   if(lineItemsLoadError)throw lineItemsLoadError;
   if(ex.error)throw ex.error;if(member.error)throw member.error;if(rv.error)throw rv.error;
-  const {data:externalRows,error:externalError}=await db.from("external_quotes").select("*").eq("project_id",id).order("created_at",{ascending:false});
-  if(externalError)throw externalError;
-  const externalWithUrls=await Promise.all(((externalRows||[]) as ExternalQuote[]).map(async item=>{
-   const {data,error}=await db.storage.from("external-quotes").createSignedUrl(item.file_path,3600);
-   return {...item,file_url:error?null:data.signedUrl};
-  }));
-  setExternalQuotes(externalWithUrls);
   const {data:interestRows,error:interestError}=await db.from("contractor_interests").select("*").eq("project_id",id).order("created_at",{ascending:false});
   if(interestError)throw interestError;
   const interestContractorIds=(interestRows||[]).map((item:any)=>item.contractor_id);
@@ -421,19 +414,7 @@ export default function Projekt(){
       {q.status==="sent"&&project.status!=="quoted"&&<div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button onClick={()=>decide(q.id,"accepted")}>Prihvati</button><button className="light" onClick={()=>decide(q.id,"rejected")}>Odbij</button></div>}
      </div>;
     })}{quotes.length===0&&<p className="muted">Još nema pristiglih ponuda.</p>}</div>
-    <div className="panel" style={{marginTop:18}}>
-     <h3>Usporedi ponudu koju si dobio izvan RENOVE</h3>
-     <p className="muted">Možeš priložiti PDF ili fotografiju ponude izvođača, čak i ako je dogovorena telefonom ili izvan aplikacije. Unesi ukupni iznos kako bi je evidentirao uz ostale ponude.</p>
-     <form className="form" onSubmit={addExternalQuote}>
-      <div className="field"><label>Dokument ponude (PDF ili slika, do 15 MB)</label><input id="external-quote-file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" required onChange={e=>setExternalQuoteFile(e.target.files?.[0]||null)}/><small className="muted">{externalQuoteFile?externalQuoteFile.name:"PDF, JPG, PNG ili WEBP"}</small></div>
-      <div className="field"><label>Ukupna cijena ponude (€)</label><input required type="number" min="0.01" max="100000000" step="0.01" value={externalQuoteTotal} onChange={e=>setExternalQuoteTotal(e.target.value)} placeholder="Npr. 8500"/></div>
-      <div className="field"><label>Napomena (opcionalno)</label><textarea rows={2} maxLength={1500} value={externalQuoteNotes} onChange={e=>setExternalQuoteNotes(e.target.value)} placeholder="Npr. uključuje materijal, odvoz otpada i PDV…"/></div>
-      <button disabled={externalQuoteBusy}>{externalQuoteBusy?"Spremam ponudu…":"Dodaj vanjsku ponudu"}</button>
-     </form>
-     <div className="list" style={{marginTop:16}}>{externalQuotes.map(item=><article className="item" key={item.id}>
-      <div style={{flex:1,minWidth:0}}><strong>{item.file_name}</strong><p className="muted">{new Date(item.created_at).toLocaleDateString("hr-HR")} · Vanjska ponuda</p><strong>{formatEUR(Number(item.total_eur))}</strong>{item.notes&&<p className="muted" style={{whiteSpace:"pre-wrap"}}>{item.notes}</p>}{item.file_url&&<p><a href={item.file_url} target="_blank" rel="noreferrer">Otvori dokument ponude ↗</a></p>}<small className="muted">Procjena stavki nije automatski izrađena. Potrebno je pregledati dokument i usporediti opseg radova.</small></div>
-     </article>)}{externalQuotes.length===0&&<p className="muted">Još nema dodanih vanjskih ponuda.</p>}</div>
-    </div>
+    <ExternalQuotePanel projectId={id} clientId={profile.id} budgetEur={project.budget_eur==null?null:Number(project.budget_eur)} city={project.city||""}/>
     <p className="muted" style={{fontSize:12,marginTop:12}}>Usporedba prikazuje cijene i opise koje su poslali izvođači. Prije prihvaćanja provjeri opseg radova, materijale i rokove.</p>
   </section>:profile?.role==="contractor"&&project.status==="open"&&!ownQuote&&<div className="panel" style={{marginTop:24}}>
    <h2>Sastavi ponudu</h2>
