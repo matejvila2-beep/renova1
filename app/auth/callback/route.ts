@@ -34,6 +34,9 @@ export async function GET(request: NextRequest) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
       const role = data.user?.user_metadata?.role;
+      if (destination.pathname === "/reset-lozinke") {
+        return NextResponse.redirect(destination);
+      }
       if (role === "contractor") {
         const onboarding = new URL("/izvodac-profil", requestUrl.origin);
         onboarding.searchParams.set("potvrda", "uspjeh");
