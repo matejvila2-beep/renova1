@@ -76,7 +76,7 @@ export default function NoviProjekt(){
    const start=new Date();const rows=preview.map(item=>({project_id:projectId,created_by:user.id,phase:item.phase,title:item.title,weight:item.weight,planned_start:addDays(start,item.days),planned_end:addDays(start,item.days+item.duration),estimated_cost_eur:0}));
    const {error:taskError}=await db.from("project_tasks").insert(rows);
    if(taskError){setMessage("Projekt je kreiran, ali automatski plan nije spremljen: "+taskError.message);location.href="/projekt/"+projectId;return;}
-   location.href="/projekt/"+data.id;
+   location.href="/projekt/"+projectId;
   }catch(e){setMessage(e instanceof Error?e.message:"Greška pri kreiranju projekta.");}
   finally{setBusy(false);}
  }
