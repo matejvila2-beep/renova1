@@ -43,7 +43,7 @@ create policy "Dispute parties upload evidence metadata"
   and exists(select 1 from public.project_milestone_disputes d
    join public.projects p on p.id=d.project_id
    join public.project_payment_milestones m on m.id=d.milestone_id
-   where d.id=dispute_id and d.project_id=project_id
+   where d.id=dispute_id and d.project_id=project_id and d.status in ('open','responded')
     and (p.client_id=(select auth.uid()) or m.contractor_id=(select auth.uid())))
  );
 
@@ -57,7 +57,7 @@ create policy "Dispute participants upload private evidence"
    join public.projects p on p.id=d.project_id
    join public.project_payment_milestones m on m.id=d.milestone_id
    where d.id=((storage.foldername(name))[2])::uuid
-    and d.project_id=((storage.foldername(name))[1])::uuid
+    and d.project_id=((storage.foldername(name))[1])::uuid and d.status in ('open','responded')
     and (p.client_id=(select auth.uid()) or m.contractor_id=(select auth.uid())))
  );
 
@@ -74,5 +74,3 @@ create policy "Dispute participants read private evidence"
     or private.current_profile_role()='admin'::public.user_role
    ))
  );
-
-revoke all on function private.guard_project_milestone_dispute_update() from public,anon,authenticated;
