@@ -32,18 +32,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "AI sastavljanje ponuda dostupno je samo prijavljenim izvođačima." }, { status: 403 });
     }
 
-    const { data: quotaAllowed, error: quotaError } = await supabase.rpc("consume_renova_ai_quota", {
-      p_feature: "quote",
-      p_daily_limit: 20,
-    });
-    if (quotaError) {
-      console.error("RENOVA AI quote quota check failed", quotaError.message);
-      return NextResponse.json({ error: "AI pomoćnik trenutačno nije dostupan. Pokušaj ponovno." }, { status: 503 });
-    }
-    if (!quotaAllowed) {
-      return NextResponse.json({ error: "Dosegnuo si dnevno ograničenje od 20 AI sastavljanja ponuda. Pokušaj ponovno sutra." }, { status: 429 });
-    }
-
     const contentLength = Number(request.headers.get("content-length") || 0);
     if (contentLength > 64 * 1024) {
       return NextResponse.json({ error: "Podaci ponude su preveliki." }, { status: 413 });
@@ -86,6 +74,18 @@ export async function POST(request: Request) {
       description: String(contractor.description || "").slice(0, 600),
       services: String(contractor.services || "").slice(0, 400),
     };
+
+    const { data: quotaAllowed, error: quotaError } = await supabase.rpc("consume_renova_ai_quota", {
+      p_feature: "quote",
+      p_daily_limit: 20,
+    });
+    if (quotaError) {
+      console.error("RENOVA AI quote quota check failed", quotaError.message);
+      return NextResponse.json({ error: "AI pomoćnik trenutačno nije dostupan. Pokušaj ponovno." }, { status: 503 });
+    }
+    if (!quotaAllowed) {
+      return NextResponse.json({ error: "Dosegnuo si dnevno ograničenje od 20 AI sastavljanja ponuda. Pokušaj ponovno sutra." }, { status: 429 });
+    }
 
     const prompt = `Ti si stručni asistent hrvatske platforme RENOVA koji pomaže izvođačima sastaviti jasne i profesionalne ponude za renovaciju. Piši isključivo na hrvatskom jeziku, prirodno i poslovno.
 
