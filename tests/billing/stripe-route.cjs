@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict"); const {stripTypeScriptTypes}=require("node:module"); const {createHmac,timingSafeEqual}=require("node:crypto");
 const {readFileSync}=require("node:fs");
 const configSrc=readFileSync("lib/renova-billing-pilot.ts","utf8");
-const webSrc=readFileSync("app/api/webhooks/stripe/route.ts","utf8");
+const webSrc=readFileSync("app/api/webhooks/stripe/pro/route.ts","utf8");
 const cfg=new Function(stripTypeScriptTypes(configSrc).replace(/^export /gm,"")+"\nreturn getBillingPilot;")();
 const env={VERCEL_ENV:"preview",RENOVA_BILLING_ENABLED:"true",STRIPE_BILLING_ENABLED:"true",RENOVA_BILLING_TEST_READY:"true", STRIPE_SECRET_KEY:"rk_test_example",RENOVA_STRIPE_TEST_PRO_PRICE_ID:"price_testABC",NEXT_PUBLIC_SUPABASE_URL:"https://isolated.supabase.co",RENOVA_BILLING_TEST_SUPABASE_URL:"https://isolated.supabase.co",RENOVA_BILLING_LIVE_SUPABASE_URL:"https://other.supabase.co",NEXT_PUBLIC_SUPABASE_ANON_KEY:"fixture-anon",RENOVA_BILLING_TEST_SUPABASE_SERVICE_KEY:"fixture-server",STRIPE_WEBHOOK_SECRET:"whsec_fixture",RENOVA_BILLING_TEST_ORIGIN:"https://preview.example"};
 Object.assign(process.env,env);
