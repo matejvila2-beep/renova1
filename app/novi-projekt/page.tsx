@@ -181,6 +181,7 @@ export default function NoviProjekt(){
     </details>}
     <Link className="btn lime start-primary" href={loginHref}>Prijavi se ili izradi račun <span aria-hidden="true">↗</span></Link>
     <small>Vratit ćeš se na ovaj korak s već odabranim podacima.</small>
+    <Link className="start-existing-login" href={loginHref+"&mode=login"}>Već imaš račun? Prijavi se</Link>
     {!pilotIntent&&(copyCityLabel||copyArea||copyScopes.length>0)&&<div className="starter-copy">
      <button type="button" className="light" onClick={()=>void copyStarterBrief()}>Kopiraj kratki opis</button>
      <small>Tekst kopiraš na svoj uređaj. RENOVA ga ne šalje niti dodatno sprema.</small>
@@ -212,6 +213,7 @@ export default function NoviProjekt(){
     .start-rooms button{min-height:44px;background:#24513d;border:1px solid #799685;border-radius:12px;box-shadow:none;padding:6px;color:#fff;white-space:normal;overflow-wrap:anywhere}
     .start-rooms button[aria-pressed=true]{background:#e2efd9;color:#173d2e;border-color:#e2efd9}
     .start-rooms button:focus-visible{outline:2px solid #dbf78b;outline-offset:2px}
+    .project-start-main :global(.start-existing-login){display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:3px;color:#e1ede5;font-size:.875rem}
     .project-start-main :global(.start-primary){display:inline-flex;justify-content:center;align-items:center;gap:10px;min-height:48px;white-space:normal;text-align:center;max-width:100%;background:#dbf78b;color:#173d2e}
     .project-start-steps{padding:clamp(12px,3vw,26px);background:#f4f7f1;border-radius:20px;min-width:0}
     .project-start-steps h3{margin:0 0 12px;color:#173d2e;font-size:1.15rem}
