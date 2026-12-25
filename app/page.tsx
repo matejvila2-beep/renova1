@@ -31,16 +31,16 @@ export default function Home() {
       <div className="wrap">
         <nav className="nav">
           <Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link>
-          <button className="mobile-menu-toggle" type="button" aria-label={mobileMenuOpen ? "Zatvori izbornik" : "Otvori izbornik"} aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((open) => !open)}><span /> <span /> <span /></button>
-          <div className={mobileMenuOpen ? "navlinks menu-open" : "navlinks"} aria-label="Glavna navigacija">
+          <button className="mobile-menu-toggle" type="button" aria-label={mobileMenuOpen ? "Zatvori izbornik" : "Otvori izbornik"} aria-expanded={mobileMenuOpen} aria-controls="renova-main-navigation" onClick={() => setMobileMenuOpen((open) => !open)}><span /> <span /> <span /></button>
+          <div id="renova-main-navigation" className={mobileMenuOpen ? "navlinks menu-open" : "navlinks"} aria-label="Glavna navigacija">
             <div className="mobile-menu-heading">
               <span className="mobile-menu-eyebrow">DOBRO DOŠAO U RENOVU</span>
               <strong>Što želiš danas?</strong>
             </div>
-            <Link className="mobile-nav-item" style={{backgroundColor:"#f7f9f6",color:"#214536",border:"1px solid #e5ebe5",borderRadius:14,boxShadow:"none",textDecoration:"none"}} href="/inspiracija" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small>01</small><strong>Inspiracija</strong></span></Link>
-            <a className="mobile-nav-item" style={{backgroundColor:"#f7f9f6",color:"#214536",border:"1px solid #e5ebe5",borderRadius:14,boxShadow:"none",textDecoration:"none"}} href="#kako" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small>02</small><strong>Kako funkcionira</strong></span></a>
-            <Link className="mobile-nav-item" style={{backgroundColor:"#f7f9f6",color:"#214536",border:"1px solid #e5ebe5",borderRadius:14,boxShadow:"none",textDecoration:"none"}} href="/kalkulator" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small>03</small><strong>Kalkulator</strong></span></Link>
-            <Link className="mobile-nav-item" style={{backgroundColor:"#f7f9f6",color:"#214536",border:"1px solid #e5ebe5",borderRadius:14,boxShadow:"none",textDecoration:"none"}} href="/izvodaci" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small>04</small><strong>Izvođači</strong></span></Link>
+            <Link className="mobile-nav-item" href="/inspiracija" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small aria-hidden="true">01</small><strong>Inspiracija</strong></span></Link>
+            <a className="mobile-nav-item" href="#kako" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small aria-hidden="true">02</small><strong>Kako funkcionira</strong></span></a>
+            <Link className="mobile-nav-item" href="/kalkulator" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small aria-hidden="true">03</small><strong>Kalkulator</strong></span></Link>
+            <Link className="mobile-nav-item" href="/izvodaci" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small aria-hidden="true">04</small><strong>Izvođači</strong></span></Link>
             <Link onClick={() => setMobileMenuOpen(false)} className="btn mobile-menu-account" href={accountHref}>{accountLabel}<span aria-hidden="true">→</span></Link>
           </div>
         </nav>
@@ -143,6 +143,8 @@ export default function Home() {
 
 
 
+        .home-modern .mobile-menu-heading,.home-modern .mobile-nav-item-copy small,.home-modern .mobile-menu-account > span{display:none}
+        .home-modern .mobile-nav-item-copy strong{font-weight:inherit}
         /* Compact mobile navigation sheet — balanced for small iPhone viewports */
         @media(max-width:760px){
           .home-modern .nav{position:relative;z-index:50}
@@ -195,7 +197,7 @@ export default function Home() {
             opacity:1!important;transform:none!important;text-decoration:none!important;
             font-size:14px;font-weight:750;transition:none!important;
           }
-          .home-modern .mobile-menu-account span{font-size:17px}
+          .home-modern .mobile-menu-account > span{display:inline;font-size:17px}
           .home-modern .navlinks.menu-open>a:focus-visible{outline:2px solid #83a995;outline-offset:2px}
         }
         @media(max-height:700px) and (max-width:760px){
