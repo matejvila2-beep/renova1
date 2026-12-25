@@ -1,5 +1,6 @@
 "use client";import Link from "next/link";import {useEffect,useState} from "react";import {createClient} from "@/lib/supabase/client";
-type Contractor={user_id:string;company_name:string;description:string|null;services:string[];service_areas:string[];website:string|null};\ntype ReviewSummary={average:number;count:number};
+type Contractor={user_id:string;company_name:string;description:string|null;services:string[];service_areas:string[];website:string|null};
+type ReviewSummary={average:number;count:number};
 function safeWebsite(value:string|null):string|null{
  if(!value)return null;try{const url=new URL(value);return ["http:","https:"].includes(url.protocol)&&!url.username&&!url.password?url.toString():null;}catch{return null;}
 }
