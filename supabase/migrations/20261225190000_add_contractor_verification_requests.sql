@@ -53,3 +53,24 @@ create policy "Admins review verification requests"
     and status in ('approved','rejected')
     and reviewed_at is not null
   );
+
+-- Keep the existing public badge synchronized with an administrator's decision.
+create or replace function private.sync_contractor_verification_status()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.contractor_profiles
+  set verified_at = case when new.status = 'approved' then coalesce(verified_at, now()) else null end
+  where user_id = new.contractor_id;
+  return new;
+end;
+$$;
+revoke all on function private.sync_contractor_verification_status() from public, anon, authenticated;
+drop trigger if exists sync_contractor_verification_status on public.contractor_verification_requests;
+create trigger sync_contractor_verification_status
+after update of status on public.contractor_verification_requests
+for each row when (old.status is distinct from new.status)
+execute function private.sync_contractor_verification_status();
