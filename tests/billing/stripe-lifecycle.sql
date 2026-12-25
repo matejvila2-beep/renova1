@@ -1,0 +1,66 @@
+\set ON_ERROR_STOP on
+begin;
+create role anon;
+create role authenticated;
+create role service_role;
+create schema auth;
+create function auth.uid() returns uuid language sql stable as $$
+ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+$$;
+create table public.profiles(id uuid primary key, role text not null);
+create table public.contractor_subscriptions(
+ contractor_id uuid primary key, plan text, billing_interval text, status text,
+ stripe_customer_id text, stripe_subscription_id text unique, current_period_start timestamptz,
+ current_period_end timestamptz, cancel_at_period_end boolean, updated_at timestamptz);
+create table public.stripe_webhook_events(id text primary key,event_type text,stripe_subscription_id text,processed_at timestamptz);
+grant select on public.profiles to service_role;
+grant select,insert,update on public.contractor_subscriptions to service_role;
+grant select,insert on public.stripe_webhook_events to service_role;
+\ir ../../supabase/migrations/20261226013000_renova_pro_entitlement.sql
+\ir ../../supabase/migrations/20261226013100_renova_pro_webhook_lifecycle.sql
+insert into public.profiles values ('00000000-0000-0000-0000-000000000001','contractor'),('00000000-0000-0000-0000-000000000002','client');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+do $$ begin
+ if public.has_contractor_pro() then raise exception 'unconfigured entitlement'; end if;
+ if has_function_privilege('authenticated','public.record_renova_pro_subscription(text,text,text,uuid,text,text,timestamptz,timestamptz,boolean,boolean,timestamptz)','execute') then raise exception 'client write allowed'; end if;
+ if has_function_privilege('anon','public.has_contractor_pro()','execute') then raise exception 'anon entitlement allowed'; end if;
+end $$;
+reset role;
+insert into renova_private.billing_entitlement_environment (livemode) values (false);
+set local role service_role;
+do $$
+declare u uuid := '00000000-0000-0000-0000-000000000001'; base timestamptz := now();
+begin
+ if not public.record_renova_pro_subscription('evt_1','invoice.paid','sub_a',u,'active','cus_a',base,base+interval '30 days',false,false,base-interval '4 seconds') then raise exception 'valid payment discarded'; end if;
+ if public.record_renova_pro_subscription('evt_1','invoice.paid','sub_a',u,'active','cus_a',base,base+interval '30 days',false,false,base-interval '3 seconds') then raise exception 'replay changed entitlement'; end if;
+ if public.record_renova_pro_subscription('evt_2','customer.subscription.updated','sub_a',u,'past_due','cus_a',base,base+interval '30 days',false,false,base-interval '6 seconds') then raise exception 'outdated snapshot changed entitlement'; end if;
+ if public.record_renova_pro_subscription('evt_3','invoice.paid','sub_b',u,'active','cus_a',base,base+interval '30 days',false,false,base-interval '3 seconds') then raise exception 'second subscription replaced active subscription'; end if;
+ begin
+  perform public.record_renova_pro_subscription('evt_live','invoice.paid','sub_a',u,'active','cus_a',base,base+interval '30 days',false,true,base);
+  raise exception 'expected rejection for wrong mode';
+ exception when raise_exception then
+  if sqlerrm <> 'Billing environment mismatch' then raise; end if;
+ end;
+end $$;
+reset role;
+set local role authenticated;
+do $$ begin
+ if not public.has_contractor_pro() then raise exception 'active Pro missing'; end if;
+ perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+ if public.has_contractor_pro() then raise exception 'entitlement leaked to client'; end if;
+ perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+end $$;
+reset role;
+set local role service_role;
+select public.record_renova_pro_subscription('evt_4','customer.subscription.updated','sub_a','00000000-0000-0000-0000-000000000001','active','cus_a',now()-interval '31 days',now()-interval '1 day',true,false,now()-interval '2 seconds');
+reset role;
+set local role authenticated;
+do $$ begin if public.has_contractor_pro() then raise exception 'expired marked active'; end if; end $$;
+reset role;
+set local role service_role;
+select public.record_renova_pro_subscription('evt_5','customer.subscription.deleted','sub_a','00000000-0000-0000-0000-000000000001','canceled','cus_a',now(),now()+interval '30 days',true,false,now()-interval '1 second');
+reset role;
+set local role authenticated;
+do $$ begin if public.has_contractor_pro() then raise exception 'canceled marked active'; end if; end $$;
+rollback;
