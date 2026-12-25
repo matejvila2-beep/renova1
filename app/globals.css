@@ -63,3 +63,25 @@ input,select,textarea{min-width:0}
  .panel,.calc-data-card{box-shadow:none!important;border:1px solid #ddd!important;break-inside:avoid}
  .calc-estimate{position:static!important}.calc-price{color:#17231f!important}a{text-decoration:none!important}
 }
+
+/* Accessibility and small-screen interaction refinements */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+.field input[type="checkbox"], .field input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  accent-color: var(--green);
+}
+@media (max-width: 760px) {
+  .navlinks a, .navlinks button { min-height: 44px; }
+  .field label { line-height: 1.4; }
+  .notice { max-width: 100%; overflow-wrap: anywhere; }
+}
