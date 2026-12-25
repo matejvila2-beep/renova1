@@ -21,7 +21,7 @@ create table if not exists public.contractor_stripe_accounts (
 );
 
 alter table public.contractor_stripe_accounts enable row level security;
-revoke all on public.contractor_stripe_accounts from anon, public;
+revoke all on public.contractor_stripe_accounts from anon, authenticated, public;
 grant select on public.contractor_stripe_accounts to authenticated;
 grant all on public.contractor_stripe_accounts to service_role;
 
@@ -64,7 +64,7 @@ create index if not exists project_milestone_payments_project_created_idx
   on public.project_milestone_payments(project_id, created_at desc);
 
 alter table public.project_milestone_payments enable row level security;
-revoke all on public.project_milestone_payments from anon, public;
+revoke all on public.project_milestone_payments from anon, authenticated, public;
 grant select on public.project_milestone_payments to authenticated;
 grant all on public.project_milestone_payments to service_role;
 
