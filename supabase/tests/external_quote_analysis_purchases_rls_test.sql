@@ -1,5 +1,5 @@
 begin;
-select plan(10);
+select plan(18);
 select has_table('public','external_quote_analysis_purchases','paid analysis purchase ledger exists');
 select has_column('public','external_quote_analysis_purchases','client_id','purchase is owned by a client');
 select has_column('public','external_quote_analysis_purchases','external_quote_id','purchase is tied to uploaded quote');
@@ -10,5 +10,13 @@ select ok(not has_table_privilege('authenticated','public.external_quote_analysi
 select ok(not has_table_privilege('authenticated','public.external_quote_analysis_purchases','update'),'authenticated cannot mark purchases paid or alter reports');
 select ok(not has_table_privilege('anon','public.external_quote_analysis_purchases','select'),'anonymous users cannot read purchases');
 select ok(has_table_privilege('service_role','public.external_quote_analysis_purchases','update'),'trusted server can fulfill purchases');
+select has_column('public','external_quote_analysis_purchases','ai_input_tokens_total','AI input token totals are stored');
+select has_column('public','external_quote_analysis_purchases','ai_output_tokens_total','AI output token totals are stored');
+select has_column('public','external_quote_analysis_purchases','ai_cost_usd_estimate_total','estimated model cost is stored separately in USD');
+select has_column('public','external_quote_analysis_purchases','stripe_fee_eur','actual Stripe fee is stored in EUR');
+select has_column('public','external_quote_analysis_purchases','stripe_net_after_fee_eur','net settlement after Stripe fee is stored');
+select has_column('public','external_quote_analysis_purchases','stripe_fee_recorded_at','Stripe fee timestamp is stored');
+select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='external_quote_analysis_purchases' and policyname='Admins read all paid quote analyses'),'admin read policy exists');
+select ok(not has_table_privilege('authenticated','public.external_quote_analysis_purchases','delete'),'authenticated cannot delete financial records');
 select * from finish();
 rollback;
