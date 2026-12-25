@@ -185,7 +185,11 @@ export default function AI() {
 
             <div className="form" style={{ marginTop: 22 }}>
               <div className="field">
-                <label htmlFor="renova-style">2. Odaberi stil</label>
+                <label htmlFor="renova-room">2. Koji prostor uređuješ?</label>
+                <select id="renova-room" value={roomType} onChange={e => setRoomType(e.target.value)}>{roomTypes.map(item => <option key={item} value={item}>{item}</option>)}</select>
+              </div>
+              <div className="field">
+                <label htmlFor="renova-style">3. Odaberi stil</label>
                 <select id="renova-style" value={style} onChange={e => setStyle(e.target.value)}>
                   {styles.map(item => <option key={item} value={item}>{item}</option>)}
                 </select>
