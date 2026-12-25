@@ -8,11 +8,12 @@ export async function POST(request: Request) {
     if (process.env.STRIPE_BILLING_ENABLED !== "true") {
       return NextResponse.json({ error: "Upravljanje pretplatom bit će dostupno nakon aktivacije naplate." }, { status: 503 });
     }
-    const stripeKey = process.env.STRIPE_SECRET_KEY || process.env.STRIPE_SECRET_KEY2;
+    const stripeKeyRaw = process.env.STRIPE_SECRET_KEY || process.env.STRIPE_SECRET_KEY2;
+    const stripeKey = stripeKeyRaw?.trim().replace(/^["']|["']$/g, "");
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!stripeKey || !stripeKey.startsWith("sk_test_") || !supabaseUrl || !publishableKey) {
-      return NextResponse.json({ error: "Testna naplata nije potpuno konfigurirana." }, { status: 503 });
+    if (!stripeKey || (!stripeKey.startsWith("sk_test_") && !stripeKey.startsWith("rk_test_")) || !supabaseUrl || !publishableKey) {
+      return NextResponse.json({ error: "Za testni Stripe portal potreban je tajni testni ključ (sk_test_ ili rk_test_)." }, { status: 503 });
     }
     const auth = request.headers.get("authorization") || "";
     const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
