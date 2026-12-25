@@ -7,7 +7,7 @@ create table if not exists public.external_quote_analysis_purchases (
  external_quote_id uuid not null references public.external_quotes(id) on delete cascade,
  amount_eur numeric(10,2) not null default 2.99 check(amount_eur=2.99),
  currency text not null default 'eur' check(currency='eur'),
- status text not null default 'pending' check(status in ('pending','paid','processing','completed','failed','expired','refunded')),
+ status text not null default 'pending' check(status in ('pending','paid','processing','completed','failed','analysis_failed','expired','refunded')),
  stripe_checkout_session_id text unique,
  stripe_payment_intent_id text,
  stripe_event_id text,
