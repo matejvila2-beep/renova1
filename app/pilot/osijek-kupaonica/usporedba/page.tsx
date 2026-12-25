@@ -132,7 +132,7 @@ export default function CompareBathroomQuotes() {
       </section>
       <section className="quote-finish">
         <h2>Što još provjeriti?</h2><p>Dogovori je li materijal uključen, kada radovi počinju, koliko traju, što pokriva jamstvo i kako se odobravaju dodatni radovi.</p>
-        <a href="#quote-result-title">Natrag na usporedbu ↑</a>
+        <div className="quote-actions"><Link className="btn lime" href="/pilot/osijek-kupaonica/budzet">Složi plan ukupnog budžeta ↗</Link><a className="btn light" href="#quote-result-title">Natrag na usporedbu ↑</a></div>
       </section>
     </div>
     <style jsx global>{`
