@@ -36,6 +36,8 @@ export default function Projekt(){
  const [beforePhoto,setBeforePhoto]=useState("");
  const [afterPhoto,setAfterPhoto]=useState("");
  const [taskBusy,setTaskBusy]=useState(false);
+ const [scheduleBusy,setScheduleBusy]=useState(false);
+ const [schedulePreview,setSchedulePreview]=useState<any[]>([]);
  const [messages,setMessages]=useState<ProjectMessage[]>([]);
  const [photos,setPhotos]=useState<Photo[]>([]);
  const [expenses,setExpenses]=useState<ProjectExpense[]>([]);
@@ -217,6 +219,40 @@ export default function Projekt(){
   }catch(e){setError(e instanceof Error?e.message:"Ne mogu spremiti recenziju.");}
   finally{setReviewBusy(false);}
  }
+
+ function prepareScheduleSuggestion(){
+  const area=Number(project?.area_m2)||0;
+  const property=String(project?.property_type||"").toLowerCase();
+  const isBathroom=/kupa|bath/.test(property),isKitchen=/kuhin|kitchen/.test(property),isFull=/stan|kuć|kuc|house|cijel|potpun/.test(property);
+  const phases=isBathroom?[
+   ["Priprema","Zaštita prostora i organizacija",1,2],["Rušenje","Demontaža i odvoz",1,3],["Instalacije","Voda i elektrika",2,4],["Građevinski radovi","Priprema podloga i hidroizolacija",2,4],["Podovi i keramika","Postavljanje keramike i fugiranje",3,6],["Bojanje i završni radovi","Bojenje i završna obrada",1,3],["Namještaj i oprema","Montaža sanitarija i opreme",1,2]
+  ]:isKitchen?[
+   ["Priprema","Mjerenje i zaštita prostora",1,2],["Rušenje","Demontaža postojeće kuhinje",1,2],["Instalacije","Prilagodba vode i elektrike",1,3],["Građevinski radovi","Priprema zidova i podova",1,3],["Podovi i keramika","Obloga zida ili poda",1,3],["Namještaj i oprema","Montaža kuhinje i uređaja",2,4],["Bojanje i završni radovi","Silikoniranje i završna obrada",1,2]
+  ]:[
+   ["Priprema","Zaštita prostora, izmjere i nabava",1,3],["Rušenje","Demontaža i odvoz otpada",2,Math.max(3,Math.ceil(area/25))],["Instalacije","Elektro i vodoinstalaterski radovi",3,Math.max(5,Math.ceil(area/12))],["Građevinski radovi","Zidarski radovi, žbukanje i priprema",3,Math.max(6,Math.ceil(area/10))],["Podovi i keramika","Estrih, hidroizolacija i obloge",3,Math.max(7,Math.ceil(area/9))],["Stolarija","Vrata i prozori",1,Math.max(3,Math.ceil(area/30))],["Bojanje i završni radovi","Gletanje, bojanje i završne obrade",2,Math.max(5,Math.ceil(area/15))],["Namještaj i oprema","Montaža i opremanje",2,Math.max(5,Math.ceil(area/18))]
+  ];
+  const factor=area>0?Math.max(.7,Math.min(1.8,Math.sqrt(area/60))):1;
+  const today=new Date();let cursor=new Date(today.getFullYear(),today.getMonth(),today.getDate()+1);
+  const rows=phases.map(([phase,title,minDays,maxDays],index)=>{
+   const min=Math.max(1,Math.round(Number(minDays)*factor)),max=Math.max(min,Math.round(Number(maxDays)*factor));
+   const start=new Date(cursor);const end=new Date(cursor);end.setDate(end.getDate()+max-1);
+   const row={phase,title,minDays:min,maxDays:max,planned_start:start.toISOString().slice(0,10),planned_end:end.toISOString().slice(0,10),weight:1,estimated_cost_eur:0};
+   cursor=new Date(end);cursor.setDate(cursor.getDate()+1+(index===2||index===3?2:0));
+   return row;
+  });
+  setSchedulePreview(rows);
+ }
+ async function saveSuggestedSchedule(){
+  if(!schedulePreview.length)return;
+  setScheduleBusy(true);setError("");setSuccess("");
+  try{
+   const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("Prijava je istekla.");
+   const {error}=await db.from("project_tasks").insert(schedulePreview.map(row=>({project_id:id,created_by:user.id,phase:row.phase,title:row.title,weight:row.weight,planned_start:row.planned_start,planned_end:row.planned_end,estimated_cost_eur:0})));
+   if(error)throw error;
+   setSchedulePreview([]);setSuccess("Prijedlog faza dodan je u plan projekta. Datume možete prilagoditi dogovoru s izvođačem.");await load();
+  }catch(e){setError(e instanceof Error?e.message:"Ne mogu spremiti predloženi raspored.");}
+  finally{setScheduleBusy(false);}
+ }
  async function addTask(e:React.FormEvent){
   e.preventDefault();setError("");setSuccess("");
   const weight=Number(taskWeight);
@@ -361,6 +397,9 @@ export default function Projekt(){
   {error&&<div className="notice error" style={{marginBottom:14}}>{error}</div>}{success&&<div className="notice" style={{marginBottom:14}}>{success}</div>}
   <section className="section"><div className="sectionhead"><div><h2>Napredak projekta</h2><p className="muted">Postotak se automatski računa prema težini dovršenih zadataka.</p></div><strong style={{fontSize:28}}>{project.progress_percent||0}%</strong></div>
    <div className="progress" style={{height:12,marginBottom:16}}><span style={{width:(project.progress_percent||0)+"%"}}/></div>
+   {client&&tasks.length===0&&<div className="panel" style={{marginBottom:16}}><h3>Brzi prijedlog rasporeda</h3><p className="muted">Na temelju vrste projekta i površine možemo pripremiti početni popis faza s okvirnim datumima. Ovo je grubi plan za uređivanje, nije AI procjena niti obećanje trajanja radova.</p><button type="button" className="light" onClick={prepareScheduleSuggestion}>Predloži faze i okvirne rokove</button></div>}
+   {client&&schedulePreview.length>0&&<div className="panel" style={{marginBottom:16,border:"1px solid var(--border,#d9e3dc)"}}><h3>Pregled prijedloga – prije spremanja</h3><p className="muted">Datumi su okvirni kalendarski rasponi. Ne uključuju dozvole, kašnjenje materijala, sušenje, skrivena oštećenja ni promjene opsega. Troškovi nisu procijenjeni.</p><div className="list">{schedulePreview.map((row,index)=><div className="item" key={row.phase}><div style={{flex:1,minWidth:0}}><strong>{index+1}. {row.phase}</strong><p style={{margin:"4px 0"}}>{row.title}</p><small className="muted">{new Date(row.planned_start+"T12:00:00").toLocaleDateString("hr-HR")} – {new Date(row.planned_end+"T12:00:00").toLocaleDateString("hr-HR")} · okvirno {row.minDays}–{row.maxDays} dana</small></div></div>)}</div><div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}><button type="button" disabled={scheduleBusy} onClick={()=>void saveSuggestedSchedule()}>{scheduleBusy?"Spremam…":"Dodaj faze u projekt"}</button><button type="button" className="light" disabled={scheduleBusy} onClick={()=>setSchedulePreview([])}>Odbaci prijedlog</button></div></div>}
+
    <div className="panel" style={{marginBottom:14}}><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><strong>{tasks.filter(t=>t.is_completed).length} od {tasks.length} zadataka dovršeno</strong><span className="muted">{tasks.reduce((sum,t)=>sum+Number(t.weight),0)>0?Math.round(tasks.filter(t=>t.is_completed).reduce((sum,t)=>sum+Number(t.weight),0)/tasks.reduce((sum,t)=>sum+Number(t.weight),0)*100):0}% po težini</span></div></div>
    {tasks.length===0&&<p className="muted">Još nema zadataka. Dodajte faze i radove kako bi se napredak počeo računati.</p>}
    {tasks.length>0&&<div className="panel" style={{marginBottom:16}}>
