@@ -6,6 +6,7 @@ export const maxDuration = 60;
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const ALLOWED_STYLES = new Set(["Moderni", "Skandinavski", "Japandi", "Mediteranski", "Industrijski", "Minimalistički", "Klasični", "Rustikalni"]);
 
 export async function POST(request: Request) {
   try {
@@ -30,10 +31,23 @@ export async function POST(request: Request) {
     const form = await request.formData();
     const image = form.get("image");
     const description = String(form.get("description") || "").trim().slice(0, 1200);
-    const style = String(form.get("style") || "Moderni").slice(0, 80);
+    const requestedStyle = String(form.get("style") || "Moderni").slice(0, 80);
+    const style = ALLOWED_STYLES.has(requestedStyle) ? requestedStyle : "Moderni";
     if (!(image instanceof File)) return NextResponse.json({ error: "Dodaj fotografiju prostora." }, { status: 400 });
     if (!ALLOWED_TYPES.has(image.type)) return NextResponse.json({ error: "Podržani formati su JPG, PNG i WebP." }, { status: 400 });
     if (image.size < 1 || image.size > MAX_IMAGE_BYTES) return NextResponse.json({ error: "Fotografija mora biti manja od 8 MB." }, { status: 400 });
+
+    const imageBytes = new Uint8Array(await image.slice(0, 12).arrayBuffer());
+    const isJpeg = image.type === "image/jpeg" && imageBytes[0] === 0xff && imageBytes[1] === 0xd8 && imageBytes[2] === 0xff;
+    const isPng = image.type === "image/png" && imageBytes.length >= 8 &&
+      imageBytes[0] === 0x89 && imageBytes[1] === 0x50 && imageBytes[2] === 0x4e && imageBytes[3] === 0x47 &&
+      imageBytes[4] === 0x0d && imageBytes[5] === 0x0a && imageBytes[6] === 0x1a && imageBytes[7] === 0x0a;
+    const isWebp = image.type === "image/webp" && imageBytes.length >= 12 &&
+      String.fromCharCode(...imageBytes.slice(0, 4)) === "RIFF" &&
+      String.fromCharCode(...imageBytes.slice(8, 12)) === "WEBP";
+    if (!isJpeg && !isPng && !isWebp) {
+      return NextResponse.json({ error: "Sadržaj datoteke ne odgovara odabranom formatu slike." }, { status: 400 });
+    }
 
     const { data: quotaAllowed, error: quotaError } = await supabase.rpc("consume_renova_ai_quota", {
       p_feature: "visualize",
