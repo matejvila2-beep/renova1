@@ -28,8 +28,9 @@ export async function GET(request: Request) {
 
   const results: Array<{ source: string; status: number | null; changed: boolean; error?: string }> = [];
   const sourceRows = sources || [];
-  for (let index = 0; index < sourceRows.length; index += 5) {
-    const batch = sourceRows.slice(index, index + 5);
+  for (let index = 0; index < sourceRows.length; index += 10) {
+    // Ten concurrent checks keep the worst-case 40-source run within the 60s function budget.
+    const batch = sourceRows.slice(index, index + 10);
     const batchResults = await Promise.all(batch.map(async (source) => {
     let status: number | null = null;
     let hash: string | null = null;
