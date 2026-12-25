@@ -21,7 +21,9 @@ export default function ProjectPaymentPlan({projectId,quote,isClient,userId}:{pr
  const [disputes,setDisputes]=useState<Dispute[]>([]);
  const [payments,setPayments]=useState<Payment[]>([]);
  const [disputeReason,setDisputeReason]=useState<Record<string,string>>({});
- const [disputeResponse,setDisputeResponse]=useState<Record<string,string>>({});\n const [evidence,setEvidence]=useState<Evidence[]>([]);\n const [uploadingEvidence,setUploadingEvidence]=useState<string|null>(null);
+ const [disputeResponse,setDisputeResponse]=useState<Record<string,string>>({});
+ const [evidence,setEvidence]=useState<Evidence[]>([]);
+ const [uploadingEvidence,setUploadingEvidence]=useState<string|null>(null);
  const total=Number(quote.total_eur||0);
  const draftTotal=useMemo(()=>drafts.reduce((sum,row)=>sum+(Number(row.amount)||0),0),[drafts]);
  async function load(){
