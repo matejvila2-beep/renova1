@@ -53,6 +53,22 @@ export async function POST(request: Request) {
   if (projectError) throw projectError;
   if (!project || project.client_id !== user.id) return NextResponse.json({ error: "Projekt nije dostupan." }, { status: 403 });
 
+  const recentCutoff = new Date(Date.now() - 20 * 60 * 1000).toISOString();
+  const { data: recent } = await admin.from("external_quote_analysis_purchases")
+    .select("id,stripe_checkout_session_id,status,created_at")
+    .eq("client_id", user.id).eq("external_quote_id", quote.id).eq("status", "pending")
+    .gte("created_at", recentCutoff).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (recent?.stripe_checkout_session_id) {
+    const existing = await fetch("https://api.stripe.com/v1/checkout/sessions/" + encodeURIComponent(recent.stripe_checkout_session_id), {
+      headers: { Authorization: "Bearer " + stripeKey }, cache: "no-store", signal: AbortSignal.timeout(15000),
+    });
+    const existingSession = await existing.json().catch(() => ({}));
+    if (existing.ok && existingSession?.status === "open" && typeof existingSession?.url === "string") {
+      return NextResponse.json({ url: existingSession.url, resumed: true });
+    }
+    await admin.from("external_quote_analysis_purchases").update({ status: "expired", updated_at: new Date().toISOString() })
+      .eq("id", recent.id).eq("status", "pending");
+  }
   const { data: purchase, error: purchaseError } = await admin.from("external_quote_analysis_purchases")
     .insert({ client_id: user.id, project_id: project.id, external_quote_id: quote.id, amount_eur: 2.99, currency: "eur", status: "pending" })
     .select("id").single();
