@@ -10,7 +10,7 @@ import {
 
 export const runtime = "nodejs";
 
-const activeStatuses = ["creating", "pending", "processing", "paid", "disputed"];
+const activeStatuses = ["creating", "pending", "processing", "paid", "disputed", "refunded", "partially_refunded"];
 
 export async function POST(request: Request) {
   if (process.env.RENOVA_MARKETPLACE_PAYMENTS_ENABLED !== "true" || !stripeConnectEnabled()) {
@@ -128,7 +128,7 @@ export async function POST(request: Request) {
     if (taxMode !== "automatic" && taxMode !== "manual") {
       await context.db.from("project_milestone_payments").update({
         status: "failed", last_error: "Tax mode is not configured.", updated_at: new Date().toISOString(),
-      }).eq("id", payment.id);
+      }).eq("id", payment.id).eq("status", "creating");
       return NextResponse.json({ error: "Porezni način naplate nije konfiguriran." }, { status: 503 });
     }
 
