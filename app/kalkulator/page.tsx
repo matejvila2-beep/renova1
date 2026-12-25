@@ -24,7 +24,7 @@ export default function Kalkulator(){
  function addItem(){if(!current||!validQuantity)return;setEstimate(items=>[...items,{key:current.id+"-"+Date.now(),benchmark:current,quantity:Number(quantity)}]);setQuantity("1");}
  function updateQuantity(key:string,value:string){const n=Number(value);if(!Number.isFinite(n)||n<=0||n>1000000)return;setEstimate(items=>items.map(line=>line.key===key?{...line,quantity:n}:line));}
  return <main className="page"><div className="wrap">
-  <nav className="nav calc-no-print"><Link className="logo" href="/">RENOVA<span>.</span></Link><div className="navlinks"><Link href="/">Početna</Link><Link href="/novi-projekt">Novi projekt</Link><Link href="/dashboard">Moj račun</Link></div></nav>
+  <nav className="nav calc-no-print"><Link className="logo" href="/">RENOVA<span>.</span></Link><div className="navlinks"><Link href="/">Početna</Link><Link href="/novi-projekt">Novi projekt</Link><Link href="/dashboard">Moje renovacije</Link></div></nav>
   <header className="pagehead calc-intro"><div className="eyebrow">RENOVA · tržišni podaci · Hrvatska</div><h1>Kalkulator troškova renovacije.</h1><p className="muted">Složi vlastiti popis radova i dobij raspon troška prema objavljenim cijenama. Lokalni podaci prikazuju se odvojeno od nacionalnih referenci. Svaka stavka ima izvor, datum i oznaku kvalitete uzorka.</p><div className="calc-actions calc-no-print"><span className="calc-tag">Bez izmišljenih cijena</span><span className="calc-tag">Izvor uz svaku stavku</span><span className="calc-tag">Prilagođeno mobitelu</span></div></header>
   {error&&<div className="notice error">{error}</div>}
   <div className="calc-shell">
