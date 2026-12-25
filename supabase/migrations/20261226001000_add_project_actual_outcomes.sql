@@ -59,14 +59,14 @@ create policy "Clients submit own completed project actual outcomes"
     client_id = (select auth.uid())
     and exists (
       select 1 from public.projects p
-      where p.id = project_id
+      where p.id = project_actual_outcomes.project_id
         and p.client_id = (select auth.uid())
         and p.status = 'completed'
     )
     and exists (
       select 1 from public.quotes q
-      where q.project_id = project_id
-        and q.contractor_id = contractor_id
+      where q.project_id = project_actual_outcomes.project_id
+        and q.contractor_id = project_actual_outcomes.contractor_id
         and q.status = 'accepted'
     )
   );
@@ -80,9 +80,10 @@ declare
   project_row record;
   accepted_row record;
 begin
-  if auth.uid() is null or new.client_id is distinct from auth.uid() then
-    raise exception 'Only the authenticated project client can submit actual project outcomes.';
+  if auth.uid() is null then
+    raise exception 'Only an authenticated project client can submit actual project outcomes.';
   end if;
+  new.client_id := auth.uid();
 
   select p.client_id,p.city,p.property_type,p.area_m2,p.status
     into project_row
