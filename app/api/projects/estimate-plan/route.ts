@@ -189,12 +189,15 @@ export async function POST(request: Request) {
         const category = cleanText(raw.category, 100);
         const unit = cleanText(raw.unit, 20);
         const quantity = Number(raw.quantity);
-        const workMin = Math.max(1, Math.min(365, Math.round(Number(raw.work_days_min) || 1)));
-        const workMax = Math.max(workMin, Math.min(365, Math.round(Number(raw.work_days_max) || workMin)));
-        const waitMin = Math.max(0, Math.min(180, Math.round(Number(raw.waiting_days_min) || 0)));
-        const waitMax = Math.max(waitMin, Math.min(180, Math.round(Number(raw.waiting_days_max) || waitMin)));
         if (title.length < 3 || !category || !unit || !Number.isFinite(quantity) || quantity <= 0 || quantity > 100000) continue;
-        const norm = durationNorms.find((g: any) => g.category.toLocaleLowerCase("hr") === category.toLocaleLowerCase("hr") && g.unit === unit && (g.region === project.city || g.region === "Hrvatska"));
+        const norm = durationNorms.find((g: any) => g.category.toLocaleLowerCase("hr") === category.toLocaleLowerCase("hr") && g.unit === unit && g.region === project.city)
+          || durationNorms.find((g: any) => g.category.toLocaleLowerCase("hr") === category.toLocaleLowerCase("hr") && g.unit === unit && g.region === "Hrvatska");
+        const normWorkMin = norm ? Math.max(1, Math.ceil(Number(norm.setup_days_min) + quantity / Math.max(0.1, Number(norm.units_per_workday_max)))) : Number(raw.work_days_min) || 1;
+        const normWorkMax = norm ? Math.max(normWorkMin, Math.ceil(Number(norm.setup_days_max) + quantity / Math.max(0.1, Number(norm.units_per_workday_min)))) : Number(raw.work_days_max) || normWorkMin;
+        const workMin = Math.max(1, Math.min(365, Math.round(normWorkMin)));
+        const workMax = Math.max(workMin, Math.min(365, Math.round(normWorkMax)));
+        const waitMin = Math.max(0, Math.min(180, Math.round(norm ? Number(norm.waiting_days_min) : Number(raw.waiting_days_min) || 0)));
+        const waitMax = Math.max(waitMin, Math.min(180, Math.round(norm ? Number(norm.waiting_days_max) : Number(raw.waiting_days_max) || waitMin)));
         const candidates = benchmarkRows.filter((row: any) =>
           String(row.category).toLocaleLowerCase("hr") === category.toLocaleLowerCase("hr") &&
           row.unit === unit && (row.region === project.city || row.region === "Hrvatska")
