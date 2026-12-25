@@ -18,7 +18,8 @@ export default function Kalkulator(){
  const current=available.find(r=>r.id===selected)||available[0];
  const hasLocalData=rows.some(r=>r.region===region&&(category==="Sve kategorije"||r.category===category));
  const validQuantity=Number.isFinite(Number(quantity))&&Number(quantity)>0&&Number(quantity)<=1000000;
- const totals=estimate.reduce((a,line)=>({min:a.min+Number(line.benchmark.price_min_eur)*line.quantity,max:a.max+Number(line.benchmark.price_max_eur)*line.quantity}),{min:0,max:0});\n const hasStartingPrice=estimate.some(line=>line.benchmark.price_is_floor);
+ const totals=estimate.reduce((a,line)=>({min:a.min+Number(line.benchmark.price_min_eur)*line.quantity,max:a.max+Number(line.benchmark.price_max_eur)*line.quantity}),{min:0,max:0});
+ const hasStartingPrice=estimate.some(line=>line.benchmark.price_is_floor);
  function addItem(){if(!current||!validQuantity)return;setEstimate(items=>[...items,{key:current.id+"-"+Date.now(),benchmark:current,quantity:Number(quantity)}]);setQuantity("1");}
  function updateQuantity(key:string,value:string){const n=Number(value);if(!Number.isFinite(n)||n<=0||n>1000000)return;setEstimate(items=>items.map(line=>line.key===key?{...line,quantity:n}:line));}
  return <main className="page"><div className="wrap">
