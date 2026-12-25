@@ -43,7 +43,7 @@ export async function GET(request: Request) {
 
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: sources, error } = await db.from("price_sources")
-    .select("id,source_url,source_name,last_content_hash")
+    .select("id,source_url,source_name,last_content_hash,changed_since_last_check")
     .eq("active", true)
     .order("created_at", { ascending: true })
     .limit(40);
