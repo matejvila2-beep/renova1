@@ -48,7 +48,7 @@ export async function POST(request: Request) {
   if (!purchase) return NextResponse.json({ error: "Kupljena analiza nije pronađena." }, { status: 404 });
   if (purchase.status === "completed" && purchase.report) return NextResponse.json({ report: purchase.report, completed: true });
   if (purchase.status === "processing") return NextResponse.json({ error: "Analiza se već obrađuje. Osvježi za nekoliko trenutaka." }, { status: 409 });
-  if (purchase.status !== "paid" && purchase.status !== "failed") return NextResponse.json({ error: "Analiza postaje dostupna nakon potvrđene uplate." }, { status: 402 });
+  if (purchase.status !== "paid" && purchase.status !== "analysis_failed") return NextResponse.json({ error: "Analiza postaje dostupna nakon potvrđene uplate." }, { status: 402 });
 
   const { data: claimed, error: claimError } = await admin.from("external_quote_analysis_purchases")
     .update({ status: "processing", last_error: null, updated_at: new Date().toISOString() })
@@ -121,7 +121,7 @@ export async function POST(request: Request) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Analiza nije uspjela.";
     await admin.from("external_quote_analysis_purchases").update({
-      status: "failed", last_error: message.slice(0, 500), updated_at: new Date().toISOString(),
+      status: "analysis_failed", last_error: message.slice(0, 500), updated_at: new Date().toISOString(),
     }).eq("id", purchaseId).eq("status", "processing");
     return NextResponse.json({ error: message }, { status: 502 });
   }
