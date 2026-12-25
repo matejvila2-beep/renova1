@@ -30,3 +30,28 @@ export function summarize(a: Quote, b: Quote) {
   const excluded = QUOTE_ITEMS.filter(([k]) => a.rows[k].status === "no" || b.rows[k].status === "no");
   return { common, aCommon, bCommon, followUps, excluded, vatMatches: a.vat !== "" && a.vat === b.vat };
 }
+
+export function prepareQuoteQuestions(quote: Quote) {
+  const hasInput = quote.vat !== "" || QUOTE_ITEMS.some(([key]) => quote.rows[key].status !== "");
+  if (!hasInput) return null;
+  const items = QUOTE_ITEMS.flatMap(([key, label]) => {
+    const row = quote.rows[key];
+    if (row.status === "no") return [label + ": možete li ovu stavku ponuditi zasebno ili je trebam organizirati samostalno?"];
+    if (row.status === "" || row.status === "unknown") return [label + ": je li uključeno u ponudu? Ako jest, možete li navesti iznos za tu stavku?"];
+    if (toCents(row.amount) === null) return [label + ": navodi se kao uključeno. Možete li navesti zaseban iznos?"];
+    return [];
+  });
+  const billing = quote.vat === ""
+    ? ["Je li PDV uključen u navedene iznose i koliki je konačan iznos za plaćanje?"]
+    : quote.vat === "excluded"
+      ? ["Koji je konačan iznos za plaćanje, s PDV-om ako se obračunava?"]
+      : [];
+  const questions = [...items, ...billing,
+    "Kada okvirno možete krenuti i koliko bi radovi trajali?",
+    "Što pokriva jamstvo i kako unaprijed dogovaramo eventualne dodatne radove?"
+  ];
+  return {
+    items, billing, questions,
+    message: ["Pozdrav, hvala na ponudi za adaptaciju kupaonice. Prije odluke molim pojašnjenje:", "", ...questions.map((q, i) => (i + 1) + ". " + q), "", "Hvala!"].join("\n"),
+  };
+}
