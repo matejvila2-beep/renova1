@@ -603,7 +603,7 @@ button:disabled,.btn[aria-disabled="true"] {
 .dashboard-notice:last-child{border-bottom:0}
 .dashboard-notice-dot{width:7px;height:7px;margin-top:5px;border-radius:50%;background:transparent}
 .dashboard-notice.is-unread .dashboard-notice-dot{background:#8da95b;box-shadow:0 0 0 3px #edf3e9}
-.dashboard-notice strong{font:700 12px Manrope;line-height:1.4}
+.dashboard-notice-kind{display:inline-flex;width:max-content;margin-bottom:4px;padding:3px 7px;border-radius:999px;background:#eef2e9;color:#526b45;font-size:9px;font-weight:800;letter-spacing:.03em;text-transform:uppercase}\n.dashboard-notice strong{font:700 12px Manrope;line-height:1.4}
 .dashboard-notice p{margin:4px 0;color:var(--muted);font-size:11px;line-height:1.5}
 .dashboard-notice small{color:#929b94;font-size:10px}
 .dashboard-notice-actions{display:flex;gap:13px;margin-top:7px}
