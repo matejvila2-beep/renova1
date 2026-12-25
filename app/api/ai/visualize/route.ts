@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
 export const runtime = "nodejs";
@@ -9,6 +10,18 @@ const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ALLOWED_STYLES = new Set(["Moderni", "Skandinavski", "Japandi", "Mediteranski", "Industrijski", "Minimalistički", "Klasični", "Rustikalni"]);
 
 export async function POST(request: Request) {
+  let quotaReservation: { userId: string; requestId: string; admin: ReturnType<typeof createClient> } | null = null;
+  const releaseQuota = async () => {
+    if (!quotaReservation) return;
+    const reservation = quotaReservation;
+    quotaReservation = null;
+    const { error } = await reservation.admin.rpc("release_renova_ai_quota", {
+      p_user_id: reservation.userId,
+      p_request_id: reservation.requestId,
+    });
+    if (error) console.error("RENOVA AI quota release failed", error.message);
+  };
+
   try {
     const authorization = request.headers.get("authorization");
     const token = authorization?.startsWith("Bearer ") ? authorization.slice(7) : "";
@@ -54,16 +67,26 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Sadržaj datoteke ne odgovara odabranom formatu slike." }, { status: 400 });
     }
 
-    const { data: quotaAllowed, error: quotaError } = await supabase.rpc("consume_renova_ai_quota", {
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SERVICE_ROLE_KEY;
+    if (!serviceRoleKey) {
+      return NextResponse.json({ error: "AI Studio trenutačno nije potpuno konfiguriran." }, { status: 503 });
+    }
+    const admin = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const requestId = randomUUID();
+    const { data: quotaAllowed, error: quotaError } = await supabase.rpc("reserve_renova_ai_quota", {
       p_feature: "visualize",
+      p_request_id: requestId,
     });
     if (quotaError) {
-      console.error("RENOVA AI visualization quota check failed", quotaError.message);
+      console.error("RENOVA AI visualization quota reservation failed", quotaError.message);
       return NextResponse.json({ error: "AI Studio trenutačno nije dostupan. Pokušaj ponovno." }, { status: 503 });
     }
     if (!quotaAllowed) {
       return NextResponse.json({ error: "Dosegnuo si dnevno ograničenje od 5 AI vizualizacija. Pokušaj ponovno sutra." }, { status: 429 });
     }
+    quotaReservation = { userId: user.id, requestId, admin };
 
 
     const prompt = [
@@ -89,14 +112,26 @@ export async function POST(request: Request) {
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
       console.error("RENOVA AI Gateway error", response.status, result?.error?.message || result?.message || "unknown");
+      await releaseQuota();
       return NextResponse.json({ error: "AI trenutačno ne može izraditi vizualizaciju. Pokušaj ponovno za koju minutu." }, { status: 502 });
     }
     const encoded = result?.data?.[0]?.b64_json;
     if (!encoded || typeof encoded !== "string") {
+      await releaseQuota();
       return NextResponse.json({ error: "AI nije vratio gotovu sliku. Pokušaj s drugom fotografijom." }, { status: 502 });
+    }
+    if (quotaReservation) {
+      const reservation = quotaReservation;
+      const { error } = await reservation.admin.rpc("finalize_renova_ai_quota", {
+        p_user_id: reservation.userId,
+        p_request_id: reservation.requestId,
+      });
+      if (error) console.error("RENOVA AI visualization quota finalization failed", error.message);
+      else quotaReservation = null;
     }
     return NextResponse.json({ image: `data:image/png;base64,${encoded}` });
   } catch (error) {
+    await releaseQuota();
     console.error("RENOVA AI Studio request failed", error);
     return NextResponse.json({ error: "Dogodila se greška pri izradi vizualizacije." }, { status: 500 });
   }
