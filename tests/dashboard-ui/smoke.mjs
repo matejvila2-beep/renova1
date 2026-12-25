@@ -37,7 +37,8 @@ const start=async (account,pathname,viewport)=>{
  await context.route("**/*",route=>["127.0.0.1","localhost"].includes(new URL(route.request().url()).hostname)?route.continue():route.abort());
  const page=await context.newPage();
  if(account){
-  await page.goto(new URL("/prijava?mode=login&next=%2Fdashboard",app).href);
+  await page.goto(new URL("/prijava?next=%2Fdashboard",app).href);
+  await page.getByRole("button",{name:"Prijava",exact:true}).click();
   await page.getByRole("heading",{name:"Dobro nam došao natrag."}).waitFor();
   await page.getByLabel("E-mail",{exact:true}).fill(account.email);
   await page.getByLabel("Lozinka",{exact:true}).fill(account.password);
