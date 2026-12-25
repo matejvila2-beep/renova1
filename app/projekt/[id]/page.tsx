@@ -13,6 +13,7 @@ type ProjectMessage={id:string;sender_id:string;body:string;created_at:string};
 type Quote={id:string;contractor_id:string;total_eur:number;description:string|null;status:string;created_at?:string;company_name?:string};
 type ContractorInterest={id:string;project_id:string;contractor_id:string;proposed_start_date:string|null;proposed_end_date:string|null;message:string|null;status:string;created_at:string;company_name?:string};
 type QuoteLineItem={id:string;quote_id:string;name:string;category:string;quantity:number;unit:string;unit_price_eur:number;vat_rate_percent:number;price_includes_vat:boolean;line_total_eur:number};
+type ProjectChangeOrder={id:string;project_id:string;contractor_id:string;client_id:string;title:string;reason:string;items:{name:string;quantity:number;unit:string;unit_price_eur:number;vat_rate_percent:number}[];total_delta_eur:number;additional_days:number|null;status:"pending"|"accepted"|"rejected";decision_note:string|null;created_at:string;decided_at:string|null};
 type Photo={path:string;url:string;title:string;created_at:string};
 type WorkItem={key:string;name:string;quantity:string;unit:string;unitPrice:string;category:string;vatRate:string;priceIncludesVat:boolean};
 
@@ -52,6 +53,17 @@ export default function Projekt(){
  const [items,setItems]=useState<WorkItem[]>([newItem()]);
  const [quoteBusy,setQuoteBusy]=useState(false);
  const [quoteDecisionBusy,setQuoteDecisionBusy]=useState(false);
+ const [changeOrders,setChangeOrders]=useState<ProjectChangeOrder[]>([]);
+ const [changeTitle,setChangeTitle]=useState("");
+ const [changeReason,setChangeReason]=useState("");
+ const [changeItemName,setChangeItemName]=useState("");
+ const [changeQuantity,setChangeQuantity]=useState("1");
+ const [changeUnit,setChangeUnit]=useState("kom");
+ const [changeUnitPrice,setChangeUnitPrice]=useState("");
+ const [changeVat,setChangeVat]=useState("25");
+ const [changeDays,setChangeDays]=useState("");
+ const [changeBusy,setChangeBusy]=useState(false);
+ const [changeDecisionNote,setChangeDecisionNote]=useState("");
  const [description,setDescription]=useState("");
  const [note,setNote]=useState("");
  const [msg,setMsg]=useState("");
@@ -102,6 +114,10 @@ export default function Projekt(){
    : {data:[] as QuoteLineItem[],error:null};
   if(lineItemsLoadError)throw lineItemsLoadError;
   if(ex.error)throw ex.error;if(member.error)throw member.error;if(rv.error)throw rv.error;
+  const changeOrderResult=await db.from("project_change_orders").select("*").eq("project_id",id).order("created_at",{ascending:false});
+  const changeOrderSchemaMissing=!!changeOrderResult.error&&["42P01","PGRST205","PGRST200"].includes(changeOrderResult.error.code||"");
+  if(changeOrderResult.error&&!changeOrderSchemaMissing)throw changeOrderResult.error;
+  setChangeOrders((changeOrderResult.data||[]) as ProjectChangeOrder[]);
   const outcomeResult=await db.from("project_actual_outcomes").select("*").eq("project_id",id).maybeSingle();
   const outcomeSchemaMissing=!!outcomeResult.error&&["42P01","PGRST205","PGRST200"].includes(outcomeResult.error.code||"");
   if(outcomeResult.error&&!outcomeSchemaMissing)throw outcomeResult.error;
@@ -232,6 +248,42 @@ export default function Projekt(){
    await load();
   }catch(e){setError(e instanceof Error?e.message:"Greška pri odluci.");}
   finally{setQuoteDecisionBusy(false);}
+ }
+ async function submitChangeOrder(e:React.FormEvent){
+  e.preventDefault();setError("");setSuccess("");
+  const quantity=Number(changeQuantity),unitPrice=Number(changeUnitPrice),vat=Number(changeVat),days=changeDays===""?null:Number(changeDays);
+  if(changeTitle.trim().length<3||changeReason.trim().length<5||changeItemName.trim().length<2||!changeUnit.trim()){
+   setError("Unesi naziv, razlog i barem jednu potpunu stavku dodatnih radova.");return;
+  }
+  if(!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(unitPrice)||unitPrice<0||![0,5,13,25].includes(vat)){
+   setError("Provjeri količinu, jediničnu cijenu i PDV.");return;
+  }
+  if(days!==null&&(!Number.isInteger(days)||days<0||days>3650)){setError("Dodatno trajanje mora biti cijeli broj od 0 do 3650 dana.");return;}
+  const total=Math.round(quantity*unitPrice*(1+vat/100)*100)/100;
+  if(total<=0||total>100000000){setError("Ukupna cijena dodatnih radova mora biti veća od 0 €.");return;}
+  setChangeBusy(true);
+  try{
+   const db=createClient();
+   const {data,error}=await db.rpc("submit_project_change_order",{p_project_id:id,p_title:changeTitle.trim(),p_reason:changeReason.trim(),p_additional_days:days,p_items:[{name:changeItemName.trim(),quantity,unit:changeUnit.trim(),unit_price_eur:unitPrice,vat_rate_percent:vat}]});
+   if(error)throw error;
+   setChangeTitle("");setChangeReason("");setChangeItemName("");setChangeQuantity("1");setChangeUnit("kom");setChangeUnitPrice("");setChangeVat("25");setChangeDays("");
+   setSuccess("Prijedlog dodatnih radova poslan je klijentu. Izvorna ponuda ostaje nepromijenjena.");await load();
+  }catch(e){setError(e instanceof Error?e.message:"Ne mogu poslati prijedlog dodatnih radova.");}
+  finally{setChangeBusy(false);}
+ }
+ async function decideChangeOrder(changeOrderId:string,decision:"accepted"|"rejected"){
+  const item=changeOrders.find(row=>row.id===changeOrderId);
+  if(!client||!item||item.status!=="pending")return;
+  const action=decision==="accepted"?"prihvatiti":"odbiti";
+  if(!window.confirm("Želiš li "+action+" dodatne radove: "+item.title+" za "+formatEUR(Number(item.total_delta_eur))+"? "+(decision==="accepted"?"Ova se promjena bilježi odvojeno od izvorne ponude.":"Izvođač će dobiti tvoju odluku.")))return;
+  setChangeBusy(true);setError("");setSuccess("");
+  try{
+   const db=createClient();
+   const {error}=await db.rpc("decide_project_change_order",{p_change_order_id:changeOrderId,p_decision:decision,p_note:changeDecisionNote.trim()||null});
+   if(error)throw error;
+   setChangeDecisionNote("");setSuccess(decision==="accepted"?"Dodatni radovi su odobreni i evidentirani odvojeno.":"Dodatni radovi su odbijeni.");await load();
+  }catch(e){setError(e instanceof Error?e.message:"Ne mogu spremiti odluku o dodatnim radovima.");}
+  finally{setChangeBusy(false);}
  }
  async function submitActualOutcome(e:React.FormEvent){
   e.preventDefault();setError("");setSuccess("");
@@ -527,6 +579,14 @@ export default function Projekt(){
   {profile?.role==="contractor"&&project.status==="open"&&!ownQuote&&<section className="section"><div className="panel"><h2>Zainteresiran sam za ovaj posao</h2><p className="muted">Pošalji klijentu iskaz interesa i predloži kada možeš početi. Klijent vidi podatke projekta i odlučuje želi li nastaviti s tobom. Ovo nije prihvaćena ponuda niti ti daje pravo mijenjati projekt.</p><form className="form" onSubmit={expressInterest}><div className="grid2"><div className="field"><label>Mogući početak rada</label><input type="date" min={new Date().getFullYear()+"-"+String(new Date().getMonth()+1).padStart(2,"0")+"-"+String(new Date().getDate()).padStart(2,"0")} value={interestStart} onChange={e=>setInterestStart(e.target.value)}/></div><div className="field"><label>Procijenjeni završetak</label><input type="date" min={interestStart||new Date().getFullYear()+"-"+String(new Date().getMonth()+1).padStart(2,"0")+"-"+String(new Date().getDate()).padStart(2,"0")} value={interestEnd} onChange={e=>setInterestEnd(e.target.value)}/></div></div><div className="field"><label>Poruka klijentu</label><textarea rows={3} maxLength={1500} value={interestMessage} onChange={e=>setInterestMessage(e.target.value)} placeholder="Npr. Zainteresirani smo za izvođenje radova. Možemo doći na izmjeru…"/></div><button disabled={interestBusy}>{interestBusy?"Šaljem…":"Pošalji iskaz interesa"}</button></form></div></section>}
   {client&&interests.length>0&&<section className="section"><h2>Izvođači zainteresirani za projekt</h2><div className="list">{interests.map(item=><article className="panel" key={item.id}><strong>{item.company_name}</strong><p className="muted">{item.proposed_start_date?"Predloženi početak: "+new Date(item.proposed_start_date+"T12:00:00").toLocaleDateString("hr-HR"):"Početak nije predložen"}{item.proposed_end_date?" · Završetak: "+new Date(item.proposed_end_date+"T12:00:00").toLocaleDateString("hr-HR"):""}</p>{item.message&&<p style={{whiteSpace:"pre-wrap"}}>{item.message}</p>}{item.status==="pending"?<div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button disabled={interestBusy} onClick={()=>decideInterest(item.id,"accepted")}>Prihvati interes</button><button className="light" disabled={interestBusy} onClick={()=>decideInterest(item.id,"declined")}>Odbij</button></div>:<span className="pill">{item.status==="accepted"?"Prihvaćen interes":"Odbijen interes"}</span>}</article>)}</div></section>}
   {client&&quotes.length>0&&<section className="section"><h2>Usporedba ponuda izvođača</h2><p className="muted">Usporedi ukupne iznose ponuda poslanih kroz RENOVU. Najniža cijena nije automatski najbolja — provjeri opseg, stavke, materijale, PDV, rokove i jamstvo.</p><div className="panel" style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse"}}><thead><tr><th style={{textAlign:"left",padding:10}}>Izvođač</th><th style={{textAlign:"right",padding:10}}>Ukupno</th><th style={{textAlign:"left",padding:10}}>Status</th><th style={{textAlign:"left",padding:10}}>Detalji</th></tr></thead><tbody>{quotes.map(q=><tr key={q.id}><td style={{padding:10,borderTop:"1px solid var(--border,#ddd)"}}>{q.company_name}</td><td style={{padding:10,textAlign:"right",borderTop:"1px solid var(--border,#ddd)"}}><strong>{formatEUR(Number(q.total_eur))}</strong></td><td style={{padding:10,borderTop:"1px solid var(--border,#ddd)"}}>{q.status==="sent"?"Na čekanju":q.status==="accepted"?"Prihvaćena":q.status==="rejected"?"Odbijena":q.status}</td><td style={{padding:10,borderTop:"1px solid var(--border,#ddd)"}}>{q.description?.slice(0,180)||"Bez opisa"}</td></tr>)}</tbody></table></div></section>}
+  {acceptedQuote&&project.status!=="completed"&&project.status!=="cancelled"&&<section className="section"><h2>Dodatni radovi i promjene opsega</h2>
+   <div className="panel"><p className="muted">Dodatni radovi nisu dio izvorne ponude. Izvođač mora navesti razlog, stavku, cijenu i mogući utjecaj na rok. Ništa se ne dodaje automatski: klijent mora izričito odobriti prijedlog.</p>
+    {changeOrders.length>0&&<div className="list" style={{marginBottom:16}}>{changeOrders.map(item=><article className="item" key={item.id} style={{alignItems:"flex-start"}}><div style={{flex:1,minWidth:0}}><strong>{item.title}</strong><p className="muted" style={{whiteSpace:"pre-wrap"}}>{item.reason}</p><p>{item.items.map(line=>line.name+" · "+line.quantity+" "+line.unit+" × "+formatEUR(Number(line.unit_price_eur))+" + PDV "+line.vat_rate_percent+"%").join(" | ")}</p><strong>{formatEUR(Number(item.total_delta_eur))}</strong>{item.additional_days!==null&&<p className="muted">Predloženo produljenje: {item.additional_days} dana</p>}{item.decision_note&&<p className="muted">Napomena klijenta: {item.decision_note}</p>}<small className="muted">{new Date(item.created_at).toLocaleString("hr-HR")} · {item.status==="pending"?"Čeka odluku klijenta":item.status==="accepted"?"Odobreno":"Odbijeno"}</small></div>
+     {client&&item.status==="pending"&&<div style={{display:"grid",gap:8,minWidth:150}}><input aria-label="Napomena uz odluku" maxLength={1000} value={changeDecisionNote} onChange={e=>setChangeDecisionNote(e.target.value)} placeholder="Napomena (opcionalno)"/><button type="button" disabled={changeBusy} onClick={()=>decideChangeOrder(item.id,"accepted")}>Odobri dodatne radove</button><button type="button" className="light" disabled={changeBusy} onClick={()=>decideChangeOrder(item.id,"rejected")}>Odbij</button></div>}</article>)}</div>}
+    {profile?.role==="contractor"&&acceptedQuote.contractor_id===profile.id&&<form className="form" onSubmit={submitChangeOrder}><h3>Predloži dodatni rad</h3><div className="field"><label>Naziv promjene</label><input required minLength={3} maxLength={120} value={changeTitle} onChange={e=>setChangeTitle(e.target.value)} placeholder="Npr. Zamjena oštećene instalacije"/></div><div className="field"><label>Zašto je dodatni rad potreban?</label><textarea required minLength={5} maxLength={1500} rows={3} value={changeReason} onChange={e=>setChangeReason(e.target.value)} placeholder="Opiši što je otkriveno i zašto nije bilo uključeno u početnu ponudu."/></div><div className="grid2"><div className="field"><label>Stavka</label><input required minLength={2} maxLength={120} value={changeItemName} onChange={e=>setChangeItemName(e.target.value)} placeholder="Npr. Zamjena cijevi"/></div><div className="field"><label>Jedinica</label><input required maxLength={16} value={changeUnit} onChange={e=>setChangeUnit(e.target.value)}/></div></div><div className="grid2"><div className="field"><label>Količina</label><input required type="number" min="0.01" step="0.01" value={changeQuantity} onChange={e=>setChangeQuantity(e.target.value)}/></div><div className="field"><label>Cijena po jedinici (€ bez PDV-a)</label><input required type="number" min="0" step="0.01" value={changeUnitPrice} onChange={e=>setChangeUnitPrice(e.target.value)}/></div></div><div className="grid2"><div className="field"><label>PDV</label><select value={changeVat} onChange={e=>setChangeVat(e.target.value)}><option value="25">25%</option><option value="13">13%</option><option value="5">5%</option><option value="0">0%</option></select></div><div className="field"><label>Predloženo dodatno trajanje (dani)</label><input type="number" min="0" max="3650" step="1" value={changeDays} onChange={e=>setChangeDays(e.target.value)} placeholder="Nije navedeno"/></div></div><p className="muted">Ukupno s PDV-om: <strong>{formatEUR(Math.round(Number(changeQuantity||0)*Number(changeUnitPrice||0)*(1+Number(changeVat)/100)*100)/100)}</strong></p><button disabled={changeBusy}>{changeBusy?"Šaljem…":"Pošalji klijentu na odobrenje"}</button></form>}
+    {client&&changeOrders.length===0&&<p className="muted">Još nema prijedloga dodatnih radova.</p>}
+   </div>
+  </section>}
   {client&&quotes.some(q=>q.status==="accepted")&&<section className="section"><h2>Završetak posla i recenzija</h2><div className="panel">
    {project.status!=="completed"?<><p className="muted">Samo klijent koji je prihvatio ponudu može potvrditi završetak. Nakon potvrde recenzija će biti označena kao potvrđena RENOVA recenzija i povezana s vrstom radova i gradom projekta.</p>{tasks.some(task=>!task.is_completed)&&<p className="notice">Projekt još ima {tasks.filter(task=>!task.is_completed).length} nezavršenih zadataka. Potvrdi ih nakon pregleda ili ukloni one koji nisu dio dogovorenih radova prije završetka projekta.</p>}<label style={{display:"flex",alignItems:"flex-start",gap:10,margin:"14px 0",lineHeight:1.5}}><input type="checkbox" checked={completionConfirmed} onChange={e=>setCompletionConfirmed(e.target.checked)} style={{width:18,height:18,marginTop:2,flexShrink:0}}/><span>Pregledao/la sam izvedene radove i potvrđujem da su dogovoreni radovi završeni.</span></label><button type="button" disabled={!completionConfirmed||tasks.some(task=>!task.is_completed)} onClick={markProjectCompleted}>Potvrdi završetak projekta</button></>:review?<><strong>Hvala na recenziji!</strong><p className="muted">Tvoja ocjena: {"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</p>{review.comment&&<p>{review.comment}</p>}</>:<form className="form" onSubmit={submitReview}><p>Kako si zadovoljan/na izvedenim radovima?</p><div className="field"><label>Ocjena</label><select value={reviewRating} onChange={e=>setReviewRating(e.target.value)}><option value="5">5 – Odlično</option><option value="4">4 – Vrlo dobro</option><option value="3">3 – Dobro</option><option value="2">2 – Loše</option><option value="1">1 – Vrlo loše</option></select></div><div className="field"><label>Recenzija (neobavezno)</label><textarea maxLength={1500} rows={4} value={reviewComment} onChange={e=>setReviewComment(e.target.value)} placeholder="Opiši iskustvo s izvođačem…"/></div><button disabled={reviewBusy}>{reviewBusy?"Objavljujem…":"Objavi recenziju"}</button></form>}
   </div></section>}
