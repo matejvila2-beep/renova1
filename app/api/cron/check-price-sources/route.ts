@@ -20,6 +20,8 @@ const ALLOWED_SOURCE_HOSTS = new Set([
   "keramicarosijek.com",
   "keramicar-rijeka.com",
   "keramicar-split.com",
+  "keramicar-sibenik.com",
+  "elektricar-zadar.com",
   "majstori.majstoralata.hr",
   "najmajstor.hr",
   "www.trebam.hr",
