@@ -42,7 +42,7 @@ export async function POST(request: Request) {
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: purchase, error: purchaseError } = await admin.from("external_quote_analysis_purchases")
-    .select("id,client_id,project_id,external_quote_id,status,report")
+    .select("id,client_id,project_id,external_quote_id,status,report,ai_input_tokens_total,ai_output_tokens_total,ai_cost_usd_estimate_total")
     .eq("id", purchaseId).eq("client_id", user.id).maybeSingle();
   if (purchaseError) throw purchaseError;
   if (!purchase) return NextResponse.json({ error: "Kupljena analiza nije pronađena." }, { status: 404 });
@@ -104,7 +104,7 @@ export async function POST(request: Request) {
       }),
       signal: AbortSignal.timeout(45000),
     });
-    const aiPayload: any = await aiResponse.json().catch(() => ({}));
+    const aiPayload: any = await aiResponse.json().catch(() => ({}));\n    measuredUsage = aiPayload?.usage || null;\n    modelUsed = String(aiPayload?.model || model);
     if (!aiResponse.ok || aiPayload.status !== "completed") {
       console.error("RENOVA paid quote analysis failed", aiResponse.status, aiPayload?.error?.code || aiPayload?.error?.type || "incomplete");
       throw new Error("AI trenutačno nije mogao dovršiti izvještaj. Pokušaj ponovno.");
