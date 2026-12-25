@@ -47,12 +47,28 @@ export default function AI() {
     return () => { active = false; };
   }, []);
 
+  useEffect(() => {
+    if (!preview) return;
+    return () => URL.revokeObjectURL(preview);
+  }, [preview]);
+
   function chooseFile(next: File | null) {
-    if (preview) URL.revokeObjectURL(preview);
-    setFile(next);
     setResult("");
-    setError("");
     setSuccess("");
+    if (next && !["image/jpeg", "image/png", "image/webp"].includes(next.type)) {
+      setFile(null);
+      setPreview("");
+      setError("Odaberi JPG, PNG ili WebP fotografiju.");
+      return;
+    }
+    if (next && (next.size < 1 || next.size > 8 * 1024 * 1024)) {
+      setFile(null);
+      setPreview("");
+      setError("Fotografija mora biti veća od 0 i manja od 8 MB.");
+      return;
+    }
+    setFile(next);
+    setError("");
     setPreview(next ? URL.createObjectURL(next) : "");
   }
 
@@ -177,7 +193,7 @@ export default function AI() {
               <button onClick={visualize} disabled={loading || !file} style={{ opacity: loading || !file ? .65 : 1 }}>
                 {loading ? "AI osmišljava tvoj prostor…" : "Izradi AI vizualizaciju"}
               </button>
-              {error && <div className="notice error">{error}</div>}
+              {error && <div className="notice error" role="alert" aria-live="assertive">{error}</div>}
               {success && <div className="notice">{success}</div>}
               <p className="muted" style={{ fontSize: 12, margin: 0 }}>Svaka izrada koristi AI kredite. Fotografija se šalje AI servisu radi obrade; API ključ ostaje sigurno na serveru.</p>
             </div>
