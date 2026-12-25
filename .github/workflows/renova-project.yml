@@ -1,0 +1,19 @@
+name: RENOVA Project Journey
+on:
+  pull_request:
+    paths:
+      - 'app/projekt/**'
+      - 'lib/project-next-action.ts'
+      - 'tests/project/**'
+      - '.github/workflows/renova-project.yml'
+permissions:
+  contents: read
+jobs:
+  project-journey:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node tests/project/project-next-action.cjs
