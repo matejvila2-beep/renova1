@@ -234,9 +234,9 @@ export async function POST(request: Request) {
       }
       if (!safeTasks.length) continue;
       const phaseCostMin = safeTasks.every((t: any) => t.estimated_cost_min_eur !== null)
-        ? round(taskCosts.reduce((sum, item) => sum + item.min, 0)) : null;
+        ? round(safeTasks.reduce((sum: number, item: any) => sum + Number(item.estimated_cost_min_eur), 0)) : null;
       const phaseCostMax = safeTasks.every((t: any) => t.estimated_cost_max_eur !== null)
-        ? round(taskCosts.reduce((sum, item) => sum + item.max, 0)) : null;
+        ? round(safeTasks.reduce((sum: number, item: any) => sum + Number(item.estimated_cost_max_eur), 0)) : null;
       if (phaseCostMin !== null && phaseCostMax !== null) { totalMin += phaseCostMin; totalMax += phaseCostMax; }
       else hasUnknownCost = true;
       const phaseStartOffset = elapsedWorkMin + elapsedWaitMin;
