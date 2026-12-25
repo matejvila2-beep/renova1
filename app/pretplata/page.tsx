@@ -15,8 +15,12 @@ export default function Pretplata(){
  const [yearly,setYearly]=useState(false);
  const [busy,setBusy]=useState("");
  const [notice,setNotice]=useState("");
+ const [isLoggedIn,setIsLoggedIn]=useState(false);
  const autoStarted=useRef(false);
  useEffect(()=>{
+  const db=createClient();
+  void db.auth.getSession().then(({data})=>setIsLoggedIn(!!data.session));
+  const {data:{subscription}}=db.auth.onAuthStateChange((_event,session)=>setIsLoggedIn(!!session));
   const q=new URLSearchParams(window.location.search);
   if(q.get("checkout")==="success") setNotice("Plaćanje je završeno. Paket će biti aktivan čim RENOVA potvrdi Stripe webhook.");
   if(q.get("checkout")==="cancel") setNotice("Plaćanje je otkazano. Nije izvršena naplata.");
@@ -26,6 +30,7 @@ export default function Pretplata(){
    const [plan,interval]=selected.split("_");
    void choosePlan(plan,interval as "month"|"year");
   }
+  return ()=>subscription.unsubscribe();
  },[]);
  async function choosePlan(planId:string,intervalOverride?:"month"|"year"){
   const interval=intervalOverride||(yearly?"year":"month");
@@ -60,7 +65,7 @@ export default function Pretplata(){
   finally{setBusy("");}
  }
  return <main className="page"><div className="wrap">
-  <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><div className="navlinks"><Link href="/dashboard">Nadzorna ploča</Link><Link className="btn light" href="/prijava">Prijava</Link></div></nav>
+  <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><div className="navlinks">{isLoggedIn?<Link className="btn light" href="/dashboard">Moj račun</Link>:<Link className="btn light" href="/prijava">Prijava</Link>}</div></nav>
   <header className="pagehead" style={{textAlign:"center",maxWidth:760,margin:"48px auto 28px"}}><div className="eyebrow">Jednostavno i pristupačno</div><h1>Rast poslovanja bez velikih troškova.</h1><p className="muted">Odaberi paket koji odgovara tvom obrtu. Klijenti RENOVA-u koriste potpuno besplatno.</p>
    <div style={{display:"inline-flex",gap:8,alignItems:"center",padding:6,border:"1px solid var(--line,#ddd)",borderRadius:999,marginTop:16}}>
     <button type="button" className={!yearly?"btn":"btn light"} onClick={()=>setYearly(false)}>Mjesečno</button><button type="button" className={yearly?"btn":"btn light"} onClick={()=>setYearly(true)}>Godišnje · 2 mj. gratis</button>
