@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {useCallback,useEffect,useMemo,useState} from "react";
 import {createClient} from "@/lib/supabase/client";
+import TrafficAnalytics from "./traffic-analytics";
 
 type Profile={id:string;role:string;full_name:string|null;city:string|null;created_at:string};
 type Project={id:string;title:string;city:string|null;status:string;client_id:string;created_at:string};
@@ -69,7 +70,7 @@ export default function Admin(){
  const needsAttention=sources.filter(s=>s.active&&(s.changed_since_last_check||!!s.last_error||(s.last_http_status!==null&&s.last_http_status>=400)));
  const projectStatuses=Object.entries(projects.reduce((acc,p)=>({...acc,[p.status]:(acc[p.status]||0)+1}),{} as Record<string,number>));
  const quoteStatuses=Object.entries(quotes.reduce((acc,q)=>({...acc,[q.status]:(acc[q.status]||0)+1}),{} as Record<string,number>));
- const tabs=[["overview","Pregled"],["users","Korisnici"],["projects","Projekti"],["quotes","Ponude"],["subscriptions","Pretplate"],["sources","Izvori cijena"]];
+ const tabs=[["overview","Pregled"],["traffic","Posjećenost"],["users","Korisnici"],["projects","Projekti"],["quotes","Ponude"],["subscriptions","Pretplate"],["sources","Izvori cijena"]];
  return <main className="page"><div className="wrap">
   <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}><Link className="btn light" href="/dashboard">Korisnički panel</Link><Link className="btn light" href="/admin/cijene">Tržišni podaci</Link><button className="light" onClick={()=>void load(false)} disabled={refreshing}>{refreshing?"Osvježavam…":"↻ Osvježi"}</button><button className="light" onClick={logout}>Odjava</button></div></nav>
   <header className="pagehead"><div className="eyebrow">RENOVA · KONTROLNI CENTAR</div><h1>Admin board</h1><p className="muted">Operativni pregled korisnika, projekata, ponuda, pretplata i izvora podataka.</p><small className="muted">Zadnje osvježeno: {date(lastUpdated)}</small></header>
@@ -91,6 +92,7 @@ export default function Admin(){
    <section className="panel"><div className="eyebrow">Pipeline ponuda</div><h2 style={{marginTop:8}}>Statusi ponuda</h2>{quoteStatuses.length?<div className="list" style={{marginTop:16}}>{quoteStatuses.map(([s,n])=><div className="item" key={s}><span>{status(s)}</span><strong>{n}</strong></div>)}</div>:<p className="muted">Još nema ponuda.</p>}</section>
    <section className="panel" style={{gridColumn:"1 / -1"}}><div className="eyebrow">Brzi pristup</div><div style={{display:"flex",gap:10,flexWrap:"wrap",marginTop:12}}><Link className="btn" href="/admin/cijene">Nadzor izvora cijena →</Link><Link className="btn light" href="/kalkulator">Kalkulator</Link><Link className="btn light" href="/izvodaci">Imenik izvođača</Link><Link className="btn light" href="/dashboard">Korisnički prikaz</Link></div></section>
   </div>}
+  {tab==="traffic"&&<TrafficAnalytics/>}
   {tab==="users"&&<div className="list">{filteredProfiles.map(p=><div className="item" key={p.id}><div style={{minWidth:0}}><strong>{p.full_name||"Bez imena"}</strong><p className="muted">{role(p.role)} · {p.city||"Grad nije unesen"} · {date(p.created_at)}</p><small className="muted">{p.id}</small></div></div>)}{filteredProfiles.length===0&&<div className="panel">Nema rezultata.</div>}</div>}
   {tab==="projects"&&<div className="list">{filteredProjects.map(p=><div className="item" key={p.id}><div><strong>{p.title}</strong><p className="muted">{p.city||"Lokacija nije unesena"} · {status(p.status)} · {date(p.created_at)}</p><small className="muted">Klijent: {p.client_id}</small></div><Link className="btn light" href={"/projekt/"+p.id}>Otvori projekt</Link></div>)}{filteredProjects.length===0&&<div className="panel">Nema rezultata.</div>}</div>}
   {tab==="quotes"&&<div className="list">{filteredQuotes.map(q=><div className="item" key={q.id}><div><strong>{money(q.total_eur)} · {status(q.status)}</strong><p className="muted">Projekt: {q.project_id} · Izvođač: {q.contractor_id}</p><small className="muted">{date(q.created_at)}</small></div><Link className="btn light" href={"/projekt/"+q.project_id}>Otvori projekt</Link></div>)}{filteredQuotes.length===0&&<div className="panel">Nema rezultata.</div>}</div>}
