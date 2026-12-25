@@ -217,6 +217,9 @@ export default function Projekt(){
   const amount=Number(expenseAmount);
   if(!expenseTitle.trim()||expenseTitle.trim().length<2) {setError("Unesi naziv troška.");return;}
   if(!Number.isFinite(amount)||amount<=0||amount>100000000){setError("Unesi valjan iznos veći od 0 €.");return;}
+  const parsedExpenseDate=new Date(expenseDate+"T12:00:00");
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(expenseDate)||Number.isNaN(parsedExpenseDate.getTime())||parsedExpenseDate.toISOString().slice(0,10)!==expenseDate){setError("Unesi valjan datum troška.");return;}
+  if(expenseVendor.trim().length>120||expenseNotes.trim().length>1000){setError("Provjeri duljinu podataka o dobavljaču i napomeni.");return;}
   if(receiptFile&&(!["application/pdf","image/jpeg","image/png","image/webp","image/heic"].includes(receiptFile.type)||receiptFile.size>10*1024*1024)){setError("Račun mora biti PDF ili slika (JPG, PNG, WEBP, HEIC) do 10 MB.");return;}
   setExpenseBusy(true);
   let uploadedReceipt:string|null=null;
