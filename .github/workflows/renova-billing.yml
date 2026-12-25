@@ -25,6 +25,11 @@ jobs:
           --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify signed webhook route and isolation with mocked providers
+        run: node tests/billing/stripe-route.cjs
       - name: Validate lifecycle in a disposable PostgreSQL service
         env:
           PGHOST: 127.0.0.1
