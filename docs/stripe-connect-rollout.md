@@ -29,7 +29,6 @@ Never paste secret keys into source control, client-side variables, chat, or iss
    - `checkout.session.async_payment_failed`
    - `checkout.session.expired`
    - `payment_intent.succeeded`
-   - `payment_intent.payment_failed`
    - `charge.refunded`
    - `charge.dispute.created`
    - `charge.dispute.closed`
