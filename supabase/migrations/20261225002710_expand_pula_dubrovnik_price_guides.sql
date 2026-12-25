@@ -32,7 +32,7 @@ FROM (VALUES
   'Objavljena početna satnica po radniku za rušenje i demontažu.',
   ARRAY['Rad jednog radnika'],ARRAY['Odvoz i zbrinjavanje otpada nisu uključeni u opis'],
   'Majstor Pula','https://majstor-pula.com/cjenik-usluga','contractor_price_list'),
- ('Pula','Odvoz otpada','Odvoz građevinskog otpada – početna cijena','m³',50.00,
+ ('Pula','Odvoz otpada','Odvoz građevinskog otpada – početna cijena','projekt',50.00,
   'Objavljena početna cijena po kubičnom metru; uvjeti utovara i pristupa nisu specificirani.',
   ARRAY['Odvoz građevinskog otpada'],ARRAY['Dodatni utovar ili posebni uvjeti nisu specificirani'],
   'Majstor Pula','https://majstor-pula.com/cjenik-usluga','contractor_price_list')
@@ -58,7 +58,7 @@ FROM (VALUES
  ('Vodoinstalaterski radovi','Montaža sanitarnog elementa – objavljeni raspon','kom',50.00,81.00,
   'Objavljeni raspon za montažu sanitarne opreme po elementu.',
   ARRAY['Montaža sanitarnog elementa'],ARRAY['Sanitarni element i dodatni instalacijski radovi nisu uključeni']),
- ('Vodoinstalaterski radovi','Odštopavanje odvoda – objavljeni raspon','intervencija',69.00,100.00,
+ ('Vodoinstalaterski radovi','Odštopavanje odvoda – objavljeni raspon','projekt',69.00,100.00,
   'Objavljeni raspon za uslugu odštopavanja odvoda po intervenciji.',
   ARRAY['Intervencija odštopavanja odvoda'],ARRAY['Veći popravci i zamjena cijevi nisu uključeni']),
  ('Suha gradnja','Izrada spuštenog knauf stropa – objavljeni raspon','m²',14.00,23.00,
