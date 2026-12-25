@@ -29,6 +29,7 @@ export async function POST(request: Request) {
   const context = await authenticateRenovaRequest(request);
   if (!context) return NextResponse.json({ error: "Prijavi se ponovno prije plaćanja." }, { status: 401 });
 
+  let createdPaymentId: string | null = null;
   try {
     const body = await request.json().catch(() => ({}));
     const milestoneId = String(body?.milestoneId || "");
@@ -119,6 +120,8 @@ export async function POST(request: Request) {
       throw paymentError;
     }
 
+    createdPaymentId = payment.id;
+
     const taxMode = process.env.RENOVA_MARKETPLACE_TAX_MODE;
     if (taxMode !== "automatic" && taxMode !== "manual") {
       await context.db.from("project_milestone_payments").update({
@@ -183,6 +186,11 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ url: session.url });
   } catch (error) {
+    if (createdPaymentId) {
+      await context.db.from("project_milestone_payments").update({
+        status: "failed", last_error: error instanceof Error ? error.message.slice(0, 500) : "Stripe Checkout failed.", updated_at: new Date().toISOString(),
+      }).eq("id", createdPaymentId).in("status", ["creating", "pending"]);
+    }
     console.error("RENOVA milestone Checkout failed", error);
     return NextResponse.json({
       error: error instanceof Error ? error.message : "Ne mogu pokrenuti plaćanje faze.",
