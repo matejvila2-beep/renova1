@@ -52,6 +52,14 @@ assert.equal(ok(await contractor.db.from("project_members").select("member_role"
 assert.equal(ok(await contractor.db.from("notifications").select("notification_type").eq("project_id",direct).eq("notification_type","new_project_inquiry").single(),"Named contractor sees inquiry notification").notification_type,"new_project_inquiry");
 console.log("Passed genuine local GoTrue/PostgREST free project creation, authorised contractor work, atomic quote, client acceptance, status and membership, direct request and role boundaries.");
 assert.ok((await contractor.db.rpc("complete_project",{p_project_id:project})).error,"Selected contractor cannot complete client project");
+assert.ok((await client.db.from("projects").update({status:"completed"}).eq("id",project)).error,"Direct owner status edits remain denied");
+assert.ok((await client.db.rpc("complete_project",{p_project_id:direct})).error,"Owner cannot complete a project without an accepted quote");
+assert.equal(ok(await contractor.db.from("notifications").select("id").eq("project_id",project).eq("notification_type","quote_accepted"),"Quote decision notification preserved").length,1);
+const statusNotices=()=>contractor.db.from("notifications").select("id").eq("project_id",project).eq("notification_type","project_status");
+const before=ok(await statusNotices(),"Status notices before completion").length;
 ok(await client.db.rpc("complete_project",{p_project_id:project}),"Project owner completes accepted project");
+ok(await client.db.rpc("complete_project",{p_project_id:project}),"Owner completion retry is safe");
+assert.equal(ok(await statusNotices(),"Completion sends only one status notification on retry").length,before+1);
+assert.equal(ok(await client.db.from("quotes").select("status").eq("id",quote).single(),"Accepted quote unchanged after completion").status,"accepted");
 assert.equal(ok(await client.db.from("projects").select("status").eq("id",project).single(),"Completion persisted").status,"completed");
 console.log("Passed owner-only completion after accepted quote.");

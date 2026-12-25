@@ -1,7 +1,7 @@
 name: RENOVA Free Project Auth Smoke
 on:
   push:
-    branches: [internal-renova-free-project-auth-smoke]
+    branches: [internal-renova-free-completion-candidate]
   pull_request:
     paths:
       - 'tests/free-project/**'
@@ -15,6 +15,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 500e67b1ec5840e5db13b13b3c6fbbe39025f83a
+          path: .completion-candidate
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -50,6 +55,7 @@ jobs:
             cat supabase/migrations/20261225135732_fix_contractor_inquiry_membership.sql
             cat supabase/migrations/20261225140556_submit_contractor_quote_atomically.sql
             cat supabase/migrations/20261225140925_use_invoker_for_quote_submission.sql
+            cat .completion-candidate/supabase/migrations/20261225235544_allow_valid_project_completion.sql
             echo "notify pgrst, 'reload schema';"
           } | docker exec -i "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1
           node tests/free-project/authenticated.mjs
