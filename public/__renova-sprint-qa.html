@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>RENOVA – provjera rasporeda</title>
+<style>body{margin:0;padding:16px;background:#eef2ee;color:#173d2e;font:16px/1.5 system-ui}label,select{margin-right:8px}article{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}section{flex:none}iframe{display:block;border:0;background:#fff;height:710px}p{margin:4px 0 10px}pre{white-space:pre-wrap}</style></head>
+<body><h1>Provjera širina • ne objavljuj</h1><label for="view">Stranica</label><select id="view"><option value="brief">Projekt prije prijave</option><option value="signup">Registracija izvođača</option><option value="pricing">Paketi</option></select><pre id="result" aria-live="polite"></pre><article id="checks"></article>
+<script>
+const pages={brief:{path:"/novi-projekt?room=Kuhinja&city=%C4%90akovo&scope=elementi&surface=18.5",ready:"#starter-city"},signup:{path:"/prijava?role=contractor",ready:"#signup-company"},pricing:{path:"/pretplata",ready:"#example-title"}};
+const widths=[360,390,1440];
+const checks=document.getElementById("checks");
+const result=document.getElementById("result");
+const select=document.getElementById("view");
+let current=0;
+function load(){
+ const seq=++current;
+ let done=0;
+ const findings={};
+ checks.replaceChildren();
+ result.textContent="Učitavanje…";
+ const page=pages[select.value];
+ for(const width of widths){
+  const host=document.createElement("section"),label=document.createElement("p"),frame=document.createElement("iframe");
+  label.textContent=width+" px";frame.width=width;frame.title=width+" px";
+  frame.addEventListener("load",()=>{
+   let attempts=0;
+   const check=()=>{
+    if(seq!==current)return;
+    const doc=frame.contentDocument, target=doc?.querySelector(page.ready);
+    if((!target || !target.getClientRects().length) && ++attempts<=30){setTimeout(check,100);return;}
+    const size=doc?.documentElement;
+    const failures=[...doc.querySelectorAll("main input:not([type=hidden]), main button, main a")].filter(e=>e.getClientRects().length>0).flatMap(e=>{
+     const x=e.getBoundingClientRect();return x.left< -2 || x.right>size.clientWidth+2 ? [String(e.getAttribute("aria-label")||e.id||e.textContent).trim().slice(0,40)] : [];
+    });
+    findings[width]={width:size.clientWidth,scroll:size.scrollWidth,ready:!!target,failures};
+    if(++done===widths.length)result.textContent=JSON.stringify(findings);
+   };
+   check();
+  },{once:true});
+  host.append(label,frame);checks.append(host);frame.src=page.path;
+ }
+}
+select.addEventListener("change",load);load();
+</script></body></html>
