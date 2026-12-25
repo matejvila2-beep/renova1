@@ -9,7 +9,8 @@ type Profile={id:string;role:string;full_name:string|null;city:string|null;creat
 type Project={id:string;title:string;city:string|null;status:string;client_id:string;created_at:string};
 type ContractorProfile={user_id:string;company_name:string|null;verified_at:string|null;service_areas:string[]|null};
 type Quote={id:string;project_id:string;contractor_id:string;total_eur:number;status:string;created_at:string};
-type Subscription={contractor_id:string;plan:string;status:string;billing_interval:string|null;current_period_end:string|null};\ntype AnalysisPurchase={id:string;client_id:string;project_id:string;external_quote_id:string;amount_eur:number;status:string;created_at:string;paid_at:string|null;completed_at:string|null;last_error:string|null};
+type Subscription={contractor_id:string;plan:string;status:string;billing_interval:string|null;current_period_end:string|null};
+type AnalysisPurchase={id:string;client_id:string;project_id:string;external_quote_id:string;amount_eur:number;status:string;created_at:string;paid_at:string|null;completed_at:string|null;last_error:string|null};
 type VerificationRequest={id:string;contractor_id:string;legal_business_name:string;registration_url:string|null;contact_phone:string;message:string;status:"pending"|"approved"|"rejected";admin_note:string|null;created_at:string};
 type Source={id:string;source_name:string;active:boolean;last_checked_at:string|null;last_http_status:number|null;changed_since_last_check:boolean;last_error:string|null};
 type Metrics={profiles:number;clients:number;contractors:number;admins:number;projects:number;activeProjects:number;quotes:number;sentQuotes:number;acceptedQuotes:number;subscriptions:number;activeSubscriptions:number;benchmarks:number;activeSources:number;newProfiles:number;newProjects:number;newQuotes:number};
