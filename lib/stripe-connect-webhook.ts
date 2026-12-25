@@ -57,18 +57,14 @@ export async function processStripeConnectEvent(event: any): Promise<{ duplicate
         const { error } = await query;
         if (error) throw error;
       }
-    } else if (event.type === "payment_intent.succeeded" || event.type === "payment_intent.payment_failed") {
+    } else if (event.type === "payment_intent.succeeded") {
       if (paymentId) {
-        const status = event.type === "payment_intent.succeeded" ? "paid" : "failed";
-        let query = db.from("project_milestone_payments").update({
-          status,
+        const { error } = await db.from("project_milestone_payments").update({
+          status: "paid",
           payment_intent_id: object.id || null,
-          paid_at: status === "paid" ? now : null,
+          paid_at: now,
           updated_at: now,
-        }).eq("id", paymentId);
-        if (status === "paid") query = query.not("status", "in", "(disputed,refunded,partially_refunded)");
-        else query = query.in("status", ["creating", "pending", "processing"]);
-        const { error } = await query;
+        }).eq("id", paymentId).not("status", "in", "(disputed,refunded,partially_refunded)");
         if (error) throw error;
       }
     } else if (event.type === "charge.refunded") {
