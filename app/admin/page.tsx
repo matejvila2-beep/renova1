@@ -75,7 +75,7 @@ export default function Admin(){
  async function resolveMilestoneDispute(dispute:any){const note=window.prompt("Administratorska napomena / evidentirani zaključak (obavezno):","");if(!note?.trim()||note.trim().length<5)return;setReviewing(dispute.id);setError("");try{const {data:{user}}=await createClient().auth.getUser();if(!user)throw new Error("Prijava je istekla.");const {error}=await createClient().from("project_milestone_disputes").update({status:"resolved",resolution_note:note.trim(),resolved_by:user.id,resolved_at:new Date().toISOString()}).eq("id",dispute.id);if(error)throw error;setMilestoneDisputes(items=>items.map(item=>item.id===dispute.id?{...item,status:"resolved",resolution_note:note.trim()}:item));}catch(e){setError(e instanceof Error?e.message:"Ne mogu zaključiti prijavu.");}finally{setReviewing(null);}} 
  async function requestMilestoneRefund(payment:any){
   const retry=payment.status==="refund_pending";
-  const reason=retry?"":window.prompt("Obrazloženje punog povrata (obavezno):","");
+  const reason=retry?"":(window.prompt("Obrazloženje punog povrata (obavezno):","")||"");
   if(!retry&&(!reason?.trim()||reason.trim().length<5))return;
   const confirmation=retry
    ?"Provjeriti ili sigurno nastaviti već pokrenuti Stripe povrat? Sustav koristi isti Stripe idempotency ključ kako ne bi stvorio drugi povrat."
