@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { processStripeConnectEvent } from "@/lib/stripe-connect-webhook";
 
 export const runtime = "nodejs";
 
@@ -48,6 +49,21 @@ export async function POST(request: Request) {
 
   try {
     const event = JSON.parse(rawBody);
+    const connectEventTypes = [
+      "checkout.session.completed",
+      "checkout.session.async_payment_succeeded",
+      "checkout.session.async_payment_failed",
+      "checkout.session.expired",
+      "payment_intent.succeeded",
+      "payment_intent.payment_failed",
+      "charge.refunded",
+      "charge.dispute.created",
+      "v2.core.account.updated",
+    ];
+    if (connectEventTypes.includes(String(event?.type || ""))) {
+      await processStripeConnectEvent(event);
+      return NextResponse.json({ received: true });
+    }
     const object = event?.data?.object || {};
     let subscriptionId: string | null = null;
     if (event.type === "checkout.session.completed") {
