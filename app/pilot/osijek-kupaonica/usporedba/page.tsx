@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { blankQuote, prepareQuoteQuestions, QUOTE_ITEMS, summarize, toCents, type Quote, type QuoteRow, type RowKey, type ScopeStatus, type VatBasis } from "@/lib/osijek-quote-compare";
 
 const format = new Intl.NumberFormat("hr-HR", { style: "currency", currency: "EUR" });
@@ -13,8 +13,9 @@ function sample(side: "A" | "B"): Quote {
   return quote;
 }
 
-function RowFields({side,name,row,change}: {side:"A"|"B";name:string;row:QuoteRow;change:(r:QuoteRow)=>void}) {
+function RowFields({side,rowKey,name,row,change}: {side:"A"|"B";rowKey:RowKey;name:string;row:QuoteRow;change:(r:QuoteRow)=>void}) {
   const invalid = row.amount.trim() !== "" && toCents(row.amount) === null;
+  const errorId = "quote-error-" + side + "-" + rowKey;
   return <div className="quote-fields">
     <label className="quote-label">
       <span>Ponuda {side}<span className="quote-sr"> · {name}</span></span>
@@ -24,8 +25,8 @@ function RowFields({side,name,row,change}: {side:"A"|"B";name:string;row:QuoteRo
     </label>
     {row.status === "yes" && <label className="quote-label">
       <span>Iznos (EUR)<span className="quote-sr"> · ponuda {side} · {name}</span></span>
-      <input inputMode="decimal" maxLength={10} value={row.amount} onChange={(e) => change({...row,amount:e.target.value})} placeholder="npr. 120,50" aria-invalid={invalid} />
-      {invalid && <small className="quote-error">Unesi iznos bez točke za tisućice.</small>}
+      <input inputMode="decimal" maxLength={10} value={row.amount} onChange={(e) => change({...row,amount:e.target.value})} placeholder="npr. 120,50" aria-invalid={invalid} aria-describedby={invalid ? errorId : undefined} />
+      {invalid && <small id={errorId} className="quote-error">Unesi iznos bez razdjelnika tisućica, npr. 1200,50.</small>}
     </label>}
     {row.status === "no" && <small className="quote-missing">Izvan ove ponude</small>}
   </div>;
@@ -38,13 +39,36 @@ export default function CompareBathroomQuotes() {
   const s=summarize(a,b);
   const [copy,setCopy]=useState("");
   const drafts=[{side:"A",draft:prepareQuoteQuestions(a)},{side:"B",draft:prepareQuoteQuestions(b)}];
+  const hasInput = drafts.some(({draft}) => Boolean(draft));
+  const [pending,setPending] = useState<"demo"|"clear"|null>(null);
+  const [actionNotice,setActionNotice] = useState("");
+  const safeChoice = useRef<HTMLButtonElement>(null);
+  const actionTrigger = useRef<HTMLButtonElement|null>(null);
+  useEffect(() => { if(pending) safeChoice.current?.focus(); }, [pending]);
 
   function update(side:"A"|"B",key:RowKey,row:QuoteRow) {
     setCopy("");
     (side==="A"?setA:setB)((q)=>({...q,rows:{...q.rows,[key]:row}}));
   }
-  function loadSample(){setA(sample("A"));setB(sample("B"));setIsDemo(true);setCopy("");}
-  function reset(){setA(blankQuote());setB(blankQuote());setIsDemo(false);setCopy("");}
+  function applyAction(action:"demo"|"clear") {
+    setA(action==="demo"?sample("A"):blankQuote());
+    setB(action==="demo"?sample("B"):blankQuote());
+    setIsDemo(action==="demo");
+    setCopy("");
+    setActionNotice(action==="demo"?"Učitan je izmišljeni primjer.":"Unos je očišćen.");
+  }
+  function requestAction(action:"demo"|"clear",button:HTMLButtonElement) {
+    setActionNotice("");
+    if(!hasInput){applyAction(action);return;}
+    actionTrigger.current=button;
+    setPending(action);
+  }
+  function closeAction(confirm:boolean) {
+    if(confirm&&pending)applyAction(pending);
+    setPending(null);
+    const trigger=actionTrigger.current;
+    requestAnimationFrame(()=>trigger?.focus());
+  }
   async function copyDraft(side:string,message:string){
     try { await navigator.clipboard.writeText(message);setCopy("Pitanja za ponudu "+side+" su kopirana."); }
     catch { setCopy("Kopiranje nije dostupno. Možeš označiti i kopirati tekst poruke."); }
@@ -52,21 +76,28 @@ export default function CompareBathroomQuotes() {
 
   return <main className="page quote-compare">
     <div className="wrap">
+      <a className="quote-skip" href="#quote-input">Preskoči na unos ponuda</a>
       <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><Link href="/pilot/osijek-kupaonica">← Opis renovacije</Link></nav>
       <header className="quote-hero">
         <p className="quote-kicker">RENOVA PILOT · KUPAONICA</p>
         <h1>Usporedi što zapravo dobivaš.</h1>
         <p>Prepiši stavke iz dvije ponude. Vidi što je uključeno u obje, što izostaje i što trebaš pitati prije odluke.</p>
-        <div className="quote-actions"><button type="button" className="btn lime" onClick={loadSample}>Isprobaj s primjerom</button><button type="button" className="btn light" onClick={reset}>Očisti unos</button></div>
+        <div className="quote-actions"><button type="button" className="btn lime" aria-expanded={pending==="demo"} aria-controls="quote-action-check" onClick={(event)=>requestAction("demo",event.currentTarget)}>Isprobaj s primjerom</button><button type="button" className="btn light" aria-expanded={pending==="clear"} aria-controls="quote-action-check" onClick={(event)=>requestAction("clear",event.currentTarget)}>Očisti unos</button></div>
+        <div id="quote-action-check" hidden={!pending} className="quote-action-check" role="group" aria-labelledby="quote-action-label" onKeyDown={(event)=>{if(event.key==="Escape"&&pending){event.preventDefault();closeAction(false);}}}>
+          <p id="quote-action-label">{pending==="demo"?"Primjer će zamijeniti trenutačni unos.":"Brisanjem se uklanjaju oba unesena iznosa i sve označene stavke."}</p>
+          <div className="quote-actions"><button type="button" className="btn light" ref={safeChoice} onClick={()=>closeAction(false)}>Zadrži trenutačni unos</button><button type="button" className="btn" onClick={()=>closeAction(true)}>{pending==="demo"?"Zamijeni unos primjerom":"Potvrdi brisanje"}</button></div>
+        </div>
+        <p className="quote-sr" role="status">{actionNotice}</p>
       </header>
       {isDemo && <p className="quote-notice"><strong>Izmišljeni primjer.</strong> Iznosi ne predstavljaju tržišnu cijenu ni ponudu stvarnog izvođača.</p>}
       <p className="quote-private">Nema računa, uploada ili slanja ponuda. Unos se ne sprema. Slobodno prepiši samo iznose i stavke, bez imena ili adrese.</p>
       <section className="quote-results" aria-labelledby="quote-result-title">
         <h2 id="quote-result-title">Zajedničke stavke</h2>
-        <div role="status">
+        <p className="quote-sr" role="status">{s.common.length} od {QUOTE_ITEMS.length} stavki ima cijenu u obje ponude.</p>
+        <div>
           <p><strong>{s.common.length} od {QUOTE_ITEMS.length}</strong> stavki ima cijenu u obje ponude.</p>
           {s.vatMatches && s.common.length > 0 ? <p>A: <strong>{format.format(s.aCommon/100)}</strong> · B: <strong>{format.format(s.bCommon/100)}</strong><small> Zbroj samo zajedničkih stavki, ne ukupna cijena renovacije.</small></p> : <p>{s.common.length ? "Zbroj prikazujemo tek kad obje ponude koriste istu osnovu PDV-a." : "Označi uključene stavke i upiši iznose za obje ponude."}</p>}
-          {s.followUps.length > 0 && <p><strong>Razjasni:</strong> {s.followUps.map(([,label])=>label).join(", ")}.</p>}
+          {hasInput && s.followUps.length > 0 && <p><strong>Razjasni:</strong> {s.followUps.map(([,label])=>label).join(", ")}.</p>}
           {s.excluded.length > 0 && <p><strong>Nije uključeno u barem jednu ponudu:</strong> {s.excluded.map(([,label])=>label).join(", ")}.</p>}
         </div>
       </section>
@@ -78,11 +109,11 @@ export default function CompareBathroomQuotes() {
           </select>
         </label>)}</div>
       </section>
-      <section aria-label="Uređivanje stavki u ponudama">
+      <section id="quote-input" tabIndex={-1} aria-label="Uređivanje stavki u ponudama">
         {QUOTE_ITEMS.map(([key,label])=><section className="quote-row" key={key} aria-labelledby={"row-"+key}>
           <h2 id={"row-"+key}>{label}</h2>
-          <RowFields side="A" name={label} row={a.rows[key]} change={(row)=>update("A",key,row)} />
-          <RowFields side="B" name={label} row={b.rows[key]} change={(row)=>update("B",key,row)} />
+          <RowFields side="A" rowKey={key} name={label} row={a.rows[key]} change={(row)=>update("A",key,row)} />
+          <RowFields side="B" rowKey={key} name={label} row={b.rows[key]} change={(row)=>update("B",key,row)} />
         </section>)}
       </section>
       <section className="quote-questions" aria-labelledby="questions-title">
@@ -106,6 +137,14 @@ export default function CompareBathroomQuotes() {
     </div>
     <style jsx global>{`
       .quote-compare{padding-bottom:48px}
+      .quote-compare .quote-skip{position:absolute;top:8px;left:8px;z-index:20;padding:10px 13px;border-radius:8px;background:#fff;color:#173d2e;transform:translateY(-200%)}
+      .quote-compare .quote-skip:focus{transform:translateY(0)}
+      .quote-compare :is(a,button,input,select,summary,[tabindex]):focus-visible{outline:2px solid #34764d;outline-offset:3px}
+      .quote-compare :is(.quote-hero,.quote-questions) :is(a,button):focus-visible{outline-color:#dcf68c}
+      .quote-compare #quote-input{scroll-margin:20px}
+      .quote-compare .quote-action-check{margin-top:12px;padding:12px;border-radius:10px;background:#f4f7f1;color:#173d2e}
+      .quote-compare .quote-action-check p{color:#254938!important;margin:0 0 7px}
+      .quote-compare .quote-action-check button:focus-visible{outline-color:#34764d}
       .quote-compare .quote-hero{margin:clamp(20px,5vw,56px) 0 15px;padding:clamp(21px,5vw,55px);border-radius:24px;background:#193d2d;color:white}
       .quote-compare .quote-kicker{color:#dcf68c;letter-spacing:.13em;font-weight:800;font-size:.73rem}
       .quote-compare .quote-hero h1{color:#fff;font-size:clamp(2rem,7vw,4rem);line-height:1.04;letter-spacing:-.04em;max-width:19ch;margin:.25em 0}
