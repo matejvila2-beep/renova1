@@ -71,10 +71,10 @@ export async function POST(request: Request) {
 
     const { data: connected, error: connectedError } = await context.db
       .from("contractor_stripe_accounts")
-      .select("stripe_account_id,onboarding_status,transfer_capability_status")
+      .select("stripe_account_id,onboarding_status,transfer_capability_status,payouts_enabled")
       .eq("contractor_id", milestone.contractor_id).maybeSingle();
     if (connectedError) throw connectedError;
-    if (!connected || connected.onboarding_status !== "enabled" || connected.transfer_capability_status !== "active") {
+    if (!connected || connected.onboarding_status !== "enabled" || connected.transfer_capability_status !== "active" || connected.payouts_enabled !== true) {
       return NextResponse.json({ error: "Izvođač još nije dovršio Stripe verifikaciju za primanje uplata." }, { status: 409 });
     }
 
@@ -135,6 +135,7 @@ export async function POST(request: Request) {
     const form = new URLSearchParams();
     form.set("mode", "payment");
     form.set("locale", "hr");
+    // Start with cards only; async bank-debit methods need extra transfer-reversal handling.\n    form.set("payment_method_types[0]", "card");
     form.set("billing_address_collection", "required");
     form.set("line_items[0][quantity]", "1");
     form.set("line_items[0][price_data][currency]", "eur");
