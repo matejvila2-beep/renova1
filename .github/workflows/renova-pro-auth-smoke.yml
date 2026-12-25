@@ -45,7 +45,7 @@ jobs:
           export RENOVA_TEST_DB="$(docker ps --filter name=supabase_db_renova-pro-auth-smoke --format '{{.Names}}')"
           [[ "$RENOVA_TEST_DB" == supabase_db_renova-pro-auth-smoke ]]
           cd "$root"
-          npm ci --no-audit --no-fund
+          npm install --no-audit --no-fund
           git fetch origin a49fd026ee3b2da477fe33eacaa61d0ecfe5c6d2 59440492c3186642c35d4af3573840a7e6debabd
           git show a49fd026ee3b2da477fe33eacaa61d0ecfe5c6d2:supabase/migrations/20261226013000_renova_pro_entitlement.sql > "$RUNNER_TEMP/entitlement.sql"
           git show 59440492c3186642c35d4af3573840a7e6debabd:supabase/migrations/20261226014000_contractor_quote_templates.sql > "$RUNNER_TEMP/templates.sql"
