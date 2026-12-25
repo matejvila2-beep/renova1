@@ -123,7 +123,7 @@ export async function GET(request: Request) {
       last_checked_at: checkedAt,
       last_http_status: status,
       last_content_hash: hash || source.last_content_hash,
-      changed_since_last_check: changed,
+      changed_since_last_check: source.changed_since_last_check || changed,
       last_error: failure,
       updated_at: checkedAt,
     }).eq("id", source.id);
