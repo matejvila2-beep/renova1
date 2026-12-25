@@ -4,22 +4,22 @@ import {useEffect,useState} from "react";
 import {useParams} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
 
-type Contractor={user_id:string;company_name:string;description:string|null;services:string[];service_areas:string[];website:string|null;verified_at:string|null};
+type Contractor={user_id:string;company_name:string;description:string|null;services:string[];service_areas:string[];website:string|null;verified_at:string|null;logo_path:string|null;portfolio_paths:string[]};
 type Review={id:string;rating:number;comment:string|null;created_at:string};
 function safeWebsite(value:string|null){if(!value)return null;try{const u=new URL(value);return ["https:","http:"].includes(u.protocol)&&!u.username&&!u.password?u.toString():null;}catch{return null;}}
 export default function JavniProfil(){
  const {id}=useParams<{id:string}>();
- const [item,setItem]=useState<Contractor|null>(null);const [reviews,setReviews]=useState<Review[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState("");
+ const [item,setItem]=useState<Contractor|null>(null);const [reviews,setReviews]=useState<Review[]>([]);const [mediaUrls,setMediaUrls]=useState<{logo:string|null;portfolio:string[]}>({logo:null,portfolio:[]});const [loading,setLoading]=useState(true);const [error,setError]=useState("");
  useEffect(()=>{(async()=>{try{const db=createClient();const [{data,error:profileError},{data:reviewRows,error:reviewError}]=await Promise.all([
-  db.from("contractor_profiles").select("user_id,company_name,description,services,service_areas,website,verified_at").eq("user_id",id).maybeSingle(),
+  db.from("contractor_profiles").select("user_id,company_name,description,services,service_areas,website,verified_at,logo_path,portfolio_paths").eq("user_id",id).maybeSingle(),
   db.from("contractor_reviews").select("id,rating,comment,created_at").eq("contractor_id",id).order("created_at",{ascending:false}).limit(100)
- ]);if(profileError)throw profileError;if(reviewError)throw reviewError;if(!data){setError("Ovaj javni profil nije pronađen.");return;}setItem(data);setReviews(reviewRows||[]);}catch(e){setError(e instanceof Error?e.message:"Ne mogu učitati profil.");}finally{setLoading(false);}})();},[id]);
+ ]);if(profileError)throw profileError;if(reviewError)throw reviewError;if(!data){setError("Ovaj javni profil nije pronađen.");return;}setItem(data);setReviews(reviewRows||[]);const storage=db.storage.from("contractor-media");setMediaUrls({logo:data.logo_path?storage.getPublicUrl(data.logo_path).data.publicUrl:null,portfolio:(data.portfolio_paths||[]).map((path:string)=>storage.getPublicUrl(path).data.publicUrl)});}catch(e){setError(e instanceof Error?e.message:"Ne mogu učitati profil.");}finally{setLoading(false);}})();},[id]);
  const average=reviews.length?reviews.reduce((sum,r)=>sum+Number(r.rating),0)/reviews.length:0;
  const website=safeWebsite(item?.website||null);
  return <main className="page"><div className="wrap">
   <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><Link href="/izvodaci">← Svi izvođači</Link></nav>
   {loading?<p className="muted">Učitavam javni profil…</p>:error?<div className="panel"><h1>Profil nije dostupan</h1><p className="muted">{error}</p><Link className="btn" href="/izvodaci">Pregledaj izvođače</Link></div>:item&&<>
-   <header className="pagehead"><div className="eyebrow">JAVNI PROFIL IZVOĐAČA</div><h1>{item.company_name}</h1><p className="muted">{item.service_areas?.join(" · ")||"Područje rada nije navedeno"}</p>
+   <header className="pagehead"><div style={{display:"flex",alignItems:"center",gap:18,flexWrap:"wrap"}}>{mediaUrls.logo&&<img src={mediaUrls.logo} alt={"Logotip tvrtke "+item.company_name} style={{width:104,height:104,objectFit:"contain",borderRadius:16,background:"white",padding:8,border:"1px solid var(--border,#e5e7eb)"}}/>}<div><div className="eyebrow">JAVNI PROFIL IZVOĐAČA</div><h1>{item.company_name}</h1></div></div><p className="muted">{item.service_areas?.join(" · ")||"Područje rada nije navedeno"}</p>
     <div style={{display:"flex",gap:12,alignItems:"center",flexWrap:"wrap",marginTop:16}}>{reviews.length>0?<><strong style={{fontSize:24,color:"var(--green)"}}>★ {average.toFixed(1)}</strong><span className="muted">{reviews.length} {reviews.length===1?"recenzija":reviews.length<5?"recenzije":"recenzija"}</span></>:<span className="pill">Još nema recenzija</span>}{website&&<a href={website} target="_blank" rel="noopener noreferrer">Web stranica ↗</a>}</div>
    </header>
    <div className="grid2" style={{alignItems:"start"}}>
@@ -27,6 +27,7 @@ export default function JavniProfil(){
     </section>
     <aside className="panel"><div className="eyebrow">RENOVA</div><h3>Tražiš izvođača za svoj projekt?</h3><p className="muted">Objavi projekt i prikupi ponude izvođača koji rade na tvom području.</p><Link className="btn" href="/novi-projekt">Objavi projekt</Link><p style={{marginTop:14}}><Link href="/prijava?role=client">Prijavi se kao klijent</Link></p></aside>
    </div>
+   {mediaUrls.portfolio.length>0&&<section className="section"><h2>Galerija završenih radova</h2><p className="muted">Primjeri radova koje je izvođač dodao na svoj profil.</p><div className="cards" style={{gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))"}}>{mediaUrls.portfolio.map((url,index)=><a href={url} target="_blank" rel="noopener noreferrer" key={url}><img src={url} alt={"Fotografija radova tvrtke "+item.company_name+" "+(index+1)} loading="lazy" style={{width:"100%",height:220,objectFit:"cover",borderRadius:14}}/></a>)}</div></section>}
    <section className="section"><h2>Recenzije klijenata</h2><p className="muted">Ocjene ostavljaju klijenti nakon što je projekt označen dovršenim.</p>{reviews.length?<div className="list">{reviews.map(review=><article className="panel" key={review.id}><div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center"}}><strong style={{color:"var(--green)"}}>{"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</strong><small className="muted">{new Date(review.created_at).toLocaleDateString("hr-HR")}</small></div>{review.comment&&<p style={{whiteSpace:"pre-wrap",marginBottom:0}}>{review.comment}</p>}</article>)}</div>:<div className="panel"><p className="muted">Ovaj izvođač još nema objavljenih recenzija. Prve ocjene stižu nakon završenih projekata.</p></div>}</section>
   </>}
  </div></main>;
