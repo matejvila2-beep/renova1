@@ -352,7 +352,7 @@ export default function Projekt(){
         <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginTop:8}}><span className="muted">Zbroj razrađenih stavki</span><strong>{formatEUR(itemizedTotal)}</strong></div>
         {difference>0.02&&<p className="notice error" style={{marginTop:8}}>Pažnja: zbroj stavki razlikuje se od ukupne cijene ponude za {formatEUR(difference)}. Zatraži pojašnjenje prije prihvaćanja.</p>}
        </div>:<p className="notice" style={{margin:"12px 0"}}>Ponuda nema strukturiranu razradu stavki. Ukupan iznos je prikazan, ali opseg radova i materijala nije moguće detaljno usporediti.</p>}
-       <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center",marginTop:10}}><button type="button" className="light" onClick={()=>exportQuotePdf(q)}>Preuzmi ponudu kao PDF</button>{q.id===lowestQuote?.id&&<span className="pill">Najniža aktivna ponuda</span>}</div>
+       <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center",marginTop:10}}><button type="button" className="light" onClick={()=>exportQuotePdf(q)}>Ispiši / Spremi kao PDF</button>{q.id===lowestQuote?.id&&<span className="pill">Najniža aktivna ponuda</span>}</div>
       </div>
       {q.status==="sent"&&project.status!=="quoted"&&<div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button onClick={()=>decide(q.id,"accepted")}>Prihvati</button><button className="light" onClick={()=>decide(q.id,"rejected")}>Odbij</button></div>}
      </div>;
@@ -386,7 +386,7 @@ export default function Projekt(){
     </div>
        </form>
   </div>}
-  {profile?.role==="contractor"&&quotes.filter(q=>q.contractor_id===profile.id).length>0&&<section className="section"><h2>Moje poslane ponude</h2><div className="list">{quotes.filter(q=>q.contractor_id===profile.id).map(q=><div className="item" key={q.id}><div><strong>{formatEUR(Number(q.total_eur))}</strong><p className="muted">{project.title} · {q.status==="sent"?"Na čekanju":q.status==="accepted"?"Prihvaćena":q.status==="rejected"?"Odbijena":q.status}</p></div><button type="button" className="light" onClick={()=>exportQuotePdf(q)}>Preuzmi PDF</button></div>)}</div></section>}
+  {profile?.role==="contractor"&&quotes.filter(q=>q.contractor_id===profile.id).length>0&&<section className="section"><h2>Moje poslane ponude</h2><div className="list">{quotes.filter(q=>q.contractor_id===profile.id).map(q=><div className="item" key={q.id}><div><strong>{formatEUR(Number(q.total_eur))}</strong><p className="muted">{project.title} · {q.status==="sent"?"Na čekanju":q.status==="accepted"?"Prihvaćena":q.status==="rejected"?"Odbijena":q.status}</p></div><button type="button" className="light" onClick={()=>exportQuotePdf(q)}>Ispiši / Spremi kao PDF</button></div>)}</div></section>}
   {isProjectMember&&<section className="section"><h2>Troškovi projekta</h2>
    <div style={{display:"flex",justifyContent:"flex-end",marginBottom:12}}><button type="button" className="light" onClick={exportExpenseReport}>Izvezi izvještaj / Spremi kao PDF</button></div>
    <div className="grid2" style={{marginBottom:16}}>
