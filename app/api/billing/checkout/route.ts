@@ -6,10 +6,26 @@ export const runtime = "nodejs";
 const unavailable = () => NextResponse.json({ error: "Naplata još nije dostupna." }, { status: 503 });
 const apiVersion = "2026-12-16.endive";
 
+async function getVerifiedTestOffer(pilot: NonNullable<ReturnType<typeof getBillingPilot>>, cachePrice: boolean) {
+  try {
+    const headers = { Authorization: `Bearer ${pilot.key}`, "Stripe-Version": apiVersion };
+    const catalog = await fetch("https://api.stripe.com/v1/prices/" + encodeURIComponent(pilot.price), {
+      headers, ...(cachePrice ? { next: { revalidate: 60 } } : { cache: "no-store" as const }), signal: AbortSignal.timeout(10000),
+    });
+    const price = await catalog.json().catch(() => null);
+    if (!catalog.ok || price?.id !== pilot.price || price?.livemode !== false || price?.active !== true ||
+        price?.currency !== "eur" || price?.unit_amount !== PRO_UNIT_AMOUNT || price?.lookup_key !== PRO_PRICE_LOOKUP ||
+        price?.recurring?.interval !== "month" || price?.recurring?.interval_count !== 1) return null;
+    return { amountMinor: price.unit_amount as number, currency: "EUR", interval: "month", taxTreatment: "test" } as const;
+  } catch { return null; }
+}
+
 export async function GET(request: Request) {
   type BillingMode = "disabled" | "test" | "live";
-  const mode: BillingMode = getBillingPilot(request) ? "test" : "disabled";
-  return NextResponse.json({ mode, testCheckout: mode === "test" }, { headers: { "Cache-Control": "no-store" } });
+  const pilot = getBillingPilot(request);
+  const mode: BillingMode = pilot ? "test" : "disabled";
+  const offer = pilot ? await getVerifiedTestOffer(pilot, true) : null;
+  return NextResponse.json({ mode, testCheckout: offer !== null, offer }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request) {
@@ -42,13 +58,7 @@ export async function POST(request: Request) {
     if (!testRound || !/^[a-zA-Z0-9_-]{1,32}$/.test(testRound)) return unavailable();
 
     const headers = { Authorization: `Bearer ${pilot.key}`, "Stripe-Version": apiVersion };
-    const catalog = await fetch("https://api.stripe.com/v1/prices/" + encodeURIComponent(pilot.price), {
-      headers, cache: "no-store", signal: AbortSignal.timeout(15000),
-    });
-    const price = await catalog.json().catch(() => null);
-    if (!catalog.ok || price?.id !== pilot.price || price?.livemode !== false || price?.active !== true ||
-        price?.currency !== "eur" || price?.unit_amount !== PRO_UNIT_AMOUNT || price?.lookup_key !== PRO_PRICE_LOOKUP ||
-        price?.recurring?.interval !== "month" || price?.recurring?.interval_count !== 1) return unavailable();
+    if (!await getVerifiedTestOffer(pilot, false)) return unavailable();
 
     const writer = createClient(pilot.supabaseUrl, pilot.serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
