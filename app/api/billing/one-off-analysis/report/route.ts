@@ -56,6 +56,8 @@ export async function POST(request: Request) {
   if (claimError) throw claimError;
   if (!claimed) return NextResponse.json({ error: "Analiza se već obrađuje. Osvježi za nekoliko trenutaka." }, { status: 409 });
 
+  let measuredUsage: any = null;
+  let modelUsed = "";
   try {
     const [{ data: quote, error: quoteError }, { data: project, error: projectError }] = await Promise.all([
       admin.from("external_quotes").select("id,client_id,project_id,file_path,file_name,mime_type,total_eur,notes").eq("id", purchase.external_quote_id).maybeSingle(),
