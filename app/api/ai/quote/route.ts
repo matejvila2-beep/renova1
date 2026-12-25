@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
 export const runtime = "nodejs";
@@ -7,6 +8,18 @@ export const maxDuration = 30;
 type WorkItem = { name: string; quantity: number; unit: string; unitPrice: number; category: string; vatRate: number; priceIncludesVat: boolean };
 
 export async function POST(request: Request) {
+  let quotaReservation: { userId: string; requestId: string; admin: any } | null = null;
+  const releaseQuota = async () => {
+    if (!quotaReservation) return;
+    const reservation = quotaReservation;
+    quotaReservation = null;
+    const { error } = await reservation.admin.rpc("release_renova_ai_quota", {
+      p_user_id: reservation.userId,
+      p_request_id: reservation.requestId,
+    });
+    if (error) console.error("RENOVA AI quota release failed", error.message);
+  };
+
   try {
     const authorization = request.headers.get("authorization");
     const token = authorization?.startsWith("Bearer ") ? authorization.slice(7) : "";
@@ -75,16 +88,27 @@ export async function POST(request: Request) {
       services: String(contractor.services || "").slice(0, 400),
     };
 
-    const { data: quotaAllowed, error: quotaError } = await supabase.rpc("consume_renova_ai_quota", {
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SERVICE_ROLE_KEY;
+    if (!serviceRoleKey) {
+      return NextResponse.json({ error: "AI pomoćnik trenutačno nije potpuno konfiguriran." }, { status: 503 });
+    }
+    const admin = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    }) as any;
+    const requestId = randomUUID();
+    const { data: quotaAllowed, error: quotaError } = await admin.rpc("reserve_renova_ai_quota", {
+      p_user_id: user.id,
       p_feature: "quote",
+      p_request_id: requestId,
     });
     if (quotaError) {
-      console.error("RENOVA AI quote quota check failed", quotaError.message);
+      console.error("RENOVA AI quote quota reservation failed", quotaError.message);
       return NextResponse.json({ error: "AI pomoćnik trenutačno nije dostupan. Pokušaj ponovno." }, { status: 503 });
     }
     if (!quotaAllowed) {
       return NextResponse.json({ error: "Dosegnuo si dnevno ograničenje od 20 AI sastavljanja ponuda. Pokušaj ponovno sutra." }, { status: 429 });
     }
+    quotaReservation = { userId: user.id, requestId, admin };
 
     const prompt = `Ti si stručni asistent hrvatske platforme RENOVA koji pomaže izvođačima sastaviti jasne i profesionalne ponude za renovaciju. Piši isključivo na hrvatskom jeziku, prirodno i poslovno.
 
@@ -114,13 +138,27 @@ Sastavi profesionalni opis ponude spreman za slanje klijentu. Uključi kratak uv
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
       console.error("RENOVA quote AI Gateway error", response.status, result?.error?.message || "unknown");
+      await releaseQuota();
       return NextResponse.json({ error: "AI trenutačno ne može sastaviti ponudu. Pokušaj ponovno." }, { status: 502 });
     }
     const content = result?.choices?.[0]?.message?.content;
     const text = typeof content === "string" ? content.trim().slice(0, 1200) : "";
-    if (!text) return NextResponse.json({ error: "AI nije vratio tekst ponude. Pokušaj ponovno." }, { status: 502 });
+    if (!text) {
+      await releaseQuota();
+      return NextResponse.json({ error: "AI nije vratio tekst ponude. Pokušaj ponovno." }, { status: 502 });
+    }
+    if (quotaReservation) {
+      const reservation = quotaReservation;
+      const { error } = await reservation.admin.rpc("finalize_renova_ai_quota", {
+        p_user_id: reservation.userId,
+        p_request_id: reservation.requestId,
+      });
+      if (error) console.error("RENOVA quote AI quota finalization failed", error.message);
+      else quotaReservation = null;
+    }
     return NextResponse.json({ description: text });
   } catch (error) {
+    await releaseQuota();
     console.error("RENOVA quote assistant failed", error);
     return NextResponse.json({ error: "Dogodila se greška pri sastavljanju ponude." }, { status: 500 });
   }

@@ -111,7 +111,7 @@ export default function Projekt(){
  const totalNet=roundMoney(pricedItems.reduce((sum,item)=>sum+item.net,0));
  const totalVat=roundMoney(pricedItems.reduce((sum,item)=>sum+item.vat,0));
  const total=roundMoney(pricedItems.reduce((sum,item)=>sum+item.gross,0));
- const validItems=lineItems.filter(item=>item.name.trim()&&item.unit.trim()&&item.quantityNumber>0&&item.priceNumber>=0&&item.unitPrice!=="");
+ const validItems=lineItems.filter(item=>item.name.trim().length>=2&&item.name.trim().length<=70&&item.unit.trim().length>0&&item.unit.trim().length<=8&&Number.isFinite(item.quantityNumber)&&item.quantityNumber>0&&item.quantityNumber<=1000000&&Number.isFinite(item.priceNumber)&&item.priceNumber>=0&&item.priceNumber<=100000000&&["25","13","5","0"].includes(item.vatRate)&&item.unitPrice!=="");
  function updateItem(key:string,field:keyof WorkItem,value:string){setItems(current=>current.map(item=>item.key===key?{...item,[field]:value}:item));}
  function formatEUR(value:number){return value.toLocaleString("hr-HR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";}
  function exportQuotePdf(q:Quote){
@@ -217,6 +217,9 @@ export default function Projekt(){
   const amount=Number(expenseAmount);
   if(!expenseTitle.trim()||expenseTitle.trim().length<2) {setError("Unesi naziv troška.");return;}
   if(!Number.isFinite(amount)||amount<=0||amount>100000000){setError("Unesi valjan iznos veći od 0 €.");return;}
+  const parsedExpenseDate=new Date(expenseDate+"T12:00:00");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(expenseDate)||Number.isNaN(parsedExpenseDate.getTime())||parsedExpenseDate.toISOString().slice(0,10)!==expenseDate){setError("Unesi valjan datum troška.");return;}
+  if(expenseVendor.trim().length>120||expenseNotes.trim().length>1000){setError("Provjeri duljinu podataka o dobavljaču i napomeni.");return;}
   if(receiptFile&&(!["application/pdf","image/jpeg","image/png","image/webp","image/heic"].includes(receiptFile.type)||receiptFile.size>10*1024*1024)){setError("Račun mora biti PDF ili slika (JPG, PNG, WEBP, HEIC) do 10 MB.");return;}
   setExpenseBusy(true);
   let uploadedReceipt:string|null=null;

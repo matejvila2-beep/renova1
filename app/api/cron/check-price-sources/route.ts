@@ -7,16 +7,25 @@ export const maxDuration = 60;
 
 const ALLOWED_SOURCE_HOSTS = new Set([
   "allorainterijeri.com",
+  "www.adaptacije-rudi.org",
   "cijeneradova.hr",
+  "tecton.hr",
+  "majstor-pula.com",
+  "fixer.com.hr",
+  "juginfo.hr",
+  "id-lux.com",
   "podaci.dzs.hr",
   "eojn.nn.hr",
   "jiromo.hr",
   "keramicarosijek.com",
   "keramicar-rijeka.com",
   "keramicar-split.com",
+  "keramicar-sibenik.com",
+  "elektricar-zadar.com",
   "majstori.majstoralata.hr",
   "najmajstor.hr",
   "www.trebam.hr",
+  "www.1440mm.hr",
 ]);
 
 export async function GET(request: Request) {
