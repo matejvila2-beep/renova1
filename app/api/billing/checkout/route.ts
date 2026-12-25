@@ -48,8 +48,18 @@ export async function POST(request: Request) {
         price?.currency !== "eur" || price?.unit_amount !== PRO_UNIT_AMOUNT || price?.lookup_key !== PRO_PRICE_LOOKUP ||
         price?.recurring?.interval !== "month" || price?.recurring?.interval_count !== 1) return unavailable();
 
+    const writer = createClient(pilot.supabaseUrl, pilot.serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: attempt, error: attemptError } = await writer.rpc("reserve_renova_pro_checkout", {
+      p_contractor_id: user.id, p_livemode: false,
+    }).maybeSingle();
+    const attemptRow = attempt as {attempt_id?: string; expires_epoch?: number} | null;
+    if (attemptError || !attemptRow?.attempt_id || !Number.isSafeInteger(attemptRow.expires_epoch)) return unavailable();
+
     const form = new URLSearchParams({
       mode: "subscription",
+      expires_at: String(attemptRow.expires_epoch),
       integration_identifier: "renova_pro_pilot_qmfrtlsx",
       "line_items[0][price]": pilot.price,
       "line_items[0][quantity]": "1",
@@ -69,7 +79,7 @@ export async function POST(request: Request) {
     const stripeResponse = await fetch("https://api.stripe.com/v1/checkout/sessions", {
       method: "POST",
       headers: { ...headers, "Content-Type": "application/x-www-form-urlencoded",
-        "Idempotency-Key": `renova-pro-pilot-${testRound}-${user.id}` },
+        "Idempotency-Key": `renova-pro-sandbox-${attemptRow.attempt_id}` },
       body: form, signal: AbortSignal.timeout(20000),
     });
     const session = await stripeResponse.json().catch(() => null);
