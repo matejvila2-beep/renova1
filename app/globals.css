@@ -667,3 +667,7 @@ button:disabled,.btn[aria-disabled="true"] {
  .schedule-track{grid-column:1 / -1;grid-row:2}
  .schedule-line-label small{font-size:10px}
 }
+
+/* Live project conversation and schedule approvals */
+.chat-live-indicator{flex:0 0 auto;padding:5px 9px;border-radius:999px;background:#f0f1ee;color:#72796e;font-size:9px;font-weight:900;letter-spacing:.06em}
+.chat-live-indicator.is-live{background:#eaf4e8;color:#3d7046}
