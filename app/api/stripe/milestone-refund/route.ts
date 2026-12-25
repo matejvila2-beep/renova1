@@ -4,6 +4,7 @@ import {
   getStripeTestSecret,
   stripeConnectEnabled,
   stripeV1Post,
+  stripeV1Get,
   StripeRequestError,
 } from "@/lib/stripe-connect";
 
@@ -32,19 +33,49 @@ export async function POST(request: Request) {
 
     const body = await request.json().catch(() => ({}));
     const paymentId = String(body?.paymentId || "");
-    const reason = String(body?.reason || "").trim();
-    if (!/^[0-9a-f-]{36}$/i.test(paymentId) || reason.length < 5 || reason.length > 1000) {
-      return NextResponse.json({ error: "Unesi valjanu uplatu i obrazloženje povrata (5–1000 znakova)." }, { status: 400 });
+    let reason = String(body?.reason || "").trim();
+    if (!/^[0-9a-f-]{36}$/i.test(paymentId)) {
+      return NextResponse.json({ error: "Neispravna uplata." }, { status: 400 });
     }
 
     const { data: payment, error: paymentError } = await context.db
       .from("project_milestone_payments")
-      .select("id,milestone_id,project_id,amount_eur,status,payment_intent_id,stripe_refund_id")
+      .select("id,milestone_id,project_id,amount_eur,status,payment_intent_id,stripe_refund_id,refund_requested_by,refund_reason")
       .eq("id", paymentId).maybeSingle();
     if (paymentError) throw paymentError;
     if (!payment) return NextResponse.json({ error: "Uplata nije pronađena." }, { status: 404 });
-    if (payment.status !== "paid" || payment.stripe_refund_id) {
-      return NextResponse.json({ error: "Povrat je moguć samo za plaćenu uplatu bez prethodno pokrenutog povrata." }, { status: 409 });
+    const retryPending = payment.status === "refund_pending";
+    if (payment.status !== "paid" && !retryPending) {
+      return NextResponse.json({ error: "Povrat je moguć samo za plaćenu uplatu ili siguran nastavak već pokrenutog povrata." }, { status: 409 });
+    }
+    if (retryPending) {
+      reason = String(payment.refund_reason || "").trim();
+      if (!reason || !payment.refund_requested_by) {
+        return NextResponse.json({ error: "Nedostaje prethodno spremljeno obrazloženje povrata; potreban je ručni pregled." }, { status: 409 });
+      }
+      if (payment.stripe_refund_id) {
+        const existingRefund = await stripeV1Get("/v1/refunds/" + encodeURIComponent(payment.stripe_refund_id), stripeKey);
+        const existingStatus = String(existingRefund?.status || "");
+        if (existingStatus === "succeeded") {
+          const { error } = await context.db.from("project_milestone_payments").update({
+            status: "refunded", refunded_at: new Date().toISOString(), updated_at: new Date().toISOString(), last_error: null,
+          }).eq("id", payment.id).eq("status", "refund_pending");
+          if (error) throw error;
+          return NextResponse.json({ ok: true, status: "refunded", refundId: existingRefund.id, message: "Stripe potvrđuje da je povrat izvršen." });
+        }
+        if (existingStatus === "failed" || existingStatus === "canceled") {
+          const { error } = await context.db.from("project_milestone_payments").update({
+            status: "paid", stripe_refund_id: null, refunded_at: null,
+            last_error: String(existingRefund?.failure_reason || "Stripe refund failed").slice(0, 500),
+            updated_at: new Date().toISOString(),
+          }).eq("id", payment.id).eq("status", "refund_pending");
+          if (error) throw error;
+          return NextResponse.json({ error: "Stripe je označio povrat neuspješnim. Uplata je vraćena u stanje plaćeno; pregledaj razlog prije novog pokušaja." }, { status: 409 });
+        }
+        return NextResponse.json({ ok: true, status: "refund_pending", refundId: existingRefund.id, message: "Stripe još obrađuje povrat. Status je ostao zaključan." }, { status: 202 });
+      }
+    } else if (reason.length < 5 || reason.length > 1000) {
+      return NextResponse.json({ error: "Unesi obrazloženje povrata (5–1000 znakova)." }, { status: 400 });
     }
     if (!payment.payment_intent_id) {
       return NextResponse.json({ error: "Uplata nema Stripe PaymentIntent ID; potreban je ručni pregled." }, { status: 409 });
@@ -59,25 +90,27 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Prvo riješi otvoreni spor. Povrat kroz ovu akciju nije dostupan dok spor traje." }, { status: 409 });
     }
 
-    const now = new Date().toISOString();
-    const { data: locked, error: lockError } = await context.db
-      .from("project_milestone_payments")
-      .update({
-        status: "refund_pending",
-        refund_requested_at: now,
-        refund_requested_by: context.user.id,
-        refund_reason: reason,
-        updated_at: now,
-        last_error: null,
-      })
-      .eq("id", payment.id)
-      .eq("status", "paid")
-      .is("stripe_refund_id", null)
-      .select("id")
-      .maybeSingle();
-    if (lockError) throw lockError;
-    if (!locked) {
-      return NextResponse.json({ error: "Povrat je već pokrenut ili se status uplate promijenio." }, { status: 409 });
+    if (!retryPending) {
+      const now = new Date().toISOString();
+      const { data: locked, error: lockError } = await context.db
+        .from("project_milestone_payments")
+        .update({
+          status: "refund_pending",
+          refund_requested_at: now,
+          refund_requested_by: context.user.id,
+          refund_reason: reason,
+          updated_at: now,
+          last_error: null,
+        })
+        .eq("id", payment.id)
+        .eq("status", "paid")
+        .is("stripe_refund_id", null)
+        .select("id")
+        .maybeSingle();
+      if (lockError) throw lockError;
+      if (!locked) {
+        return NextResponse.json({ error: "Povrat je već pokrenut ili se status uplate promijenio." }, { status: 409 });
+      }
     }
 
     const form = new URLSearchParams();
