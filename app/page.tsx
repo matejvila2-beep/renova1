@@ -31,7 +31,7 @@ export default function Home() {
         <nav className="nav">
           <Link className="logo" href="/">RENOVA<span>.</span></Link>
           <div className="navlinks">
-            <a href="#inspiracija">Inspiracija</a>
+            <Link href="/inspiracija">Inspiracija</Link>
             <a href="#kako">Kako funkcionira</a>
             <Link href="/kalkulator">Kalkulator</Link>
             <Link href="/izvodaci">Izvođači</Link>
