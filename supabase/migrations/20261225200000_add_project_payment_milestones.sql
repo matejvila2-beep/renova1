@@ -175,3 +175,31 @@ end;
 $$;
 revoke all on function public.create_project_payment_plan(uuid,jsonb) from public, anon;
 grant execute on function public.create_project_payment_plan(uuid,jsonb) to authenticated;
+
+-- Require the complete schedule total to match the accepted quote at transaction commit.
+create or replace function private.check_project_payment_plan_total()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  target_quote uuid;
+  expected_total numeric(12,2);
+  actual_total numeric(12,2);
+begin
+  target_quote := coalesce(new.quote_id, old.quote_id);
+  select total_eur into expected_total from public.quotes where id = target_quote;
+  select coalesce(sum(amount_eur),0) into actual_total
+    from public.project_payment_milestones where quote_id = target_quote;
+  if round(actual_total,2) <> round(expected_total,2) then
+    raise exception 'Payment milestone total must equal the accepted quote total';
+  end if;
+  return null;
+end;
+$$;
+revoke all on function private.check_project_payment_plan_total() from public, anon, authenticated;
+drop trigger if exists check_project_payment_plan_total on public.project_payment_milestones;
+create constraint trigger check_project_payment_plan_total
+after insert on public.project_payment_milestones
+deferrable initially deferred
+for each row execute function private.check_project_payment_plan_total();
