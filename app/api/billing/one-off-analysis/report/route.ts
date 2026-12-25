@@ -113,8 +113,19 @@ export async function POST(request: Request) {
     if (!outputText) throw new Error("AI nije vratio čitljiv izvještaj.");
     const report = JSON.parse(outputText);
     const savedAt = new Date().toISOString();
+    const inputTokens = Math.max(0, Number(measuredUsage?.input_tokens || 0));
+    const outputTokens = Math.max(0, Number(measuredUsage?.output_tokens || 0));
+    const inputRate = Number(process.env.RENOVA_AI_INPUT_USD_PER_1M);
+    const outputRate = Number(process.env.RENOVA_AI_OUTPUT_USD_PER_1M);
+    const ratesConfigured = Number.isFinite(inputRate) && inputRate >= 0 && Number.isFinite(outputRate) && outputRate >= 0;
+    const runCost = ratesConfigured ? (inputTokens * inputRate + outputTokens * outputRate) / 1000000 : null;
+    const previousCost = Number(purchase.ai_cost_usd_estimate_total || 0);
     const { error: saveError } = await admin.from("external_quote_analysis_purchases").update({
       status: "completed", report, completed_at: savedAt, updated_at: savedAt, last_error: null,
+      ai_input_tokens_total: Number(purchase.ai_input_tokens_total || 0) + inputTokens,
+      ai_output_tokens_total: Number(purchase.ai_output_tokens_total || 0) + outputTokens,
+      ai_cost_usd_estimate_total: ratesConfigured ? previousCost + Number(runCost || 0) : purchase.ai_cost_usd_estimate_total,
+      ai_model_last_used: modelUsed, ai_cost_recorded_at: ratesConfigured ? savedAt : null,
     }).eq("id", purchaseId).eq("status", "processing");
     if (saveError) throw saveError;
     return NextResponse.json({ report, completed: true });
