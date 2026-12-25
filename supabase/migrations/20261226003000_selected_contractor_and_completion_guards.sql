@@ -42,6 +42,43 @@ begin
 end;
 $$;
 
+create or replace function private.guard_project_client_updates()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if pg_trigger_depth() > 1 then
+    return new;
+  end if;
+
+  if current_setting('renova.allow_project_completion', true) = 'on' then
+    if new.client_id is distinct from old.client_id
+       or new.progress_percent is distinct from old.progress_percent
+       or new.created_at is distinct from old.created_at
+       or new.status is distinct from 'completed'::public.project_status
+       or old.status = 'completed'::public.project_status
+       or old.client_id is distinct from auth.uid() then
+      raise exception 'Neispravna ili neovlaštena potvrda završetka projekta'
+        using errcode = '42501';
+    end if;
+    return new;
+  end if;
+
+  if auth.uid() is not null then
+    if new.client_id is distinct from old.client_id
+       or new.status is distinct from old.status
+       or new.progress_percent is distinct from old.progress_percent
+       or new.created_at is distinct from old.created_at then
+      raise exception 'Protected project fields can only be changed by internal workflows'
+        using errcode = '42501';
+    end if;
+  end if;
+
+  return new;
+end;
+$;
+
 create or replace function public.complete_project(p_project_id uuid)
 returns void
 language plpgsql
@@ -76,9 +113,13 @@ begin
     raise exception 'Prije završetka projekta klijent mora potvrditi dovršetak svih zadataka ili ukloniti zadatke koji nisu dio dogovorenih radova.';
   end if;
 
+  perform set_config('renova.allow_project_completion', 'on', true);
+
   update public.projects
   set status = 'completed'
   where id = p_project_id and client_id = auth.uid();
+
+  perform set_config('renova.allow_project_completion', 'off', true);
 end;
 $$;
 
