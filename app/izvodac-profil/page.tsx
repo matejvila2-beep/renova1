@@ -40,7 +40,8 @@ export default function IzvodacProfil(){
    for(const file of galleryFiles)nextPortfolio.push(await upload(file,"portfolio"));
    const {error:profileError}=await db.from("profiles").update({phone:phone.trim()||null,city:primaryCity}).eq("id",user.id);if(profileError)throw profileError;
    const {error}=await db.from("contractor_profiles").upsert({user_id:user.id,company_name:cleanCompany,description:description.trim()||null,services:serviceList,service_areas:areaList,website:safeWebsite,logo_path:nextLogo,portfolio_paths:nextPortfolio},{onConflict:"user_id"});if(error)throw error;
-   if(logoFile&&logoPath){const {error:removeError}=await db.storage.from("contractor-media").remove([logoPath]);if(removeError)cleanupWarning="Profil je spremljen, ali stari logotip nije automatski uklonjen. Pokušaj ponovno kasnije.";}\n   if(removedPortfolioPaths.length){const {error:removeError}=await db.storage.from("contractor-media").remove(removedPortfolioPaths);if(removeError)cleanupWarning=cleanupWarning||"Profil je spremljen, ali dio uklonjenih fotografija nije obrisan iz pohrane."; }
+   if(logoFile&&logoPath){const {error:removeError}=await db.storage.from("contractor-media").remove([logoPath]);if(removeError)cleanupWarning="Profil je spremljen, ali stari logotip nije automatski uklonjen. Pokušaj ponovno kasnije.";}
+   if(removedPortfolioPaths.length){const {error:removeError}=await db.storage.from("contractor-media").remove(removedPortfolioPaths);if(removeError)cleanupWarning=cleanupWarning||"Profil je spremljen, ali dio uklonjenih fotografija nije obrisan iz pohrane."; }
    setLogoPath(nextLogo);setPortfolioPaths(nextPortfolio);setRemovedPortfolioPaths([]);setLogoFile(null);setGalleryFiles([]);
    setAreas(areaList.slice(1).join(", "));setMessage(cleanupWarning||"Profil izvođača i fotografije uspješno su spremljeni.");
   }catch(e){
