@@ -81,13 +81,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Uplata nema Stripe PaymentIntent ID; potreban je ručni pregled." }, { status: 409 });
     }
 
-    const { data: disputes, error: disputeError } = await context.db
-      .from("project_milestone_disputes")
-      .select("id,status")
-      .eq("milestone_id", payment.milestone_id);
-    if (disputeError) throw disputeError;
-    if ((disputes || []).some((dispute) => dispute.status !== "resolved")) {
-      return NextResponse.json({ error: "Prvo riješi otvoreni spor. Povrat kroz ovu akciju nije dostupan dok spor traje." }, { status: 409 });
+    if (!retryPending) {
+      const { data: disputes, error: disputeError } = await context.db
+        .from("project_milestone_disputes")
+        .select("id,status")
+        .eq("milestone_id", payment.milestone_id);
+      if (disputeError) throw disputeError;
+      if ((disputes || []).some((dispute) => dispute.status !== "resolved")) {
+        return NextResponse.json({ error: "Prvo riješi otvoreni spor. Povrat kroz ovu akciju nije dostupan dok spor traje." }, { status: 409 });
+      }
     }
 
     if (!retryPending) {
