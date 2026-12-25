@@ -188,3 +188,6 @@ body{background:radial-gradient(ellipse at 82% 4%,rgba(217,243,107,.13),transpar
  .band{padding:26px}
 }
 @media(hover:none){.card:hover{transform:none;box-shadow:0 5px 20px rgba(25,57,42,.035)}}
+
+/* Final mobile navigation and layout consistency */
+@media(max-width:760px){.navlinks{display:flex;flex-wrap:wrap;overflow:visible;width:100%;gap:8px 12px;padding:4px 0 10px}.navlinks a{white-space:normal;max-width:100%;min-height:44px}.page .nav{align-items:center}.pagehead h1{overflow-wrap:anywhere}.page .panel,.page .card{max-width:100%}.page .form{width:100%;max-width:100%}.page .grid2{gap:14px}}
