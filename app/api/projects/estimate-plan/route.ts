@@ -81,9 +81,9 @@ export async function POST(request: Request) {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SERVICE_ROLE_KEY;
-    const openAiKey = process.env.OPENAI_API_KEY;
+    const aiKey = process.env.AI_GATEWAY_API_KEY || process.env.OPENAI_API_KEY;
     if (!url || !anonKey || !serviceKey) return NextResponse.json({ error: "Baza nije konfigurirana." }, { status: 503 });
-    if (!openAiKey) return NextResponse.json({ error: "AI procjena još nije aktivirana. Potrebno je konfigurirati OPENAI_API_KEY u Vercel Preview okruženju. Projekt možeš spremiti bez AI plana i izraditi ga kasnije." }, { status: 503 });
+    if (!aiKey) return NextResponse.json({ error: "AI procjena nije konfigurirana. Potrebno je dodati AI_GATEWAY_API_KEY u Vercel Preview okruženje." }, { status: 503 });
 
     const userDb = createClient(url, anonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
@@ -142,11 +142,13 @@ export async function POST(request: Request) {
       duration_norms: durationNorms,
     };
 
-    const aiResponse = await fetch("https://api.openai.com/v1/responses", {
+    const gatewayEnabled = Boolean(process.env.AI_GATEWAY_API_KEY);
+    const model = process.env.OPENAI_MODEL || (gatewayEnabled ? "openai/gpt-6-astra" : "gpt-4o-mini");
+    const aiResponse = await fetch(gatewayEnabled ? "https://ai-gateway.vercel.sh/v1/responses" : "https://api.openai.com/v1/responses", {
       method: "POST",
-      headers: { Authorization: `Bearer ${openAiKey}`, "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+        model,
         store: false,
         max_output_tokens: 5000,
         input: [
@@ -282,7 +284,7 @@ export async function POST(request: Request) {
     const priceConfidence = sourceList.length >= 5 && !hasUnknownCost ? "medium" : "low";
     const snapshot = {
       project: input.project,
-      model: aiPayload.model || process.env.OPENAI_MODEL || "gpt-4o-mini",
+      model: aiPayload.model || model,
       generated_summary: cleanText(generated.summary, 1000),
       price_data_as_of: new Date().toISOString(),
       duration_method: "AI task decomposition + RENOVA duration guides; AI-proposed days are planning estimates, not measured contractor performance.",
