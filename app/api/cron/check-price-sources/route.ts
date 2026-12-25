@@ -5,6 +5,20 @@ import { createClient } from "@supabase/supabase-js";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
+const ALLOWED_SOURCE_HOSTS = new Set([
+  "allorainterijeri.com",
+  "cijeneradova.hr",
+  "podaci.dzs.hr",
+  "eojn.nn.hr",
+  "jiromo.hr",
+  "keramicarosijek.com",
+  "keramicar-rijeka.com",
+  "keramicar-split.com",
+  "majstori.majstoralata.hr",
+  "najmajstor.hr",
+  "www.trebam.hr",
+]);
+
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   const authorization = request.headers.get("authorization");
@@ -38,8 +52,8 @@ export async function GET(request: Request) {
     try {
       const parsed = new URL(source.source_url);
       if (parsed.protocol !== "https:" || parsed.username || parsed.password ||
-          ["localhost", "127.0.0.1", "::1"].includes(parsed.hostname)) {
-        throw new Error("URL is not allowed");
+          !ALLOWED_SOURCE_HOSTS.has(parsed.hostname.toLowerCase())) {
+        throw new Error("Source host is not on the approved HTTPS allowlist");
       }
       let target = parsed;
       let response: Response | null = null;
