@@ -156,6 +156,34 @@ export default function Home() {
         @media(prefers-reduced-motion:reduce){.cinema-video,.cta-orbit{animation:none}.journey-card,.space-visual-image{transition:none}.cinema-video{display:none}}
 
 
+
+        /* iOS Safari keeps :hover after a tap; never let one menu link look selected */
+        @media(max-width:760px) and (hover:none){
+          .home-modern .navlinks.menu-open>a:not(.btn),
+          .home-modern .navlinks.menu-open>a:not(.btn):hover,
+          .home-modern .navlinks.menu-open>a:not(.btn):active,
+          .home-modern .navlinks.menu-open>a:not(.btn):focus,
+          .home-modern .navlinks.menu-open>a:not(.btn):focus-visible{
+            background:#f8faf6!important;
+            border:1px solid #edf1eb!important;
+            color:#29483b!important;
+            box-shadow:none!important;
+            filter:none!important;
+            transform:none!important;
+          }
+          .home-modern .navlinks.menu-open>a.btn,
+          .home-modern .navlinks.menu-open>a.btn:hover,
+          .home-modern .navlinks.menu-open>a.btn:active,
+          .home-modern .navlinks.menu-open>a.btn:focus{
+            background:#123f30!important;color:#fff!important;
+            box-shadow:0 5px 12px rgba(18,63,48,.15)!important;
+          }
+        }
+        @media(max-width:760px) and (hover:hover) and (pointer:fine){
+          .home-modern .navlinks.menu-open>a:not(.btn):hover{
+            background:#edf4e9;border-color:#dbe8d6;
+          }
+        }
         /* Consistent states for every mobile menu item */
         @media(max-width:760px){
           .home-modern .navlinks.menu-open{
