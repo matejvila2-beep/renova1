@@ -8,7 +8,7 @@ export const maxDuration = 30;
 type WorkItem = { name: string; quantity: number; unit: string; unitPrice: number; category: string; vatRate: number; priceIncludesVat: boolean };
 
 export async function POST(request: Request) {
-  let quotaReservation: { userId: string; requestId: string; admin: ReturnType<typeof createClient> } | null = null;
+  let quotaReservation: { userId: string; requestId: string; admin: any } | null = null;
   const releaseQuota = async () => {
     if (!quotaReservation) return;
     const reservation = quotaReservation;
@@ -94,7 +94,7 @@ export async function POST(request: Request) {
     }
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
-    });
+    }) as any;
     const requestId = randomUUID();
     const { data: quotaAllowed, error: quotaError } = await admin.rpc("reserve_renova_ai_quota", {
       p_user_id: user.id,
