@@ -1,0 +1,16 @@
+begin;
+select plan(12);
+select ok(to_regclass('public.project_estimates') is not null,'saved project estimates table exists');
+select ok((select relrowsecurity from pg_class where oid='public.project_estimates'::regclass),'estimate table has RLS enabled');
+select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='project_estimates' and cmd='SELECT' and policyname='Project participants read estimates'),'project participants can read estimate snapshots');
+select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='project_estimates' and cmd='INSERT' and with_check ilike '%client_id%'),'only project client can create estimate snapshots');
+select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='project_estimates' and cmd='UPDATE' and qual ilike '%client_id%' and with_check ilike '%client_id%'),'only project client can update estimate snapshots');
+select ok(exists(select 1 from information_schema.columns where table_schema='public' and table_name='project_tasks' and column_name='actual_start'),'project tasks capture actual start');
+select ok(exists(select 1 from information_schema.columns where table_schema='public' and table_name='project_tasks' and column_name='actual_end'),'project tasks capture actual end');
+select ok(exists(select 1 from information_schema.columns where table_schema='public' and table_name='project_tasks' and column_name='actual_cost_eur'),'project tasks capture actual cost');
+select ok(exists(select 1 from information_schema.columns where table_schema='public' and table_name='project_tasks' and column_name='actual_notes'),'project tasks capture actual notes');
+select ok(exists(select 1 from pg_constraint where conrelid='public.project_tasks'::regclass and conname='project_tasks_actual_date_order'),'actual dates cannot be reversed');
+select ok(exists(select 1 from pg_constraint where conrelid='public.project_tasks'::regclass and conname='project_tasks_actual_cost_nonnegative'),'actual cost cannot be negative');
+select ok(exists(select 1 from pg_constraint where conrelid='public.project_estimates'::regclass and conname='project_estimates_cost_order'),'estimate cost range is ordered');
+select * from finish();
+rollback;
