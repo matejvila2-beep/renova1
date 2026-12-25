@@ -11,6 +11,8 @@ const plans = [
 ];
 const euro=(n:number)=>n.toLocaleString("hr-HR",{minimumFractionDigits:2,maximumFractionDigits:2});
 const paidKeys=["start_month","start_year","pro_month","pro_year","business_month","business_year"];
+// Paid subscriptions stay unavailable until production Stripe configuration is completed.
+const paidPlansAvailable=false;
 export default function Pretplata(){
  const [yearly,setYearly]=useState(false);
  const [busy,setBusy]=useState("");
@@ -34,6 +36,7 @@ export default function Pretplata(){
  },[]);
  async function choosePlan(planId:string,intervalOverride?:"month"|"year"){
   const interval=intervalOverride||(yearly?"year":"month");
+  if(planId!=="free"&&!paidPlansAvailable){setNotice("Plaćeni paketi uskoro stižu. Trenutačno možeš odmah otvoriti besplatni RENOVA račun.");return;}
   if(planId==="free"){
    try{
     const db=createClient();
@@ -75,10 +78,10 @@ export default function Pretplata(){
   <section className="cards" style={{alignItems:"stretch"}}>
    {plans.map((p,i)=><article className="card" key={p.id} style={{display:"flex",flexDirection:"column",border:i===2?"2px solid #b8d64b":undefined}}>
     <div className="num">{p.name}</div><h2 style={{fontSize:34,margin:"12px 0 4px"}}>{yearly?(p.annual===0?"0 €":euro(p.annual)+" €"):(p.monthly===0?"0 €":euro(p.monthly)+" €")} </h2><p className="muted" style={{marginTop:0}}>{yearly?(p.annual===0?"zauvijek besplatno":"godišnje · "+euro(p.annual/12)+" €/mj. u prosjeku"):"mjesečno"}</p><p>{p.description}</p><ul style={{paddingLeft:20,lineHeight:1.9,flex:1}}>{p.features.map(f=><li key={f}>{f}</li>)}</ul>
-    <button type="button" className={i===2?"btn lime":"btn light"} disabled={busy!==""} onClick={()=>void choosePlan(p.id)}>{busy===p.id?"Otvaram sigurnu naplatu…":p.id==="free"?"Započni besplatno ↗":"Odaberi "+p.name+" ↗"}</button>
+    <button type="button" className={i===2?"btn lime":"btn light"} disabled={busy!==""||(p.id!=="free"&&!paidPlansAvailable)} onClick={()=>void choosePlan(p.id)}>{busy===p.id?"Otvaram sigurnu naplatu…":p.id==="free"?"Započni besplatno ↗":"Uskoro dostupno"}</button>
    </article>)}
   </section>
   <section className="section"><div className="band"><div><div className="eyebrow" style={{color:"#d8f36a"}}>Bez sitnih slova</div><h2>Prvo izgradi posao. Paket odaberi kad ti zatreba.</h2><p>Besplatni paket aktivira se pri registraciji izvođača. Plaćeni paket aktivira se nakon potvrde uspješnog plaćanja.</p></div><Link className="btn lime" href="/prijava?role=contractor">Otvori RENOVA račun ↗</Link></div></section>
-  <p className="muted" style={{fontSize:13,textAlign:"center",marginTop:24}}>Plaćeni paketi trenutačno koriste Stripe testni način rada; stvarna naplata kartice nije uključena. Prikazane cijene su informativne.</p>
+  <p className="muted" style={{fontSize:13,textAlign:"center",marginTop:24}}>Plaćeni paketi uskoro stižu. Online naplata još nije aktivirana. Prikazane cijene su planirane konačne cijene; pretplate će biti dostupne nakon aktivacije naplate.</p>
  </div></main>;
 }
