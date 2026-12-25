@@ -11,9 +11,20 @@ function normalizeWebsite(value:string):string|null{
  if(!["http:","https:"].includes(parsed.protocol)||parsed.username||parsed.password)throw new Error("Web adresa mora počinjati s http:// ili https:// i ne smije sadržavati korisničke podatke.");
  return parsed.toString();
 }
+const contractorFieldIds=["contractor-company","contractor-services","contractor-city"] as const;
+function contractorFieldFromHash(hash:string){
+ return contractorFieldIds.find(id=>hash==="#"+id)??null;
+}
 export default function IzvodacProfil(){
  const [company,setCompany]=useState("");const [description,setDescription]=useState("");const [logoFile,setLogoFile]=useState<File|null>(null);const [galleryFiles,setGalleryFiles]=useState<File[]>([]);const [logoPath,setLogoPath]=useState<string|null>(null);const [portfolioPaths,setPortfolioPaths]=useState<string[]>([]);const [removedPortfolioPaths,setRemovedPortfolioPaths]=useState<string[]>([]);const [services,setServices]=useState("");const [areas,setAreas]=useState("");const [website,setWebsite]=useState("");const [phone,setPhone]=useState("");const [city,setCity]=useState("");const [message,setMessage]=useState("");const [emailConfirmed,setEmailConfirmed]=useState(false);const [loadState,setLoadState]=useState<"loading"|"ready"|"error">("loading");const [profileUrl,setProfileUrl]=useState<string|null>(null);const [savedBasics,setSavedBasics]=useState(false);const [saving,setSaving]=useState(false);
- useEffect(()=>{setEmailConfirmed(new URLSearchParams(window.location.search).get("potvrda")==="uspjeh");(async()=>{try{const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user){location.href="/prijava?role=contractor&next=%2Fizvodac-profil";return;}const [{data:p,error:pe},{data:cp,error:ce}]=await Promise.all([db.from("profiles").select("role,phone,city").eq("id",user.id).single(),db.from("contractor_profiles").select("*").eq("user_id",user.id).maybeSingle()]);if(pe)throw pe;if(ce)throw ce;if(p.role!=="contractor"){location.href="/dashboard";return;}const primaryCity=p.city||cp?.service_areas?.[0]||"";setPhone(p.phone||"");setCity(primaryCity);setCompany(cp?.company_name||"");setDescription(cp?.description||"");setServices((cp?.services||[]).join(", "));setAreas((cp?.service_areas||[]).filter((value:string)=>value.trim().toLocaleLowerCase("hr-HR")!==primaryCity.trim().toLocaleLowerCase("hr-HR")).join(", "));setWebsite(cp?.website||"");setLogoPath(cp?.logo_path||null);setPortfolioPaths(cp?.portfolio_paths||[]);setSavedBasics(Boolean(cp?.company_name?.trim().length>=2&&primaryCity.trim()&&cp?.services?.some((service:string)=>service.trim())));setProfileUrl(cp?"/izvodac/"+encodeURIComponent(user.id):null);setLoadState("ready");}catch{setLoadState("error");}})();},[]);
+ useEffect(()=>{setEmailConfirmed(new URLSearchParams(window.location.search).get("potvrda")==="uspjeh");(async()=>{try{const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user){location.href="/prijava?role=contractor&next=%2Fizvodac-profil";return;}const [{data:p,error:pe},{data:cp,error:ce}]=await Promise.all([db.from("profiles").select("role,phone,city").eq("id",user.id).single(),db.from("contractor_profiles").select("*").eq("user_id",user.id).maybeSingle()]);if(pe)throw pe;if(ce)throw ce;if(p.role!=="contractor"){location.href="/dashboard";return;}const primaryCity=p.city||cp?.service_areas?.[0]||"";setPhone(p.phone||"");setCity(primaryCity);setCompany(cp?.company_name||"");setDescription(cp?.description||"");setServices((cp?.services||[]).join(", "));setAreas((cp?.service_areas||[]).filter((value:string)=>value.trim().toLocaleLowerCase("hr-HR")!==primaryCity.trim().toLocaleLowerCase("hr-HR")).join(", "));setWebsite(cp?.website||"");setLogoPath(cp?.logo_path||null);setPortfolioPaths(cp?.portfolio_paths||[]);setSavedBasics(Boolean(cp?.company_name?.trim().length>=2&&cp?.service_areas?.some((area:string)=>area.trim())&&cp?.services?.some((service:string)=>service.trim())));setProfileUrl(cp?"/izvodac/"+encodeURIComponent(user.id):null);setLoadState("ready");}catch{setLoadState("error");}})();},[]);
+ useEffect(()=>{
+  if(loadState!=="ready")return;
+  const target=contractorFieldFromHash(window.location.hash);
+  if(!target)return;
+  const field=document.getElementById(target);
+  if(field instanceof HTMLInputElement){field.focus({preventScroll:true});field.scrollIntoView({block:"center"});}
+ },[loadState]);
  async function save(e:React.FormEvent){
   e.preventDefault();if(loadState!=="ready"||saving)return;setSaving(true);setMessage("");
   const uploadedPaths:string[]=[];let cleanupWarning="";
@@ -52,7 +63,7 @@ export default function IzvodacProfil(){
   finally{setSaving(false);}
  }
  const onboardingItems=[
-  {number:"01",title:"Osnovni podaci",description:"Naziv obrta, matični grad i usluge pomažu klijentima da te pronađu.",status:savedBasics?"Spremljeno":"Za dopuniti",done:savedBasics,href:"#contractor-company",action:"Uredi podatke",external:false},
+  {number:"01",title:"Osnovni podaci",description:"Naziv obrta, matični grad i usluge pomažu klijentima da te pronađu.",status:savedBasics?"Spremljeno":"Za dopuniti",done:savedBasics,href:!company.trim()?"#contractor-company":!splitList(services).length?"#contractor-services":!city.trim()?"#contractor-city":"#contractor-company",action:"Uredi podatke",external:false},
   {number:"02",title:"Galerija radova",description:"Pokaži završene projekte. Dodaj do 12 fotografija svojih radova.",status:portfolioPaths.length>0?portfolioPaths.length+" / 12 spremljeno":"Nema fotografija",done:portfolioPaths.length>0,href:"#contractor-gallery",action:portfolioPaths.length>0?"Uredi galeriju":"Dodaj fotografije",external:false},
   {number:"03",title:"Javni prikaz",description:"Pogledaj zadnju spremljenu verziju profila očima klijenta.",status:profileUrl?"Dostupan":"Još nije dostupan",done:Boolean(profileUrl),href:profileUrl??"#contractor-save",action:profileUrl?"Pogledaj javni profil":"Spremi prvi profil",external:Boolean(profileUrl)},
  ];
@@ -73,6 +84,7 @@ export default function IzvodacProfil(){
    </li>)}
   </ol>
  </section>
+ {savedBasics&&<p style={{margin:"0 0 18px"}}><Link href="/dashboard#otvoreni-projekti" className="btn light">Idi na otvorene projekte →</Link></p>}
  <form className="form" onSubmit={save}>
   <div className="field"><label htmlFor="contractor-city">Matični grad</label><input id="contractor-city" required maxLength={100} value={city} onChange={e=>setCity(e.target.value)} placeholder="Npr. Osijek"/></div>
   <div className="field"><label htmlFor="contractor-areas">Ostali gradovi i područja rada (odvoji zarezima)</label><input id="contractor-areas" aria-describedby="contractor-areas-hint" value={areas} onChange={e=>setAreas(e.target.value)} placeholder="Npr. Đakovo, Vukovar, Vinkovci"/><small id="contractor-areas-hint" className="muted">Matični grad automatski se dodaje na prvo mjesto. Možeš navesti do 30 gradova i područja.</small></div>
