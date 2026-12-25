@@ -40,7 +40,7 @@ export default function Kalkulator(){
       <p className="calc-source"><a href={current.source_url} target="_blank" rel="noreferrer">Izvor: {current.source_name} ↗</a></p>{current.valid_until&&<p className="calc-muted">Vrijedi do: {date(current.valid_until)}</p>}
       {current.region==="Hrvatska"&&region!=="Hrvatska"&&<p className="notice">Ovo je nacionalni orijentir, ne lokalno potvrđena cijena za {region}.</p>}
      </div>}
-     {current&&<div className="calc-toolbar" style={{marginTop:16}}><div className="field"><label htmlFor="calc-quantity">Količina ({current.unit})</label><input id="calc-quantity" type="number" min="0.01" max="1000000" step="0.01" inputMode="decimal" value={quantity} onChange={e=>setQuantity(e.target.value)}/></div><div style={{display:"flex",alignItems:"end"}}><button type="button" onClick={addItem} disabled={!validQuantity} style={{width:"100%"}}>＋ Dodaj u procjenu</button></div></div>{addedMessage&&<p className="calc-added-feedback" role="status">{addedMessage}</p>}}
+     {current&&<><div className="calc-toolbar" style={{marginTop:16}}><div className="field"><label htmlFor="calc-quantity">Količina ({current.unit})</label><input id="calc-quantity" type="number" min="0.01" max="1000000" step="0.01" inputMode="decimal" value={quantity} onChange={e=>setQuantity(e.target.value)}/></div><div style={{display:"flex",alignItems:"end"}}><button type="button" onClick={addItem} disabled={!validQuantity} style={{width:"100%"}}>＋ Dodaj u procjenu</button></div></div>{addedMessage&&<p className="calc-added-feedback" role="status">{addedMessage}</p>}</>}
     </>}
    </div>
 
