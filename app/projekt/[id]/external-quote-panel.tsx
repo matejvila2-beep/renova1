@@ -27,7 +27,7 @@ export default function ExternalQuotePanel({projectId,clientId,budgetEur,city}:{
   try{
    const {data:{session}}=await db.auth.getSession();
    if(!session?.access_token)throw new Error("Sesija je istekla. Prijavi se ponovno.");
-   const response=await fetch("/api/ai/review-external-quote",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({quoteId:saved.id,city,projectBudget})});
+   const response=await fetch("/api/ai/review-external-quote",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({quoteId:saved.id,city,projectBudget:budgetEur})});
    const result=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(result.error||"AI analiza trenutačno nije dostupna.");
    setAnalysis(result.analysis);setMessage("AI analiza ponude je gotova. Provjeri izdvojene stavke i pitanja za izvođača.");
