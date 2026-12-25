@@ -2,6 +2,8 @@ name: RENOVA Pro authenticated smoke
 on:
   push:
     branches: [internal-renova-pro-integrated-auth-smoke]
+  pull_request:
+    branches: [preview/renova-pro-integrated]
   workflow_dispatch:
 permissions:
   contents: read
