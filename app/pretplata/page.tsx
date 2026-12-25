@@ -79,6 +79,6 @@ export default function Pretplata(){
    </article>)}
   </section>
   <section className="section"><div className="band"><div><div className="eyebrow" style={{color:"#d8f36a"}}>Bez sitnih slova</div><h2>Prvo izgradi posao. Paket odaberi kad ti zatreba.</h2><p>Besplatni paket aktivira se pri registraciji izvođača. Plaćeni paket aktivira se nakon potvrde uspješnog plaćanja.</p></div><Link className="btn lime" href="/prijava?role=contractor">Otvori RENOVA račun ↗</Link></div></section>
-  <p className="muted" style={{fontSize:13,textAlign:"center",marginTop:24}}>Plaćeni paketi trenutačno koriste Stripe testni način rada; stvarna naplata kartice nije uključena. Prikazane cijene su informativne.</p>
+  <p className="muted" style={{fontSize:13,textAlign:"center",marginTop:24}}>Plaćeni paketi i online naplata još nisu aktivirani. Prikazane cijene služe kao informacija o planiranim paketima; odabir plaćenog paketa trenutačno ne pokreće naplatu.</p>
  </div></main>;
 }
