@@ -90,13 +90,14 @@ begin
   select p.client_id,p.title into v_client_id,v_project_title
   from public.projects p where p.id=new.project_id;
 
-  if new.completion_requested_at is not null
-     and (tg_op='INSERT' or old.completion_requested_at is distinct from new.completion_requested_at) then
-    perform private.create_renova_notification(
-      v_client_id,new.project_id,'task_completion_requested',
-      'Izvođač je prijavio završetak faze',
-      'Faza "'||new.title||'" označena je spremnom za tvoju provjeru u projektu "'||coalesce(v_project_title,'Renovacija')||'".'
-    );
+  if new.completion_requested_at is not null then
+    if tg_op='INSERT' or old.completion_requested_at is distinct from new.completion_requested_at then
+      perform private.create_renova_notification(
+        v_client_id,new.project_id,'task_completion_requested',
+        'Izvođač je prijavio završetak faze',
+        'Faza "'||new.title||'" označena je spremnom za tvoju provjeru u projektu "'||coalesce(v_project_title,'Renovacija')||'".'
+      );
+    end if;
   end if;
 
   if new.is_completed is true and (tg_op='INSERT' or old.is_completed is distinct from new.is_completed) then
