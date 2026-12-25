@@ -2,11 +2,11 @@ begin;
 
 select plan(12);
 
-select has_function('private','notify_quote_activity','quote notification trigger function exists');
-select has_function('private','notify_change_order_activity','change-order notification trigger function exists');
-select has_function('private','notify_task_milestones','task milestone notification trigger function exists');
-select has_function('private','notify_project_budget_overrun','budget alert trigger function exists');
-select has_function('private','notify_milestone_dispute_activity','dispute notification trigger function exists');
+select has_function('private','notify_quote_activity',ARRAY[]::text[],'quote notification trigger function exists');
+select has_function('private','notify_change_order_activity',ARRAY[]::text[],'change-order notification trigger function exists');
+select has_function('private','notify_task_milestones',ARRAY[]::text[],'task milestone notification trigger function exists');
+select has_function('private','notify_project_budget_overrun',ARRAY[]::text[],'budget alert trigger function exists');
+select has_function('private','notify_milestone_dispute_activity',ARRAY[]::text[],'dispute notification trigger function exists');
 select ok(
  exists(select 1 from pg_trigger where tgrelid='public.quotes'::regclass and tgname='notify_quote_activity' and not tgisinternal),
  'quote insert and decision events create notifications'
