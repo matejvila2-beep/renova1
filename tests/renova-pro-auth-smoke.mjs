@@ -8,7 +8,8 @@ import { createServerClient } from "@supabase/ssr";
 const localApi = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const service = process.env.SERVICE_ROLE_KEY;
-const origin = "http://127.0.0.1:3100";
+// Match the Next listener hostname and its absolute Request URL on local HTTP.
+const origin = "http://localhost:3100";
 const dbContainer = "supabase_db_renova-pro-auth-smoke";
 const verifyLocal = () => {
  assert.ok(localApi && ["127.0.0.1", "localhost"].includes(new URL(localApi).hostname), "Supabase endpoint must be loopback");
@@ -77,7 +78,7 @@ const post=(cookie="",requestOrigin=origin)=>fetch(origin+"/api/pro/quote-print"
  method:"POST",headers:{cookie,origin:requestOrigin},body:new URLSearchParams({quote}),redirect:"manual",
 });
 assert.equal((await post()).status,401,"Anonymous print gate");
-assert.equal((await post(users.owner.cookie,"http://127.0.0.1:9999")).status,403,"Cross-origin print gate");
+assert.equal((await post(users.owner.cookie,"http://localhost:9999")).status,403,"Cross-origin print gate");
 for (const label of labels) {
  const paid=label==="owner"||label==="other", cookie=users[label].cookie;
  const page=await fetch(origin+"/ponude-radionica",{headers:{cookie},redirect:"manual"});
