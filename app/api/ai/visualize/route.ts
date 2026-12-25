@@ -56,7 +56,6 @@ export async function POST(request: Request) {
 
     const { data: quotaAllowed, error: quotaError } = await supabase.rpc("consume_renova_ai_quota", {
       p_feature: "visualize",
-      p_daily_limit: 5,
     });
     if (quotaError) {
       console.error("RENOVA AI visualization quota check failed", quotaError.message);
