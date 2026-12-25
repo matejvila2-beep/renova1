@@ -58,6 +58,13 @@ export default function NoviProjekt(){
  const [authState,setAuthState]=useState<"checking"|"guest"|"ready"|"error">("checking");
  const [loginHref,setLoginHref]=useState("/prijava?role=client&next=%2Fnovi-projekt");
  function projectLoginHref(){return "/prijava?role=client&next="+encodeURIComponent("/novi-projekt"+window.location.search);}
+ function chooseStarterRoom(room:string){
+  setType(room);
+  const target=new URL(window.location.href);
+  target.searchParams.set("room",room);
+  window.history.replaceState(window.history.state,"",target.pathname+target.search);
+  setLoginHref(projectLoginHref());
+ }
  const preview=templates[type]||templates.Stan;
  useEffect(()=>{let active=true;setLoginHref(projectLoginHref());
   (async()=>{try{const db=createClient();const {data,error}=await db.auth.getSession();
@@ -67,7 +74,7 @@ export default function NoviProjekt(){
  },[]);
  useEffect(()=>{let active=true;const params=new URLSearchParams(window.location.search);const ideaTitle=(params.get("idea")||"").trim().slice(0,100);const ideaStyle=(params.get("style")||"").trim().slice(0,60);const ideaRoom=params.get("room");
  if(ideaTitle){setInspirationTitle(ideaTitle);setTitle("Renovacija: "+ideaTitle);setDescription("Inspiracija: "+ideaTitle+(ideaStyle?" ("+ideaStyle+")":"")+".");}
- if(ideaRoom==="Kuhinja"||ideaRoom==="Kupaonica")setType(ideaRoom);
+ if(ideaRoom==="Kuhinja"||ideaRoom==="Kupaonica"||ideaRoom==="Stan"||ideaRoom==="Kuća")setType(ideaRoom);
  const id=params.get("contractor");const ids=(params.get("contractors")||"").split(",").filter(Boolean);if(id){setTargetContractor(id);setSelectedContractors([id]);}else if(ids.length){setSelectedContractors(ids.slice(0,10));}(async()=>{try{const db=createClient();const {data,error}=await db.from("contractor_profiles").select("user_id,company_name,service_areas,services").limit(200);if(error)throw error;if(!active)return;setContractors(data||[]);if(id){const chosen=(data||[]).find(x=>x.user_id===id);if(chosen?.company_name)setTargetName(chosen.company_name);else{setSelectedContractors([]);setMessage("Odabrani izvođač više nije dostupan. Možeš nastaviti bez izravnog odabira.");}}}catch(e){if(active)setMessage(e instanceof Error?"Ne mogu učitati popis izvođača: "+e.message:"Ne mogu učitati popis izvođača.");}})();return()=>{active=false;}},[]);
  async function submit(e:React.FormEvent){
   e.preventDefault();setBusy(true);setMessage("");
@@ -100,6 +107,7 @@ export default function NoviProjekt(){
     <span className="start-kicker">TVOJ PROJEKT · PRVI KORAK</span>
     <h2 id="project-start-title">Od prve ideje<br/>do konkretnog plana.</h2>
     <p>{inspirationTitle?"Ponesi odabranu ideju u projekt i prilagodi je svom prostoru.":"Opiši prostor, pripremi okvirni plan i odluči kome želiš poslati upit."}</p>
+    <fieldset className="start-rooms"><legend>Što renoviraš?</legend><div>{["Kupaonica","Kuhinja","Stan","Kuća"].map(room=><button type="button" key={room} aria-pressed={type===room} onClick={()=>chooseStarterRoom(room)}>{room}</button>)}</div></fieldset>
     <Link className="btn lime start-primary" href={loginHref}>Prijavi se ili izradi račun <span aria-hidden="true">↗</span></Link>
     <small>Vratit ćeš se na ovaj korak, s istom inspiracijom ili izvođačem.</small>
    </div>
@@ -118,6 +126,12 @@ export default function NoviProjekt(){
     .project-start-main h2{color:#fff;font-size:clamp(1.7rem,3.8vw,3rem);line-height:1.06;letter-spacing:-.04em;margin:.55em 0 .45em}
     .project-start-main p{color:#e1ede5;max-width:39ch;line-height:1.55;margin:0 0 1.25em}
     .project-start-main small{display:block;color:#e1ede5;margin-top:12px;line-height:1.5}
+    .start-rooms{border:0;padding:0;margin:0 0 16px;min-width:0}
+    .start-rooms legend{padding:0 0 6px;font-weight:700;font-size:.85rem}
+    .start-rooms>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+    .start-rooms button{min-height:44px;background:#24513d;border:1px solid #799685;border-radius:12px;box-shadow:none;padding:6px;color:#fff;white-space:normal;overflow-wrap:anywhere}
+    .start-rooms button[aria-pressed=true]{background:#e2efd9;color:#173d2e;border-color:#e2efd9}
+    .start-rooms button:focus-visible{outline:2px solid #dbf78b;outline-offset:2px}
     .project-start-main :global(.start-primary){display:inline-flex;justify-content:center;align-items:center;gap:10px;min-height:48px;white-space:normal;text-align:center;max-width:100%;background:#dbf78b;color:#173d2e}
     .project-start-steps{padding:clamp(12px,3vw,26px);background:#f4f7f1;border-radius:20px;min-width:0}
     .project-start-steps h3{margin:0 0 12px;color:#173d2e;font-size:1.15rem}
