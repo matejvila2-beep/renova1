@@ -135,7 +135,8 @@ export async function POST(request: Request) {
     const form = new URLSearchParams();
     form.set("mode", "payment");
     form.set("locale", "hr");
-    // Start with cards only; async bank-debit methods need extra transfer-reversal handling.\n    form.set("payment_method_types[0]", "card");
+    // Start with cards only; async bank-debit methods need extra transfer-reversal handling.
+    form.set("payment_method_types[0]", "card");
     form.set("billing_address_collection", "required");
     form.set("line_items[0][quantity]", "1");
     form.set("line_items[0][price_data][currency]", "eur");
