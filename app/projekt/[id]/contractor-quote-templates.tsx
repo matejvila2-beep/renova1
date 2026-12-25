@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
+import Link from "next/link";
 import {createClient} from "@/lib/supabase/client";
 
 type TemplateItem={name:string;quantity:string;unit:string;unitPrice:string;category:string;vatRate:string;priceIncludesVat:boolean};
@@ -11,7 +12,7 @@ function isTemplateItem(value:unknown):value is TemplateItem{
 }
 
 export default function ContractorQuoteTemplates({draft,canSave,append}:{draft:TemplateItem[];canSave:boolean;append:(items:TemplateItem[])=>void}){
- const [access,setAccess]=useState(false);
+ const [access,setAccess]=useState<"checking"|"free"|"pro">("checking");
  const [templates,setTemplates]=useState<TemplateSummary[]>([]);
  const [selected,setSelected]=useState("");
  const [name,setName]=useState("");
@@ -23,11 +24,12 @@ export default function ContractorQuoteTemplates({draft,canSave,append}:{draft:T
    try{
     const db=createClient();
     const {data:allowed,error}=await db.rpc("has_contractor_pro");
-    if(stopped||error||allowed!==true)return;
+    if(stopped||error||typeof allowed!=="boolean")return;
+    if(!allowed){setAccess("free");return;}
     const {data,error:listError}=await db.from("contractor_quote_templates").select("id,title").order("created_at",{ascending:false}).limit(50);
     if(stopped||listError)return;
     setTemplates((data||[]) as TemplateSummary[]);
-    setAccess(true);
+    setAccess("pro");
    }catch{/* Leave the free composer available if the Pro feature is unavailable. */}
   }
   void load();return()=>{stopped=true;};
@@ -69,7 +71,12 @@ export default function ContractorQuoteTemplates({draft,canSave,append}:{draft:T
   }catch{setMessage("Predložak nije obrisan. Pokušaj ponovno.");}
   finally{setBusy(false);}
  }
- if(!access)return null;
+ if(access==="checking")return null;
+ if(access==="free")return <aside className="panel" style={{marginBottom:16}} aria-label="Opcija RENOVA Pro">
+  <strong>Često šalješ slične ponude?</strong>
+  <p className="muted" style={{margin:"6px 0"}}>Pro predlošci pamte stavke za idući put. Ovu ponudu možeš sastaviti i poslati ručno bez pretplate.</p>
+  <Link href="/pretplata#primjer-predloska">Pogledaj primjer predloška ↗</Link>
+ </aside>;
  return <section className="panel" aria-labelledby="quote-template-title" style={{marginBottom:16}}>
   <span className="eyebrow">RENOVA Pro</span>
   <h3 id="quote-template-title">Moji predlošci ponuda</h3>

@@ -122,7 +122,7 @@ export default function Pretplata() {
      <p className="kicker">{offer?.mode === "test" ? "TESTNI PRO · NEMA STVARNE NAPLATE" : offer?.mode === "live" ? "RENOVA PRO · MJESEČNA PRETPLATA" : "PRO U PRIPREMI · KUPOVNJA NIJE OTVORENA"}</p>
      <h2>Ponude bez prepisivanja</h2>
      <p>Često šalješ slične ponude? Spremi stavke kao svoj predložak. Za sljedeći posao promijeni količine, cijene i uvjete umjesto da počinješ ispočetka.</p>
-     <ul><li>Privatni predlošci za radove koje ponavljaš</li><li>Kopija predloška kao početak nove ponude, bez mijenjanja izvornika</li><li>Ti provjeravaš i šalješ ponudu. Ništa se ne šalje samo.</li></ul>
+     <ul><li>Privatni predlošci za radove koje ponavljaš</li><li>Kopija predloška kao početak nove ponude, bez mijenjanja izvornika</li><li>Radionica za ponude tvojim klijentima, i bez RENOVA upita</li><li>Ispis ili PDF koji dijeliš sam. Ništa se ne šalje samo.</li></ul>
      {!offer && billingMode === "disabled" ? <a className="btn lime" href="#primjer-predloska">Pogledaj primjer predloška</a> : <div className="billing-box">
       {offer ? <>
       <p className="offer-amount"><strong>{euro.format(offer.amountMinor / 100)}</strong> mjesečno{offer.mode === "test" ? " · testni iznos" : offer.taxTreatment === "inclusive" ? " · porez uključen" : " · bez primjenjivog poreza"}</p>
