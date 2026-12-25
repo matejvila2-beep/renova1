@@ -68,7 +68,7 @@ export async function POST(request: Request) {
 
     const plan = key.split("_")[0];
     const interval = key.endsWith("_year") ? "year" : "month";
-    const appUrl = (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://renova-dom.eu").replace(/\\/+$/, "");
+    const appUrl = (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://renova-dom.eu").replace(/\/+$/, "");
     const form = new URLSearchParams();
     form.set("mode", "subscription");
     form.set("line_items[0][price]", priceId);
