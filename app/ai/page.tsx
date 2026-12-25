@@ -151,7 +151,7 @@ export default function AI() {
     <main className="page">
       <div className="wrap">
         <nav className="nav">
-          <Link className="logo" href="/">RENOVA<span>.</span></Link>
+          <Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link>
           <Link href="/dashboard">Nadzorna ploča</Link>
         </nav>
 

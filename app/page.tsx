@@ -29,7 +29,7 @@ export default function Home() {
     <main className="home-modern">
       <div className="wrap">
         <nav className="nav">
-          <Link className="logo" href="/">RENOVA<span>.</span></Link>
+          <Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link>
           <div className="navlinks">
             <Link href="/inspiracija">Inspiracija</Link>
             <a href="#kako">Kako funkcionira</a>
@@ -102,7 +102,7 @@ export default function Home() {
           <Link className="btn lime" href={signedIn ? "/novi-projekt" : "/prijava?role=client&next=%2Fnovi-projekt"}>Pokreni RENOVA priču ↗</Link>
           <div className="cta-orbit" />
         </section>
-        <footer className="home-footer"><Link className="logo" href="/">RENOVA<span>.</span></Link><span>Bolji prostor počinje dobrom idejom.</span><Link href="/o-nama">O nama ↗</Link></footer>
+        <footer className="home-footer"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><span>Bolji prostor počinje dobrom idejom.</span><Link href="/o-nama">O nama ↗</Link></footer>
       </div>
 
       <style jsx>{`

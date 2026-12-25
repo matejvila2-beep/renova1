@@ -38,7 +38,7 @@ export default function InspiracijaPage() {
   return (
     <main className="page inspiration-page">
       <div className="wrap">
-        <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><div className="navlinks"><Link href="/kalkulator">Kalkulator</Link><Link href="/izvodaci">Izvođači</Link><Link href="/ai">AI Studio</Link><Link className="btn" href="/novi-projekt">Moj projekt ↗</Link></div></nav>
+        <nav className="nav"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><div className="navlinks"><Link href="/kalkulator">Kalkulator</Link><Link href="/izvodaci">Izvođači</Link><Link href="/ai">AI Studio</Link><Link className="btn" href="/novi-projekt">Moj projekt ↗</Link></div></nav>
         <header className="inspiration-hero">
           <div className="eyebrow">RENOVA / INSPIRACIJA</div>
           <h1>Pronađi ideju.<br /><span>Stvori svoj prostor.</span></h1>
@@ -60,7 +60,7 @@ export default function InspiracijaPage() {
           </article>)}</div> : <div className="empty-saved"><div>♡</div><h3>{showSaved ? "Još nema spremljenih ideja." : "Nema ideja za odabrane filtre."}</h3><p>{showSaved ? "Dodirni srce na ideji koja ti se sviđa i pronaći ćeš je ovdje." : "Pokušaj odabrati drugi prostor ili stil."}</p><button className="btn light" type="button" onClick={() => { setRoom("Sve"); setStyle("Svi stilovi"); setShowSaved(false); }}>Prikaži sve ideje</button></div>}
         </section>
         <section className="inspiration-next"><div><span className="eyebrow">SLJEDEĆI KORAK</span><h2>Pronašao si inspiraciju?<br />Sada je učini svojom.</h2><p>Učitaj fotografiju svog prostora i istraži kako bi mogao izgledati u odabranom stilu.</p></div><Link className="btn lime" href="/ai">Otvori RENOVA AI Studio ↗</Link></section>
-        <footer className="inspiration-footer"><Link className="logo" href="/">RENOVA<span>.</span></Link><Link href="/o-nama">O nama</Link><span>Bolji prostor počinje dobrom idejom.</span></footer>
+        <footer className="inspiration-footer"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><Link href="/o-nama">O nama</Link><span>Bolji prostor počinje dobrom idejom.</span></footer>
       </div>
       <style jsx>{`
         .inspiration-hero{padding:75px 0 62px;border-bottom:1px solid #e1e8df}.inspiration-hero h1{font:800 clamp(48px,7vw,78px)/1.02 Manrope;letter-spacing:-4px;margin:20px 0}.inspiration-hero h1 span{color:#78945a}.inspiration-hero>p{max-width:570px;color:#68776f;font-size:17px;line-height:1.8}.inspiration-hero-actions{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-top:27px}.inspiration-hero-actions>span{font-size:12px;color:#7a897f;font-weight:700}
