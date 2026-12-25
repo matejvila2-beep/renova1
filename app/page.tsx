@@ -5,9 +5,9 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 const spaces = [
-  { label: "Dnevni boravak", tag: "PROSTOR ZA ŽIVOT", href: "/ai", number: "01" },
+  { label: "Dnevni boravak", tag: "PROSTOR ZA ŽIVOT", href: "/novi-projekt", number: "01" },
   { label: "Kuhinja", tag: "SRCE DOMA", href: "/kalkulator", number: "02" },
-  { label: "Kupaonica", tag: "MALI LUKSUZ", href: "/ai", number: "03" },
+  { label: "Kupaonica", tag: "MALI LUKSUZ", href: "/novi-projekt", number: "03" },
   { label: "Cijeli dom", tag: "VELIKA PROMJENA", href: "/izvodaci", number: "04" },
 ];
 
@@ -37,8 +37,6 @@ export default function Home() {
             <a href="#kako" onClick={() => setMobileMenuOpen(false)}>Kako funkcionira</a>
             <Link href="/kalkulator" onClick={() => setMobileMenuOpen(false)}>Kalkulator</Link>
             <Link href="/izvodaci" onClick={() => setMobileMenuOpen(false)}>Izvođači</Link>
-            <Link href="/ai" onClick={() => setMobileMenuOpen(false)}>AI Studio</Link>
-            <Link href="/pretplata" onClick={() => setMobileMenuOpen(false)}>Paketi</Link>
             <Link onClick={() => setMobileMenuOpen(false)} className="btn" href={accountHref}>{accountLabel}</Link>
           </div>
         </nav>
@@ -52,10 +50,10 @@ export default function Home() {
         <div className="cinema-content">
           <div className="cinema-kicker"><span /> RENOVACIJA, ALI PAMETNIJE</div>
           <h1>Prostor kakav želiš.<br /><em>Put do njega bez kaosa.</em></h1>
-          <p>Pronađi inspiraciju, vizualiziraj svoje ideje i organiziraj renovaciju — sve na jednom mjestu.</p>
+          <p>Pronađi inspiraciju, isplaniraj troškove, poveži se s provjerenim izvođačima i prati renovaciju — sve na jednom mjestu.</p>
           <div className="cinema-actions">
             <Link className="btn lime" href={signedIn ? "/novi-projekt" : "/prijava?role=client&next=%2Fnovi-projekt"}>Započni svoj projekt <span>↗</span></Link>
-            <Link className="cinema-link" href="/ai">Istraži AI Studio <span>→</span></Link>
+            <Link className="cinema-link" href="/kalkulator">Procijeni troškove <span>→</span></Link>
           </div>
         </div>
         <div className="cinema-bottom"><span>IDEJE KOJE POSTAJU PROSTORI</span><span className="scroll-cue">POMAKNI PREMA DOLJE <b>↓</b></span></div>
@@ -83,7 +81,7 @@ export default function Home() {
             <div className="space-copy">
               <span className="eyebrow">TVOJA SLJEDEĆA IDEJA</span>
               <h3>{["Mjesto za trenutke koji traju.", "Prostor u kojem sve počinje.", "Mali rituali, veliki užitak.", "Dom koji raste s tobom."][activeSpace]}</h3>
-              <p>Isprobaj drugačiji stil, složi okvirni budžet i pretvori inspiraciju u konkretan plan.</p>
+              <p>Istraži ideje, složi okvirni budžet i pretvori inspiraciju u konkretan plan.</p>
               <Link className="text-link" href={spaces[activeSpace].href}>Istraži mogućnosti <span>↗</span></Link>
             </div>
           </div>
@@ -93,7 +91,7 @@ export default function Home() {
           <div className="section-topline"><span className="eyebrow">OD IDEJE DO GOTOVOG PROSTORA</span><span className="section-index">02 — JEDNOSTAVNO</span></div>
           <h2>Ti zamišljaš. <span>RENOVA povezuje.</span></h2>
           <div className="journey-grid">
-            <Link href="/ai" className="journey-card"><span className="journey-no">01 / OSMISLI</span><div className="journey-icon">✳</div><h3>Vizualiziraj ideju</h3><p>Učitaj fotografiju prostora i istraži novi izgled uz AI Studio.</p><span className="journey-arrow">Otvori AI Studio ↗</span></Link>
+            <Link href="/novi-projekt" className="journey-card"><span className="journey-no">01 / POKRENI</span><div className="journey-icon">✳</div><h3>Opiši svoju renovaciju</h3><p>Unesi vrstu prostora, grad, površinu, budžet i radove koje želiš izvesti.</p><span className="journey-arrow">Kreiraj projekt ↗</span></Link>
             <Link href="/kalkulator" className="journey-card"><span className="journey-no">02 / ISPLANIRAJ</span><div className="journey-icon">⌁</div><h3>Isplaniraj budžet</h3><p>Procijeni troškove i pripremi realniji plan prije početka radova.</p><span className="journey-arrow">Otvori kalkulator ↗</span></Link>
             <Link href="/izvodaci" className="journey-card"><span className="journey-no">03 / POVEŽI SE</span><div className="journey-icon">↗</div><h3>Pronađi stručnjake</h3><p>Pregledaj izvođače i pošalji upit za svoj projekt.</p><span className="journey-arrow">Pregledaj izvođače ↗</span></Link>
           </div>
