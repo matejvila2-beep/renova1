@@ -64,7 +64,7 @@ export default function AI() {
     if (next && (next.size < 1 || next.size > 8 * 1024 * 1024)) {
       setFile(null);
       setPreview("");
-      setError("Fotografija mora biti veća od 0 i manja od 8 MB.");
+      setError("Fotografija mora biti veća od 0 i ne smije prelaziti 8 MB.");
       return;
     }
     setFile(next);
