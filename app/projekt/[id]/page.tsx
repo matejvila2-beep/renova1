@@ -51,6 +51,7 @@ export default function Projekt(){
  const [expenseBusy,setExpenseBusy]=useState(false);
  const [items,setItems]=useState<WorkItem[]>([newItem()]);
  const [quoteBusy,setQuoteBusy]=useState(false);
+ const [quoteDecisionBusy,setQuoteDecisionBusy]=useState(false);
  const [description,setDescription]=useState("");
  const [note,setNote]=useState("");
  const [msg,setMsg]=useState("");
@@ -210,10 +211,26 @@ export default function Projekt(){
   try{const db=createClient();const {error}=await db.rpc("decide_contractor_interest",{p_interest_id:interestId,p_decision:decision});if(error)throw error;setSuccess(decision==="accepted"?"Interes je prihvaćen. Izvođač sada može sudjelovati u razgovoru; izmjene projekta ostaju pod tvojom kontrolom.":"Interes je odbijen.");await load();}
   catch(e){setError(e instanceof Error?e.message:"Ne mogu spremiti odluku.");}finally{setInterestBusy(false);}
  }
- async function decide(qid:string,status:string){
-  setError("");setSuccess("");
-  try{const db=createClient();const {error}=await db.from("quotes").update({status}).eq("id",qid);if(error)throw error;setSuccess(status==="accepted"?"Ponuda je prihvaćena.":"Ponuda je odbijena.");await load();}
-  catch(e){setError(e instanceof Error?e.message:"Greška pri odluci.");}
+ async function decide(qid:string,status:"accepted"|"rejected"){
+  const quote=quotes.find(item=>item.id===qid);
+  if(!client||!quote||quote.status!=="sent"||project?.status==="quoted"||project?.status==="in_progress"||project?.status==="completed"||project?.status==="cancelled"){
+   setError("Ova ponuda više nije dostupna za odluku. Osvježi projekt i provjeri trenutačni status.");
+   return;
+  }
+  const amount=formatEUR(Number(quote.total_eur));
+  const prompt=status==="accepted"
+   ? "Prihvaćanjem ponude izvođača "+(quote.company_name||"")+" u iznosu "+amount+" odabireš ga za ovaj projekt. Jesi li provjerio/la opseg radova, materijale, PDV i rokove?"
+   : "Želiš li odbiti ponudu izvođača "+(quote.company_name||"")+" u iznosu "+amount+"? Ova odluka šalje se izvođaču.";
+  if(!window.confirm(prompt))return;
+  setError("");setSuccess("");setQuoteDecisionBusy(true);
+  try{
+   const db=createClient();
+   const {error}=await db.from("quotes").update({status}).eq("id",qid).eq("status","sent");
+   if(error)throw error;
+   setSuccess(status==="accepted"?"Ponuda je prihvaćena. Provjeri dogovorene rokove i sljedeće korake s izvođačem.":"Ponuda je odbijena.");
+   await load();
+  }catch(e){setError(e instanceof Error?e.message:"Greška pri odluci.");}
+  finally{setQuoteDecisionBusy(false);}
  }
  async function submitActualOutcome(e:React.FormEvent){
   e.preventDefault();setError("");setSuccess("");
@@ -436,7 +453,7 @@ export default function Projekt(){
        </div>:<p className="notice" style={{margin:"12px 0"}}>Ponuda nema strukturiranu razradu stavki. Ukupan iznos je prikazan, ali opseg radova i materijala nije moguće detaljno usporediti.</p>}
        <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center",marginTop:10}}><button type="button" className="light" onClick={()=>exportQuotePdf(q)}>Ispiši / Spremi kao PDF</button>{q.id===lowestQuote?.id&&<span className="pill">Najniža aktivna ponuda</span>}</div>
       </div>
-      {q.status==="sent"&&project.status!=="quoted"&&<div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button onClick={()=>decide(q.id,"accepted")}>Prihvati</button><button className="light" onClick={()=>decide(q.id,"rejected")}>Odbij</button></div>}
+      {q.status==="sent"&&project.status!=="quoted"&&project.status!=="in_progress"&&project.status!=="completed"&&project.status!=="cancelled"&&<div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" disabled={quoteDecisionBusy} onClick={()=>decide(q.id,"accepted")}>{quoteDecisionBusy?"Spremam…":"Prihvati ponudu"}</button><button type="button" className="light" disabled={quoteDecisionBusy} onClick={()=>decide(q.id,"rejected")}>Odbij ponudu</button></div>}
      </div>;
     })}{quotes.length===0&&<p className="muted">Još nema pristiglih ponuda.</p>}</div>
     <ExternalQuotePanel projectId={id} clientId={profile.id} budgetEur={project.budget_eur==null?null:Number(project.budget_eur)} city={project.city||""}/>
