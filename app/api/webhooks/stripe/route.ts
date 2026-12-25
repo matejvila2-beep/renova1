@@ -49,22 +49,29 @@ export async function POST(request: Request) {
 
   try {
     const event = JSON.parse(rawBody);
-    const connectEventTypes = [
+    const object = event?.data?.object || {};
+    const hasRenovaPaymentId = typeof object?.metadata?.renova_payment_id === "string"
+      && object.metadata.renova_payment_id.length > 0;
+    const connectPaymentEventTypes = [
       "checkout.session.completed",
       "checkout.session.async_payment_succeeded",
       "checkout.session.async_payment_failed",
       "checkout.session.expired",
       "payment_intent.succeeded",
       "payment_intent.payment_failed",
+    ];
+    const connectChargeEventTypes = [
       "charge.refunded",
       "charge.dispute.created",
       "charge.dispute.closed",
     ];
-    if (connectEventTypes.includes(String(event?.type || ""))) {
+    // This endpoint also handles RENOVA contractor subscriptions. Never consume a
+    // subscription Checkout event as a marketplace payment event.
+    if ((connectPaymentEventTypes.includes(String(event?.type || "")) && hasRenovaPaymentId)
+      || connectChargeEventTypes.includes(String(event?.type || ""))) {
       await processStripeConnectEvent(event);
       return NextResponse.json({ received: true });
     }
-    const object = event?.data?.object || {};
     let subscriptionId: string | null = null;
     if (event.type === "checkout.session.completed") {
       subscriptionId = typeof object.subscription === "string" ? object.subscription : object.subscription?.id || null;
