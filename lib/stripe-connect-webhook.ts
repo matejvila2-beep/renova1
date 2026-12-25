@@ -78,7 +78,7 @@ export async function processStripeConnectEvent(event: any): Promise<{ duplicate
             refunded_at: now,
             last_error: null,
             updated_at: now,
-          }).eq("payment_intent_id", paymentIntentId).in("status", ["paid", "refund_pending", "refunded"]);
+          }).eq("payment_intent_id", paymentIntentId).in("status", ["paid", "refund_pending", "disputed", "partially_refunded", "refunded"]);
           if (error) throw error;
         } else if (refundStatus === "failed" || refundStatus === "canceled") {
           const { error } = await db.from("project_milestone_payments").update({
@@ -110,16 +110,30 @@ export async function processStripeConnectEvent(event: any): Promise<{ duplicate
     } else if (event.type === "charge.dispute.created" || event.type === "charge.dispute.closed") {
       const paymentIntentId = typeof object.payment_intent === "string" ? object.payment_intent : object.payment_intent?.id;
       if (paymentIntentId) {
-        const status = event.type === "charge.dispute.created" ? "disputed"
-          : object.status === "won" ? "paid"
-          : object.status === "lost" ? "disputed"
-          : "disputed";
-        const { error } = await db.from("project_milestone_payments").update({
-          status,
-          paid_at: status === "paid" ? now : undefined,
+        const created = event.type === "charge.dispute.created";
+        const { error: disputeError } = await db.from("project_milestone_payments").update({
+          stripe_dispute_id: object.id || null,
+          stripe_dispute_status: String(object.status || (created ? "needs_response" : "unknown")),
+          disputed_at: created ? now : null,
           updated_at: now,
-        }).eq("payment_intent_id", paymentIntentId).not("status", "in", "(refunded,partially_refunded)");
-        if (error) throw error;
+        }).eq("payment_intent_id", paymentIntentId);
+        if (disputeError) throw disputeError;
+
+        if (created) {
+          const { error } = await db.from("project_milestone_payments").update({
+            status: "disputed",
+            updated_at: now,
+          }).eq("payment_intent_id", paymentIntentId)
+            .not("status", "in", "(refund_pending,refunded,partially_refunded)");
+          if (error) throw error;
+        } else if (object.status === "won") {
+          const { error } = await db.from("project_milestone_payments").update({
+            status: "paid",
+            paid_at: now,
+            updated_at: now,
+          }).eq("payment_intent_id", paymentIntentId).eq("status", "disputed");
+          if (error) throw error;
+        }
       }
     } else if (event.type === "v2.core.account.updated") {
       const accountId = String(object?.id || event?.related_object?.id || "");
