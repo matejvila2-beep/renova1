@@ -96,7 +96,7 @@ export async function processStripeConnectEvent(event: any): Promise<{ duplicate
           status,
           paid_at: status === "paid" ? now : undefined,
           updated_at: now,
-        }).eq("payment_intent_id", paymentIntentId);
+        }).eq("payment_intent_id", paymentIntentId).not("status", "in", "(refunded,partially_refunded)");
         if (error) throw error;
       }
     } else if (event.type === "v2.core.account.updated") {
