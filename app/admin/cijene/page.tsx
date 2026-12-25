@@ -6,7 +6,8 @@ import {createClient} from "@/lib/supabase/client";
 type Source={id:string;source_name:string;source_url:string;active:boolean;last_checked_at:string|null;last_http_status:number|null;changed_since_last_check:boolean;last_error:string|null};
 type Contribution={id:number;city:string|null;property_type:string|null;area_m2:number|null;total_eur:number;accepted_at:string};
 type LineSample={id:string;name:string;category:string;quantity:number;unit:string;unit_price_eur:number;vat_rate_percent:number;price_includes_vat:boolean;line_total_eur:number;quote:any};
-type Rollup={city:string|null;category:string;item_name:string;unit:string;sample_count:number;p25_eur:number;median_eur:number;p75_eur:number;latest_quote_created_at:string};\ntype BenchmarkHealth={id:string;region:string;observed_on:string;confidence:string;is_active:boolean};
+type Rollup={city:string|null;category:string;item_name:string;unit:string;sample_count:number;p25_eur:number;median_eur:number;p75_eur:number;latest_quote_created_at:string};
+type BenchmarkHealth={id:string;region:string;observed_on:string;confidence:string;is_active:boolean};
 export default function AdminCijene(){
  const [loading,setLoading]=useState(true),[error,setError]=useState(""),[allowed,setAllowed]=useState(false);
  const [sources,setSources]=useState<Source[]>([]),[contributions,setContributions]=useState<Contribution[]>([]),[lineSamples,setLineSamples]=useState<LineSample[]>([]),[rollups,setRollups]=useState<Rollup[]>([]),[benchmarks,setBenchmarks]=useState<BenchmarkHealth[]>([]);
@@ -25,7 +26,11 @@ export default function AdminCijene(){
  useEffect(()=>{load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[]);
  async function reviewed(id:string){const db=createClient();const {error}=await db.from("price_sources").update({changed_since_last_check:false}).eq("id",id);if(error){setError(error.message);return;}setSources(rows=>rows.map(r=>r.id===id?{...r,changed_since_last_check:false}:r));}
  const money=(n:number)=>Number(n).toLocaleString("hr-HR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
- const date=(v:string|null)=>v?new Date(v).toLocaleString("hr-HR"):"Još nije provjereno";\n const daysOld=(v:string)=>Math.max(0,Math.floor((Date.now()-new Date(v+"T12:00:00").getTime())/86400000));\n const failedSources=sources.filter(s=>s.last_error||!s.last_http_status||s.last_http_status<200||s.last_http_status>=300).length;\n const staleBenchmarks=benchmarks.filter(b=>b.is_active&&daysOld(b.observed_on)>180).length;\n const lowConfidence=benchmarks.filter(b=>b.is_active&&b.confidence==="low").length;
+ const date=(v:string|null)=>v?new Date(v).toLocaleString("hr-HR"):"Još nije provjereno";
+ const daysOld=(v:string)=>Math.max(0,Math.floor((Date.now()-new Date(v+"T12:00:00").getTime())/86400000));
+ const failedSources=sources.filter(s=>s.last_error||!s.last_http_status||s.last_http_status<200||s.last_http_status>=300).length;
+ const staleBenchmarks=benchmarks.filter(b=>b.is_active&&daysOld(b.observed_on)>180).length;
+ const lowConfidence=benchmarks.filter(b=>b.is_active&&b.confidence==="low").length;
  if(loading)return <main className="page"><div className="wrap"><p>Učitavam nadzor cijena…</p></div></main>;
  if(!allowed)return <main className="page"><div className="wrap"><section className="panel"><h1>Pristup nije dopušten</h1><Link href="/dashboard">Nadzorna ploča</Link></section></div></main>;
  return <main className="page"><div className="wrap"><nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><Link href="/admin">← Admin panel</Link></nav>
