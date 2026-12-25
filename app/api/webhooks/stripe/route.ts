@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     const observedAt = new Date().toISOString();
     const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     if (subscriptionId) {
-      const subscription = await stripeGet(`/v1/subscriptions/${encodeURIComponent(subscriptionId)}`, stripeKey);
+      const subscription = await stripeGet(`/v1/subscriptions/${encodeURIComponent(subscriptionId)}?expand%5B%5D=latest_invoice`, stripeKey);
       const contractorId = subscription?.metadata?.supabase_user_id;
       const plan = subscription?.metadata?.plan;
       const interval = subscription?.metadata?.billing_interval;
@@ -74,7 +74,10 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Pretplata nema valjane RENOVA metapodatke." }, { status: 400 });
       }
       const rawStatus = String(subscription.status || "incomplete");
-      const status = ["active", "trialing", "past_due", "incomplete", "unpaid", "canceled"].includes(rawStatus) ? rawStatus : "incomplete";
+      const latestInvoice = subscription.latest_invoice;
+      const verifiedPayment = latestInvoice?.livemode === false && latestInvoice?.status === "paid" &&
+        latestInvoice?.currency === "eur" && Number.isSafeInteger(latestInvoice.amount_paid) && latestInvoice.amount_paid > 0;
+      const status = rawStatus === "active" && !verifiedPayment ? "incomplete" : ["active", "trialing", "past_due", "incomplete", "unpaid", "canceled"].includes(rawStatus) ? rawStatus : "incomplete";
       const customerId = typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id || null;
       const start = items[0]?.current_period_start ?? subscription.current_period_start;
       const end = items[0]?.current_period_end ?? subscription.current_period_end;
