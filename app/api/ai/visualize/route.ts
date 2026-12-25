@@ -27,6 +27,18 @@ export async function POST(request: Request) {
     const { data: { user }, error: authError } = await supabase.auth.getUser(token);
     if (authError || !user) return NextResponse.json({ error: "Sesija je istekla. Prijavi se ponovno." }, { status: 401 });
 
+    const { data: quotaAllowed, error: quotaError } = await supabase.rpc("consume_renova_ai_quota", {
+      p_feature: "visualize",
+      p_daily_limit: 5,
+    });
+    if (quotaError) {
+      console.error("RENOVA AI visualization quota check failed", quotaError.message);
+      return NextResponse.json({ error: "AI Studio trenutačno nije dostupan. Pokušaj ponovno." }, { status: 503 });
+    }
+    if (!quotaAllowed) {
+      return NextResponse.json({ error: "Dosegnuo si dnevno ograničenje od 5 AI vizualizacija. Pokušaj ponovno sutra." }, { status: 429 });
+    }
+
     const form = await request.formData();
     const image = form.get("image");
     const description = String(form.get("description") || "").trim().slice(0, 1200);
