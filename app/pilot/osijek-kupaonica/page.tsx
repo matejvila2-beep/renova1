@@ -78,7 +78,7 @@ export default function BathroomPilot() {
         </section>
       </div>
       <section className="pilot-faq" aria-labelledby="pilot-faq">
-        <h2 id="pilot-faq">Prije nego usporediš cijene</h2>
+        <h2 id="pilot-faq">Prije nego usporediš cijene</h2><p>Već imaš dvije ponude? <Link href="/pilot/osijek-kupaonica/usporedba">Usporedi ih stavku po stavku ↗</Link></p>
         <details><summary>Što treba biti u usporedivoj ponudi?</summary><p>Opseg radova, rad i materijal, odvoz, PDV, početak i trajanje, jamstvo te što nije uključeno. Ovdje ne računamo cijenu niti potvrđujemo ponudu.</p></details>
         <details><summary>Moram li odmah dati adresu ili fotografije?</summary><p>Ne. Za početni opis dovoljan je grad i okvirna površina. Adresu dijeli tek kad sam dogovoriš obilazak.</p></details>
       </section>
