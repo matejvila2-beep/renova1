@@ -30,6 +30,9 @@ Never paste secret keys into source control, client-side variables, chat, or iss
    - `checkout.session.expired`
    - `payment_intent.succeeded`
    - `charge.refunded`
+   - `refund.created`
+   - `refund.updated`
+   - `refund.failed`
    - `charge.dispute.created`
    - `charge.dispute.closed`
 5. Use the existing `STRIPE_WEBHOOK_SECRET` for the endpoint that serves `/api/webhooks/stripe`.
@@ -38,7 +41,7 @@ Never paste secret keys into source control, client-side variables, chat, or iss
 
 The current implementation uses destination charges and initially accepts cards only. A customer pays RENOVA through Checkout and Stripe transfers the connected contractor's share as part of the charge. RENOVA's application fee is configured per payment through `RENOVA_PLATFORM_FEE_BPS`. Checkout is blocked unless both the connected account's `stripe_transfers` and `payouts` capabilities are active.
 
-Destination charges are not escrow and do not hold money until a milestone is approved. The checkout is created only after the client confirms the milestone. Because this implementation omits `on_behalf_of`, RENOVA is the settlement merchant in Stripe for these destination charges. Stripe debits the platform for destination-charge refunds and disputes; a refund must reverse the connected-account transfer and refund the application fee where appropriate. RENOVA currently records refund/dispute webhook outcomes but does not yet expose an in-app refund action. Complete Stripe's Connect platform setup and obtain legal/accounting review before enabling live payments.
+Destination charges are not escrow and do not hold money until a milestone is approved. The checkout is created only after the client confirms the milestone. Because this implementation omits `on_behalf_of`, RENOVA is the settlement merchant in Stripe for these destination charges. Stripe debits the platform for destination-charge refunds and disputes; a refund must reverse the connected-account transfer and refund the application fee where appropriate. RENOVA's admin panel supports a full refund only for a paid milestone with no unresolved dispute. The Stripe refund request uses `reverse_transfer=true` and `refund_application_fee=true`; ambiguous API outcomes remain locked and can be safely reconciled using the same idempotency key. Partial refunds are not exposed in the admin UI. Complete Stripe's Connect platform setup and obtain legal/accounting review before enabling live payments.
 
 ## Tax and production release
 
@@ -58,3 +61,15 @@ No production flags, live Stripe settings, or production database migrations sho
 ## Initial payment-method scope
 
 Only card payments are enabled in Checkout for the first test pass. SEPA Direct Debit and other delayed payment methods are intentionally not offered until asynchronous transfer failures, skipped transfers, and transfer reversals have dedicated handling and tests.
+
+
+## Administrator refund workflow
+
+1. Open Admin → Plaćanja and locate the paid milestone payment.
+2. Confirm there is no unresolved milestone dispute and review the project evidence before proceeding.
+3. Enter an internal reason and explicitly confirm the full refund.
+4. RENOVA creates a Stripe Refund against the PaymentIntent with both `reverse_transfer=true` and `refund_application_fee=true`.
+5. The payment stays `refund_pending` until Stripe confirms the result. Signed `refund.*` and `charge.refunded` webhook events synchronize the final state.
+6. If the network outcome is ambiguous, do not create a new refund manually. Use “Provjeri / nastavi povrat” to retrieve the known Stripe refund or replay the same idempotent request. If Stripe cannot confirm an outcome, inspect the Stripe Dashboard before taking further action.
+
+The admin action is test-key-only in this implementation. It does not settle contractual disputes, guarantee recovery of funds from a contractor, or make RENOVA an escrow provider.
