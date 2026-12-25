@@ -5,7 +5,7 @@ import {createClient} from "@/lib/supabase/client";
 type Quote={id:string;contractor_id:string;total_eur:number;company_name?:string};
 type Milestone={id:string;title:string;amount_eur:number;due_date:string|null;sort_order:number;status:"planned"|"in_progress"|"submitted"|"approved"|"changes_requested";completion_note:string|null;review_note:string|null;submitted_at:string|null;reviewed_at:string|null};
 type Draft={title:string;amount:string;due_date:string};
-type Dispute={id:string;milestone_id:string;reason:string;status:"open"|"responded"|"resolved";contractor_response:string|null;resolution_note:string|null;created_at:string};
+type Dispute={id:string;milestone_id:string;reason:string;status:"open"|"responded"|"resolved";contractor_response:string|null;resolution_note:string|null;created_at:string};\ntype Evidence={id:string;dispute_id:string;file_name:string;mime_type:string;file_size_bytes:number;created_at:string;signed_url?:string};
 type Payment={id:string;milestone_id:string;status:"creating"|"pending"|"processing"|"paid"|"failed"|"expired"|"refund_pending"|"refunded"|"partially_refunded"|"disputed";amount_eur:number;attempt_number:number};
 const money=(value:number)=>value.toLocaleString("hr-HR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
 const statusLabel:Record<Milestone["status"],string>={planned:"Planirano",in_progress:"U tijeku",submitted:"Čeka potvrdu klijenta",approved:"Potvrđeno",changes_requested:"Potrebne dorade"};
@@ -20,7 +20,7 @@ export default function ProjectPaymentPlan({projectId,quote,isClient,userId}:{pr
  const [disputes,setDisputes]=useState<Dispute[]>([]);
  const [payments,setPayments]=useState<Payment[]>([]);
  const [disputeReason,setDisputeReason]=useState<Record<string,string>>({});
- const [disputeResponse,setDisputeResponse]=useState<Record<string,string>>({});
+ const [disputeResponse,setDisputeResponse]=useState<Record<string,string>>({});\n const [evidence,setEvidence]=useState<Evidence[]>([]);\n const [uploadingEvidence,setUploadingEvidence]=useState<string|null>(null);
  const total=Number(quote.total_eur||0);
  const draftTotal=useMemo(()=>drafts.reduce((sum,row)=>sum+(Number(row.amount)||0),0),[drafts]);
  async function load(){
@@ -30,6 +30,10 @@ export default function ProjectPaymentPlan({projectId,quote,isClient,userId}:{pr
   const {data:disputeData,error:disputeError}=await createClient().from("project_milestone_disputes").select("*").eq("project_id",projectId).order("created_at",{ascending:false});
   if(disputeError)throw disputeError;
   setDisputes((disputeData||[]) as Dispute[]);
+  const {data:evidenceData,error:evidenceError}=await createClient().from("project_milestone_dispute_evidence").select("id,dispute_id,file_name,mime_type,file_size_bytes,created_at,storage_path").eq("project_id",projectId).order("created_at",{ascending:true});
+  if(evidenceError)throw evidenceError;
+  const evidenceWithUrls=await Promise.all((evidenceData||[]).map(async(file:any)=>{const {data:link}=await createClient().storage.from("renova-dispute-evidence").createSignedUrl(file.storage_path,900);return {...file,signed_url:link?.signedUrl};}));
+  setEvidence(evidenceWithUrls as Evidence[]);
   const {data:paymentData,error:paymentError}=await createClient().from("project_milestone_payments").select("id,milestone_id,status,amount_eur,attempt_number").eq("project_id",projectId).order("attempt_number",{ascending:false});
   if(paymentError)throw paymentError;
   setPayments((paymentData||[]) as Payment[]);
@@ -83,6 +87,23 @@ export default function ProjectPaymentPlan({projectId,quote,isClient,userId}:{pr
    if(error)throw error;await load();setNotice("Odgovor je spremljen i dostupan klijentu i administratoru.");
   }catch(error){setNotice(error instanceof Error?error.message:"Ne mogu poslati odgovor.");}
   finally{setBusy(false);}
+ }
+ async function uploadDisputeEvidence(dispute:Dispute,file:File){
+  setUploadingEvidence(dispute.id);setNotice("");
+  try{
+   const allowed=["image/jpeg","image/png","image/webp","application/pdf"];
+   if(!allowed.includes(file.type))throw new Error("Dopušteni su JPG, PNG, WebP i PDF dokumenti.");
+   if(file.size<1||file.size>10*1024*1024)throw new Error("Datoteka mora biti manja od 10 MB.");
+   const extension=file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g,"")||"dat";
+   const storagePath=projectId+"/"+dispute.id+"/"+userId+"/"+crypto.randomUUID()+"."+extension;
+   const db=createClient();
+   const {error:uploadError}=await db.storage.from("renova-dispute-evidence").upload(storagePath,file,{contentType:file.type,upsert:false});
+   if(uploadError)throw uploadError;
+   const {error:recordError}=await db.from("project_milestone_dispute_evidence").insert({dispute_id:dispute.id,project_id:projectId,uploaded_by:userId,storage_path:storagePath,file_name:file.name.slice(0,180),mime_type:file.type,file_size_bytes:file.size});
+   if(recordError)throw recordError;
+   await load();setNotice("Dokaz je sigurno priložen prijavi.");
+  }catch(error){setNotice(error instanceof Error?error.message:"Ne mogu priložiti datoteku.");}
+  finally{setUploadingEvidence(null);}
  }
  async function startMilestonePayment(item:Milestone){
   setBusy(true);setNotice("");
@@ -144,6 +165,12 @@ export default function ProjectPaymentPlan({projectId,quote,isClient,userId}:{pr
        <p style={{whiteSpace:"pre-wrap"}}><strong>Opis klijenta:</strong> {dispute.reason}</p>
        {dispute.contractor_response&&<p style={{whiteSpace:"pre-wrap"}}><strong>Odgovor izvođača:</strong> {dispute.contractor_response}</p>}
        {dispute.resolution_note&&<p style={{whiteSpace:"pre-wrap"}}><strong>Zaključak administratora:</strong> {dispute.resolution_note}</p>}
+       <div style={{marginTop:10}}>
+        <strong>Priloženi dokazi ({evidence.filter(file=>file.dispute_id===dispute.id).length})</strong>
+        {evidence.filter(file=>file.dispute_id===dispute.id).map(file=><div key={file.id} style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",padding:"7px 0"}}><a href={file.signed_url||"#"} target="_blank" rel="noreferrer">{file.file_name}</a><small className="muted">{(file.file_size_bytes/1024/1024).toFixed(2)} MB · {new Date(file.created_at).toLocaleString("hr-HR")}</small></div>)}
+        <label className="btn light" style={{display:"inline-block",marginTop:8,cursor:"pointer"}}>{uploadingEvidence===dispute.id?"Prilažem…":"＋ Priloži fotografiju ili PDF"}<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={!!uploadingEvidence} style={{display:"none"}} onChange={event=>{const file=event.target.files?.[0];if(file)void uploadDisputeEvidence(dispute,file);event.currentTarget.value="";}}/></label>
+        <small className="muted" style={{display:"block",marginTop:5}}>Privatno vidljivo samo sudionicima projekta i administratoru. JPG, PNG, WebP ili PDF · do 10 MB.</small>
+       </div>
        {!isClient&&userId===quote.contractor_id&&dispute.status==="open"&&<div className="form"><div className="field"><label>Odgovor izvođača</label><textarea rows={3} maxLength={2000} value={disputeResponse[dispute.id]||""} onChange={event=>setDisputeResponse(current=>({...current,[dispute.id]:event.target.value}))} placeholder="Odgovori na navode klijenta i navedi što predlažeš…"/></div><button type="button" disabled={busy} onClick={()=>respondDispute(dispute)}>Pošalji odgovor</button></div>}
       </div>)}
       {isClient&&item.status==="submitted"&&<div className="form" style={{marginTop:12}}><div className="field"><label>Napomena (obavezna ako tražiš doradu)</label><textarea rows={2} maxLength={1000} value={review[item.id]||""} onChange={event=>setReview(current=>({...current,[item.id]:event.target.value}))}/></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" disabled={busy} onClick={()=>reviewMilestone(item,true)}>Potvrdi fazu</button><button type="button" className="light" disabled={busy} onClick={()=>reviewMilestone(item,false)}>Zatraži doradu</button></div></div>}
