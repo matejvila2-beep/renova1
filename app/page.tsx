@@ -154,7 +154,111 @@ export default function Home() {
         @media(max-width:760px){.faq-heading{display:block}.faq-heading>p{margin-top:20px}.faq-list summary{font-size:15px;padding:19px 36px 19px 0}.faq-section{padding-bottom:65px}}
         @media(max-width:760px){.contractor-invite{grid-template-columns:1fr;padding:25px 20px;margin-bottom:42px}.contractor-invite-actions{align-items:flex-start;flex-direction:column;gap:13px}.mobile-menu-toggle{display:flex;width:44px;height:44px;min-height:44px;padding:10px;flex-direction:column;justify-content:center;gap:5px;border:1px solid #dfe6dc;border-radius:12px;background:#fff;box-shadow:none}.mobile-menu-toggle span{display:block;width:19px;height:2px;background:#234b3b;border-radius:2px}.home-modern .nav{position:relative;z-index:10}.home-modern .navlinks{display:none;position:absolute;top:calc(100% - 2px);left:0;right:0;width:100%;padding:12px;background:#fff;border:1px solid #e1e8df;border-radius:16px;box-shadow:0 18px 40px rgba(24,52,39,.14);flex-direction:column;align-items:stretch;gap:4px;overflow:visible}.home-modern .navlinks.menu-open{display:flex}.home-modern .navlinks a{padding:11px 12px;border-radius:9px}.home-modern .navlinks a:hover{background:#f1f5ed}.home-modern .navlinks .btn{margin-top:5px;justify-content:center}.cinema-hero{height:680px;min-height:600px}.cinema-content{width:calc(100% - 36px);padding-top:145px}.cinema-content h1{font-size:clamp(43px,11vw,62px);letter-spacing:-2.5px}.cinema-shade{background:linear-gradient(90deg,rgba(9,24,17,.78),rgba(9,24,17,.42)),linear-gradient(0deg,rgba(8,20,14,.55),transparent 55%)}.cinema-bottom{width:calc(100% - 36px);font-size:8px;letter-spacing:1px}.inspiration-section{padding:70px 0 55px}.inspiration-heading{display:block}.inspiration-heading h2,.journey-section>h2{font-size:39px}.inspiration-heading>p{margin-top:18px}.section-index{display:none}.space-tabs{grid-template-columns:repeat(2,1fr)}.space-tab{border-bottom:1px solid #dfe6dc}.space-tab:nth-child(2){border-right:0}.space-tab:nth-child(3),.space-tab:nth-child(4){border-bottom:0}.space-feature{grid-template-columns:1fr;gap:24px}.space-visual{height:310px}.journey-section{padding:50px 0 70px}.journey-grid{grid-template-columns:1fr}.journey-card{padding:23px}.journey-card p{min-height:0}.home-cta{display:block;padding:30px 24px;margin-bottom:42px}.home-cta .btn{margin-top:15px}.home-footer{flex-wrap:wrap}.home-footer>span{order:3;width:100%}}
         @media(prefers-reduced-motion:reduce){.cinema-video,.cta-orbit{animation:none}.journey-card,.space-visual-image{transition:none}.cinema-video{display:none}}
-      `}</style>
+
+
+
+        /* iOS Safari keeps :hover after a tap; never let one menu link look selected */
+        @media(max-width:760px) and (hover:none){
+          .home-modern .navlinks.menu-open>a:not(.btn),
+          .home-modern .navlinks.menu-open>a:not(.btn):hover,
+          .home-modern .navlinks.menu-open>a:not(.btn):active,
+          .home-modern .navlinks.menu-open>a:not(.btn):focus,
+          .home-modern .navlinks.menu-open>a:not(.btn):focus-visible{
+            background:#f8faf6!important;
+            border:1px solid #edf1eb!important;
+            color:#29483b!important;
+            box-shadow:none!important;
+            filter:none!important;
+            transform:none!important;
+          }
+          .home-modern .navlinks.menu-open>a.btn,
+          .home-modern .navlinks.menu-open>a.btn:hover,
+          .home-modern .navlinks.menu-open>a.btn:active,
+          .home-modern .navlinks.menu-open>a.btn:focus{
+            background:#123f30!important;color:#fff!important;
+            box-shadow:0 5px 12px rgba(18,63,48,.15)!important;
+          }
+        }
+        @media(max-width:760px) and (hover:hover) and (pointer:fine){
+          .home-modern .navlinks.menu-open>a:not(.btn):hover{
+            background:#edf4e9;border-color:#dbe8d6;
+          }
+        }
+        /* Consistent states for every mobile menu item */
+        @media(max-width:760px){
+          .home-modern .navlinks.menu-open{
+            background:#fff!important;opacity:1!important;
+            isolation:isolate;overflow:hidden;
+          }
+          .home-modern .navlinks.menu-open>a:not(.btn){
+            background:#f7f9f5!important;
+            border:1px solid #e8eee6!important;
+            border-radius:12px!important;
+            color:#29483b!important;
+            font-size:15px!important;font-weight:650!important;
+            box-shadow:none!important;
+            text-decoration:none!important;
+          }
+          .home-modern .navlinks.menu-open>a:not(.btn):hover,
+          .home-modern .navlinks.menu-open>a:not(.btn):active,
+          .home-modern .navlinks.menu-open>a:not(.btn):focus,
+          .home-modern .navlinks.menu-open>a:not(.btn):focus-visible{
+            background:#f7f9f5!important;
+            border-color:#e8eee6!important;
+            color:#29483b!important;
+            box-shadow:none!important;
+          }
+          .home-modern .navlinks.menu-open>a:not(.btn):focus:not(:focus-visible){outline:none!important}
+          .home-modern .navlinks.menu-open>a:not(.btn):focus-visible{
+            outline:2px solid #83a995!important;outline-offset:1px;
+          }
+          .home-modern .navlinks.menu-open>a.btn,
+          .home-modern .navlinks.menu-open>a.btn:hover,
+          .home-modern .navlinks.menu-open>a.btn:focus,
+          .home-modern .navlinks.menu-open>a.btn:active{
+            background:#123f30!important;color:#fff!important;
+            border:0!important;box-shadow:0 5px 12px rgba(18,63,48,.15)!important;
+          }
+        }
+        /* Centered, balanced mobile navigation dropdown */
+        @media(max-width:760px){
+          .home-modern>.wrap{width:calc(100% - 32px);margin-inline:auto}
+          .home-modern .nav{width:100%;margin-inline:auto}
+          .home-modern .navlinks.menu-open{
+            left:50%;right:auto;transform:translateX(-50%);
+            width:min(420px,calc(100vw - 32px));box-sizing:border-box;
+            display:flex;flex-direction:column;align-items:stretch;
+            justify-content:flex-start;gap:7px;text-align:left;padding:13px;
+            border:1px solid #e8eee6;border-radius:20px;
+            background:rgba(255,255,255,.98);
+            box-shadow:0 18px 48px rgba(16,45,33,.2);
+          }
+          .home-modern .navlinks.menu-open>a{
+            width:100%;height:52px;min-height:52px;max-height:52px;
+            flex:0 0 52px;box-sizing:border-box;display:flex;
+            align-items:center;justify-content:flex-start;text-align:left;
+            padding:8px 14px;margin:0;line-height:1.2;
+            border:1px solid #edf1eb;border-radius:12px;
+            background:#f8faf6;color:#29483b;font-size:15px;font-weight:650;
+            transition:background .15s ease,border-color .15s ease;
+          }
+          .home-modern .navlinks.menu-open>a:active{background:#edf4e9;border-color:#dbe8d6}
+          .home-modern .navlinks.menu-open>a:not(.btn)::after{
+            content:"›";margin-left:auto;color:#7a9183;font-size:22px;font-weight:400;
+          }
+          .home-modern .navlinks.menu-open>a.btn,
+          .home-modern .navlinks.menu-open .btn{
+            width:100%;height:50px;min-height:50px;max-height:50px;
+            flex:0 0 50px;margin:3px 0 0;padding:10px 14px;
+            justify-content:center;text-align:center;border:0;border-radius:14px;
+            background:#123f30;color:#fff;font-size:15px;font-weight:700;
+            box-shadow:0 5px 12px rgba(18,63,48,.15);
+          }
+          .mobile-menu-toggle{flex:0 0 48px;align-items:center;justify-content:center}
+          .home-modern .nav>.logo{display:inline-flex;align-items:center}
+        }
+      `}
+</style>
     </main>
   );
 }
