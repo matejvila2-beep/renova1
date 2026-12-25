@@ -51,10 +51,9 @@ export default function Kalkulator(){
      <div className="calc-actions calc-no-print" style={{marginTop:14}}><button type="button" onClick={()=>window.print()}>Ispiši / Spremi kao PDF</button><button className="light" type="button" onClick={()=>setEstimate([])}>Očisti procjenu</button></div>
      <div className="calc-print-only" style={{marginTop:20}}><p>RENOVA · Informativna procjena renovacije</p><p>Područje: {region} · Datum izrade: {new Date().toLocaleDateString("hr-HR")}</p><p>Procjena nije ponuda izvođača niti jamstvo konačne cijene.</p></div>
     </>}
-   </div></aside>
+   </div></section></aside>
   </div>
    <section className="section calc-no-print"><h2>Kako čitati procjenu</h2><div className="list"><div className="item"><div><strong>Raspon, ne obećanje cijene</strong><p className="muted">Ukupni iznos je zbroj donjih i gornjih granica iz objavljenih izvora. Konačnu cijenu potvrđuje izvođač nakon pregleda prostora.</p></div></div><div className="item"><div><strong>Regionalna i nacionalna cijena nisu isto</strong><p className="muted">Lokalni podaci imaju jasno označeno područje. Nacionalni podaci služe samo kao usporedba.</p></div></div><div className="item"><div><strong>Uzorak je važan</strong><p className="muted">Jedan javni izvor nije isto što i deset prihvaćenih ponuda. Zato prikazujemo broj uzoraka i razinu pouzdanosti.</p></div></div></div></section>
-   </section>
   <div className="panel calc-no-print" style={{marginTop:22}}><h3>Imaš ponudu ili cjenik?</h3><p className="muted">Stvarne, usporedive ponude pomažu RENOVA-i graditi kvalitetniju bazu tržišnih cijena. Objavljene cijene nikad ne prikazujemo kao potvrđenu ponudu izvođača.</p><Link className="btn" href="/prijava">Pokreni projekt ↗</Link></div>
  </div></main>;
 }
