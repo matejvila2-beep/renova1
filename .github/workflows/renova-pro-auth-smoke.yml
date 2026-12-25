@@ -1,0 +1,56 @@
+name: RENOVA Pro authenticated smoke
+on:
+  push:
+    branches: [internal-renova-pro-auth-smoke]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local-auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Run actual local Supabase Auth and PostgREST against Next
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          stack="$RUNNER_TEMP/renova-pro-auth-smoke"
+          mkdir -p "$stack"
+          trap '(cd "$stack" && supabase stop --no-backup >/dev/null 2>&1 || true)' EXIT
+          cd "$stack"
+          supabase init >/dev/null
+          if ! supabase start > "$RUNNER_TEMP/supabase-start.log" 2>&1; then
+            echo "Disposable Supabase could not start."
+            docker ps -a --format '{{.Names}} {{.Status}}'
+            exit 1
+          fi
+          supabase status -o env > "$RUNNER_TEMP/renova-local.env"
+          set -a
+          source "$RUNNER_TEMP/renova-local.env"
+          set +a
+          rm "$RUNNER_TEMP/renova-local.env"
+          [[ "$API_URL" == http://127.0.0.1:* || "$API_URL" == http://localhost:* ]]
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL"
+          export NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
+          export RENOVA_TEST_DB="$(docker ps --filter name=supabase_db_renova-pro-auth-smoke --format '{{.Names}}')"
+          [[ "$RENOVA_TEST_DB" == supabase_db_renova-pro-auth-smoke ]]
+          cd "$root"
+          npm ci --no-audit --no-fund
+          git fetch origin a49fd026ee3b2da477fe33eacaa61d0ecfe5c6d2 59440492c3186642c35d4af3573840a7e6debabd
+          git show a49fd026ee3b2da477fe33eacaa61d0ecfe5c6d2:supabase/migrations/20261226013000_renova_pro_entitlement.sql > "$RUNNER_TEMP/entitlement.sql"
+          git show 59440492c3186642c35d4af3573840a7e6debabd:supabase/migrations/20261226014000_contractor_quote_templates.sql > "$RUNNER_TEMP/templates.sql"
+          export RENOVA_TEST_ENTITLEMENT="$RUNNER_TEMP/entitlement.sql"
+          export RENOVA_TEST_TEMPLATES="$RUNNER_TEMP/templates.sql"
+          npm run build
+          npm run start -- --hostname 127.0.0.1 --port 3100 > "$RUNNER_TEMP/renova-next.log" 2>&1 &
+          node tests/renova-pro-auth-smoke.mjs
