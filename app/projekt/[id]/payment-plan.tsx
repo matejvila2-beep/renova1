@@ -6,6 +6,7 @@ type Quote={id:string;contractor_id:string;total_eur:number;company_name?:string
 type Milestone={id:string;title:string;amount_eur:number;due_date:string|null;sort_order:number;status:"planned"|"in_progress"|"submitted"|"approved"|"changes_requested";completion_note:string|null;review_note:string|null;submitted_at:string|null;reviewed_at:string|null};
 type Draft={title:string;amount:string;due_date:string};
 type Dispute={id:string;milestone_id:string;reason:string;status:"open"|"responded"|"resolved";contractor_response:string|null;resolution_note:string|null;created_at:string};
+type Payment={id:string;milestone_id:string;status:"creating"|"pending"|"processing"|"paid"|"failed"|"expired"|"refunded"|"partially_refunded"|"disputed";amount_eur:number;attempt_number:number};
 const money=(value:number)=>value.toLocaleString("hr-HR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
 const statusLabel:Record<Milestone["status"],string>={planned:"Planirano",in_progress:"U tijeku",submitted:"Čeka potvrdu klijenta",approved:"Potvrđeno",changes_requested:"Potrebne dorade"};
 
@@ -16,7 +17,7 @@ export default function ProjectPaymentPlan({projectId,quote,isClient,userId}:{pr
  const [review,setReview]=useState<Record<string,string>>({});
  const [busy,setBusy]=useState(false);
  const [notice,setNotice]=useState("");
- const [disputes,setDisputes]=useState<Dispute[]>([]);
+ const [disputes,setDisputes]=useState<Dispute[]>([]);\n const [payments,setPayments]=useState<Payment[]>([]);
  const [disputeReason,setDisputeReason]=useState<Record<string,string>>({});
  const [disputeResponse,setDisputeResponse]=useState<Record<string,string>>({});
  const total=Number(quote.total_eur||0);
@@ -27,7 +28,7 @@ export default function ProjectPaymentPlan({projectId,quote,isClient,userId}:{pr
   setRows((data||[]) as Milestone[]);
   const {data:disputeData,error:disputeError}=await createClient().from("project_milestone_disputes").select("*").eq("project_id",projectId).order("created_at",{ascending:false});
   if(disputeError)throw disputeError;
-  setDisputes((disputeData||[]) as Dispute[]);
+  setDisputes((disputeData||[]) as Dispute[]);\n  const {data:paymentData,error:paymentError}=await createClient().from("project_milestone_payments").select("id,milestone_id,status,amount_eur,attempt_number").eq("project_id",projectId).order("attempt_number",{ascending:false});\n  if(paymentError)throw paymentError;\n  setPayments((paymentData||[]) as Payment[]);
  }
  useEffect(()=>{load().catch(error=>setNotice(error.message||"Ne mogu učitati plan."));},[quote.id]);
  function setDraft(index:number,field:keyof Draft,value:string){setDrafts(current=>current.map((row,i)=>i===index?{...row,[field]:value}:row));}
@@ -79,6 +80,18 @@ export default function ProjectPaymentPlan({projectId,quote,isClient,userId}:{pr
   }catch(error){setNotice(error instanceof Error?error.message:"Ne mogu poslati odgovor.");}
   finally{setBusy(false);}
  }
+ async function startMilestonePayment(item:Milestone){
+  setBusy(true);setNotice("");
+  try{
+   const db=createClient();
+   const {data:{session}}=await db.auth.getSession();
+   if(!session)throw new Error("Prijavi se ponovno prije plaćanja.");
+   const response=await fetch("/api/stripe/milestone-checkout",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({milestoneId:item.id})});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok||typeof result.url!=="string")throw new Error(result.error||"Ne mogu otvoriti Stripe naplatu.");
+   window.location.href=result.url;
+  }catch(error){setNotice(error instanceof Error?error.message:"Ne mogu pokrenuti plaćanje faze.");setBusy(false);}
+ }
  async function reviewMilestone(item:Milestone,approved:boolean){
   setBusy(true);setNotice("");
   try{
@@ -118,7 +131,7 @@ export default function ProjectPaymentPlan({projectId,quote,isClient,userId}:{pr
       <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><strong>{item.sort_order}. {item.title}</strong><span className="pill">{statusLabel[item.status]}</span></div>
       <h3 style={{margin:"7px 0"}}>{money(Number(item.amount_eur))}</h3>
       <small className="muted">{item.due_date?"Planirano: "+new Date(item.due_date+"T12:00:00").toLocaleDateString("hr-HR"):"Datum nije zadan"}</small>
-      {item.completion_note&&<p style={{whiteSpace:"pre-wrap"}}><strong>Izvještaj izvođača:</strong><br/>{item.completion_note}</p>}
+      {item.completion_note&&<p style={{whiteSpace:"pre-wrap"}}><strong>Izvještaj izvođača:</strong><br/>{item.completion_note}</p>}{(()=>{const payment=payments.find(p=>p.milestone_id===item.id);return isClient&&item.status==="approved"?<div className="panel" style={{marginTop:12,padding:12}}>{payment?.status==="paid"?<strong>✓ Uplata je potvrđena putem Stripea.</strong>:payment?.status==="processing"||payment?.status==="pending"||payment?.status==="creating"?<p className="muted" style={{margin:0}}>Plaćanje je pokrenuto ili se provjerava. Status će se ažurirati nakon Stripe potvrde.</p>:<><p className="muted" style={{margin:"0 0 8px"}}>Faza je potvrđena. Iznos za plaćanje: {money(Number(item.amount_eur))}.</p><button type="button" disabled={busy} onClick={()=>startMilestonePayment(item)}>{busy?"Otvaram Stripe…":"Plati fazu putem Stripea ↗"}</button></>}</div>:null;})()}
       {isClient&&["submitted","approved","changes_requested"].includes(item.status)&&!disputes.some(d=>d.milestone_id===item.id&&d.status!=="resolved")&&<div className="form" style={{marginTop:12}}><div className="field"><label>Prijavi neslaganje (ako radovi ne odgovaraju dogovoru)</label><textarea rows={2} maxLength={2000} value={disputeReason[item.id]||""} onChange={event=>setDisputeReason(current=>({...current,[item.id]:event.target.value}))} placeholder="Opiši što nije izvedeno prema dogovoru…"/></div><button type="button" className="light" disabled={busy} onClick={()=>openDispute(item)}>Otvori prijavu neslaganja</button></div>}
       {item.review_note&&<p className="muted" style={{whiteSpace:"pre-wrap"}}><strong>Napomena klijenta:</strong> {item.review_note}</p>}
       {isClient&&item.status==="submitted"&&<div className="form" style={{marginTop:12}}><div className="field"><label>Napomena (obavezna ako tražiš doradu)</label><textarea rows={2} maxLength={1000} value={review[item.id]||""} onChange={event=>setReview(current=>({...current,[item.id]:event.target.value}))}/></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" disabled={busy} onClick={()=>reviewMilestone(item,true)}>Potvrdi fazu</button><button type="button" className="light" disabled={busy} onClick={()=>reviewMilestone(item,false)}>Zatraži doradu</button></div></div>}
