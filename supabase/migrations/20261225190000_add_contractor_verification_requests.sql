@@ -74,3 +74,27 @@ create trigger sync_contractor_verification_status
 after update of status on public.contractor_verification_requests
 for each row when (old.status is distinct from new.status)
 execute function private.sync_contractor_verification_status();
+
+-- Prevent contractor-owned profile updates from setting their own verified badge.
+create or replace function private.prevent_contractor_self_verification()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  previous_verified_at timestamptz;
+begin
+  if tg_op = 'UPDATE' then
+    previous_verified_at := old.verified_at;
+  end if;
+  if (select private.current_profile_role()) is distinct from 'admin'::user_role
+     and new.verified_at is distinct from previous_verified_at then
+    raise exception 'RENOVA verification can only be changed by an administrator';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists prevent_contractor_self_verification on public.contractor_profiles;
+create trigger prevent_contractor_self_verification
+before insert or update of verified_at on public.contractor_profiles
+for each row execute function private.prevent_contractor_self_verification();
