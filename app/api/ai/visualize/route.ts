@@ -28,6 +28,11 @@ export async function POST(request: Request) {
     const { data: { user }, error: authError } = await supabase.auth.getUser(token);
     if (authError || !user) return NextResponse.json({ error: "Sesija je istekla. Prijavi se ponovno." }, { status: 401 });
 
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > MAX_IMAGE_BYTES + 128 * 1024) {
+      return NextResponse.json({ error: "Fotografija i podaci prelaze dopuštenu veličinu zahtjeva." }, { status: 413 });
+    }
+
     const form = await request.formData();
     const image = form.get("image");
     const description = String(form.get("description") || "").trim().slice(0, 1200);
