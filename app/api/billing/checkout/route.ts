@@ -14,7 +14,7 @@ const PRICE_IDS: Record<string, string> = {
 
 export async function POST(request: Request) {
   try {
-    if (process.env.STRIPE_BILLING_ENABLED !== "true") {
+    if (process.env.RENOVA_BILLING_ENABLED !== "true" || process.env.STRIPE_BILLING_ENABLED !== "true") {
       return NextResponse.json({ error: "Online naplata još nije aktivirana. RENOVA pretplate su u pripremi." }, { status: 503 });
     }
     const stripeKeyRaw = process.env.STRIPE_SECRET_KEY || process.env.STRIPE_SECRET_KEY2;

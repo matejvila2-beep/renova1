@@ -11,6 +11,9 @@ const ALLOWED_ROOM_TYPES = new Set(["Dnevni boravak", "Kuhinja", "Kupaonica", "S
 const ALLOWED_STYLES = new Set(["Moderni", "Skandinavski", "Japandi", "Mediteranski", "Industrijski", "Minimalistički", "Klasični", "Rustikalni"]);
 
 export async function POST(request: Request) {
+  if (process.env.RENOVA_AI_ENABLED !== "true") {
+    return NextResponse.json({ error: "AI Studio još nije aktiviran na RENOVA platformi." }, { status: 503 });
+  }
   let quotaReservation: { userId: string; requestId: string; admin: any } | null = null;
   const releaseQuota = async () => {
     if (!quotaReservation) return;
