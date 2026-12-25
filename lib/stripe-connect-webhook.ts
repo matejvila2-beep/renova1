@@ -79,11 +79,16 @@ export async function processStripeConnectEvent(event: any): Promise<{ duplicate
         }).eq("payment_intent_id", paymentIntentId);
         if (error) throw error;
       }
-    } else if (event.type === "charge.dispute.created") {
+    } else if (event.type === "charge.dispute.created" || event.type === "charge.dispute.closed") {
       const paymentIntentId = typeof object.payment_intent === "string" ? object.payment_intent : object.payment_intent?.id;
       if (paymentIntentId) {
+        const status = event.type === "charge.dispute.created" ? "disputed"
+          : object.status === "won" ? "paid"
+          : object.status === "lost" ? "refunded"
+          : "disputed";
         const { error } = await db.from("project_milestone_payments").update({
-          status: "disputed",
+          status,
+          paid_at: status === "paid" ? now : undefined,
           updated_at: now,
         }).eq("payment_intent_id", paymentIntentId);
         if (error) throw error;
