@@ -29,10 +29,6 @@ export async function processStripeConnectEvent(event: any): Promise<{ duplicate
     throw new Error("Stripe event ID or type is invalid.");
   }
   const db = serviceClient();
-  const { error: insertError } = await db.from("stripe_connect_webhook_events")
-    .insert({ id: event.id, event_type: event.type });
-  if (insertError?.code === "23505") return { duplicate: true };
-  if (insertError) throw insertError;
 
   try {
     const object = event?.data?.object || {};
@@ -109,9 +105,14 @@ export async function processStripeConnectEvent(event: any): Promise<{ duplicate
       }
     }
 
+    // Persist only after the state changes succeed. If the function
+    // crashes mid-processing, Stripe can safely retry the same event.
+    const { error: insertError } = await db.from("stripe_connect_webhook_events")
+      .insert({ id: event.id, event_type: event.type });
+    if (insertError?.code === "23505") return { duplicate: true };
+    if (insertError) throw insertError;
     return { duplicate: false };
   } catch (error) {
-    await db.from("stripe_connect_webhook_events").delete().eq("id", event.id);
     throw error;
   }
 }
