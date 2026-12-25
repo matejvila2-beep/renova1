@@ -4,6 +4,7 @@ import {useEffect,useMemo,useState} from "react";
 import {useParams} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
 import ExternalQuotePanel from "./external-quote-panel";
+import ContractorQuoteTemplates from "./contractor-quote-templates";
 
 type ProjectUpdate={id:string;title:string;body:string|null;photo_paths:string[];created_at:string};
 type ProjectTask={id:string;phase:string;title:string;weight:number;is_completed:boolean;created_by:string;created_at:string;planned_start:string|null;planned_end:string|null;estimated_cost_eur:number};
@@ -392,6 +393,14 @@ export default function Projekt(){
   </section>:profile?.role==="contractor"&&project.status==="open"&&!ownQuote&&<div className="panel" style={{marginTop:24}}>
    <h2>Sastavi ponudu</h2>
    <p className="muted">Unesi radove, količine, jedinične cijene i uvjete ponude. Ukupni iznos izračunava se automatski iz tvojih stavki.</p>
+   <ContractorQuoteTemplates key={id} draft={items.map(({key,...item})=>item)} canSave={validItems.length===items.length&&total>0} append={template=>{
+    setItems(current=>{
+     const empty=current.length===1&&!current[0].name.trim()&&!current[0].unitPrice;
+     const existing=empty?[]:current;
+     if(existing.length+template.length>12)return current;
+     return [...existing,...template.map(item=>({...item,key:crypto.randomUUID()}))];
+    });
+   }}/>
    <form className="form" onSubmit={offer}>
     <div className="field"><label>Stavke radova i materijala</label>
      <div style={{display:"grid",gap:10}}>
