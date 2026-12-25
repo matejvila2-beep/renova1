@@ -34,10 +34,13 @@ drop policy if exists "Public can read active renovation duration guides" on pub
 create policy "Public can read active renovation duration guides"
   on public.renovation_duration_guides for select
   to anon, authenticated
-  using (
-    is_active = true
-    or (select private.current_profile_role()) = 'admin'::public.user_role
-  );
+  using (is_active = true);
+
+drop policy if exists "Admins can read all renovation duration guides" on public.renovation_duration_guides;
+create policy "Admins can read all renovation duration guides"
+  on public.renovation_duration_guides for select
+  to authenticated
+  using ((select private.current_profile_role()) = 'admin'::public.user_role);
 
 comment on table public.renovation_duration_guides is
   'Transparent planning norms for duration estimates. Planning assumptions must not be presented as measured project statistics.';
