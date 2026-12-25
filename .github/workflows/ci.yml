@@ -2,7 +2,7 @@ name: RENOVA CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'internal-renova-*']
   pull_request:
     branches: [main]
 
