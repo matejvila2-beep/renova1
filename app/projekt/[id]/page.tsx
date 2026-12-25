@@ -45,6 +45,7 @@ export default function Projekt(){
  const [receiptFile,setReceiptFile]=useState<File|null>(null);
  const [expenseBusy,setExpenseBusy]=useState(false);
  const [items,setItems]=useState<WorkItem[]>([newItem()]);
+ const [quoteBusy,setQuoteBusy]=useState(false);
  const [description,setDescription]=useState("");
  const [note,setNote]=useState("");
  const [msg,setMsg]=useState("");
@@ -154,19 +155,18 @@ export default function Projekt(){
  }
 
  async function offer(e:React.FormEvent){
-  e.preventDefault();setError("");setSuccess("");
+  e.preventDefault();setError("");setSuccess("");setQuoteBusy(true);
   try{
    if(validItems.length!==items.length||items.length===0)throw new Error("Provjeri sve stavke radova.");
    if(!Number.isFinite(total)||total<=0)throw new Error("Ukupna cijena mora biti veća od 0 €.");
    if(total>100000000)throw new Error("Ukupna cijena je previsoka. Provjeri unesene iznose.");
    const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("Prijava je istekla.");
    const fullDescription=[description.trim()||"Ponuda radova i materijala.", "",`NETO: ${formatEUR(totalNet)}`,`PDV: ${formatEUR(totalVat)}`,`UKUPNO S PDV-om: ${formatEUR(total)}`].join("\n").slice(0,2950);
-   const {data:createdQuote,error}=await db.from("quotes").insert({project_id:id,contractor_id:user.id,total_eur:Number(total.toFixed(2)),description:fullDescription,status:"sent"}).select("id").single();
+   const {error}=await db.rpc("submit_contractor_quote",{p_project_id:id,p_total_eur:Number(total.toFixed(2)),p_description:fullDescription,p_items:pricedItems.map(item=>({name:item.name.trim(),category:item.category,quantity:item.quantityNumber,unit:item.unit.trim(),unit_price_eur:Number(item.priceNumber.toFixed(2)),vat_rate_percent:Number(item.vatRate),price_includes_vat:item.priceIncludesVat,line_total_eur:Number(item.gross.toFixed(2))}))});
    if(error)throw error;
-   const {error:lineItemsError}=await db.from("quote_line_items").insert(pricedItems.map(item=>({quote_id:createdQuote.id,name:item.name.trim(),category:item.category,quantity:item.quantityNumber,unit:item.unit.trim(),unit_price_eur:Number(item.priceNumber.toFixed(2)),vat_rate_percent:Number(item.vatRate),price_includes_vat:item.priceIncludesVat,line_total_eur:Number(item.gross.toFixed(2))})));
-   if(lineItemsError){await db.from("quotes").delete().eq("id",createdQuote.id);throw lineItemsError;}
    setItems([newItem()]);setDescription("");setSuccess("Ponuda je poslana klijentu.");await load();
   }catch(e){setError(e instanceof Error?e.message:"Greška pri slanju ponude.");}
+  finally{setQuoteBusy(false);}
  }
  async function decide(qid:string,status:string){
   setError("");setSuccess("");
@@ -381,7 +381,7 @@ export default function Projekt(){
     <div className="panel"><small className="muted">Obračun ponude</small><div style={{display:"grid",gap:6,marginTop:8}}><div style={{display:"flex",justifyContent:"space-between",gap:12}}><span>Neto iznos</span><strong>{formatEUR(totalNet)}</strong></div><div style={{display:"flex",justifyContent:"space-between",gap:12}}><span>PDV ukupno</span><strong>{formatEUR(totalVat)}</strong></div><div style={{display:"flex",justifyContent:"space-between",gap:12,borderTop:"1px solid var(--border,#ddd)",paddingTop:8}}><strong>Ukupno s PDV-om</strong><strong>{formatEUR(total)}</strong></div></div><small className="muted">Za svaku stavku PDV se računa prema odabranoj stopi i tome je li unesena jedinična cijena već uključivala PDV. Ukupan iznos je iznos za plaćanje.</small></div>
     <div className="field"><label>Opis ponude</label><textarea rows={8} maxLength={1200} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Opiši opseg radova, rok izvođenja, jamstvo, način plaćanja i druge važne uvjete."/><small className="muted">{description.length}/1200 znakova</small></div>
     <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
-          <button type="submit" disabled={validItems.length!==items.length||total<=0}>Pošalji ponudu klijentu · {formatEUR(total)}</button>
+          <button type="submit" disabled={quoteBusy||validItems.length!==items.length||total<=0}>{quoteBusy?"Šaljem ponudu…":"Pošalji ponudu klijentu · "+formatEUR(total)}</button>
     </div>
        </form>
   </div>}
