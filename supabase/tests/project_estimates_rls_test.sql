@@ -1,5 +1,5 @@
 begin;
-select plan(12);
+select plan(16);
 select ok(to_regclass('public.project_estimates') is not null,'saved project estimates table exists');
 select ok((select relrowsecurity from pg_class where oid='public.project_estimates'::regclass),'estimate table has RLS enabled');
 select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='project_estimates' and cmd='SELECT' and policyname='Project participants read estimates'),'project participants can read estimate snapshots');
@@ -12,5 +12,9 @@ select ok(exists(select 1 from information_schema.columns where table_schema='pu
 select ok(exists(select 1 from pg_constraint where conrelid='public.project_tasks'::regclass and conname='project_tasks_actual_date_order'),'actual dates cannot be reversed');
 select ok(exists(select 1 from pg_constraint where conrelid='public.project_tasks'::regclass and conname='project_tasks_actual_cost_nonnegative'),'actual cost cannot be negative');
 select ok(exists(select 1 from pg_constraint where conrelid='public.project_estimates'::regclass and conname='project_estimates_cost_order'),'estimate cost range is ordered');
+select ok(to_regclass('public.project_phase_actual_rollups') is not null,'consent-based completed phase rollup exists');
+select ok((select reloptions @> array['security_invoker=true'] from pg_class where oid='public.project_phase_actual_rollups'::regclass),'phase rollup uses invoker security');
+select ok(not has_table_privilege('authenticated','public.project_phase_actual_rollups','SELECT'),'authenticated users cannot read aggregate phase rollups directly');
+select ok(has_table_privilege('service_role','public.project_phase_actual_rollups','SELECT'),'service role can read aggregate phase rollups for estimates');
 select * from finish();
 rollback;
