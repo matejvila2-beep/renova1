@@ -751,3 +751,17 @@ button:disabled,.btn[aria-disabled="true"] {
 .one-off-price span{font-size:12px;color:var(--muted);margin-bottom:8px}
 .one-off-price button{white-space:nowrap}
 @media(max-width:760px){.one-off-analysis{grid-template-columns:1fr;padding:20px;gap:16px}.one-off-price{justify-items:stretch}.one-off-price button{width:100%}}
+
+/* Paid offer review report */
+.paid-analysis-report{margin-top:18px;padding:20px;border:1px solid #dce7cf;border-radius:16px;background:#fbfcf8}
+.paid-analysis-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.paid-analysis-head h3{font:800 21px/1.2 Manrope;letter-spacing:-.6px;margin:10px 0}
+.paid-analysis-score{display:grid;justify-items:center;gap:3px;flex:0 0 auto;padding:10px 14px;border-radius:14px;background:#edf4e4}
+.paid-analysis-score strong{font:800 23px Manrope;color:#456a37}
+.paid-analysis-score small{font-size:10px;color:#687767}
+.paid-analysis-report>div:not(.paid-analysis-head){margin-top:14px}
+.paid-analysis-report ul{padding-left:20px;display:grid;gap:6px}
+.paid-analysis-report li{font-size:13px;line-height:1.55}
+.paid-analysis-report>p{line-height:1.65}
+@media(max-width:600px){.paid-analysis-head{flex-direction:column}.paid-analysis-score{justify-items:start}}
+@media print{.paid-analysis-report button{display:none}.paid-analysis-report{break-inside:avoid;border:0}}
