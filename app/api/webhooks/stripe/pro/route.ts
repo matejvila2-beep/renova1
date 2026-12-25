@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
+import { RISK_EVENTS, resolveProRisk } from "@/lib/renova-pro-billing-risk";
 import { createClient } from "@supabase/supabase-js";
 import { getBillingPilot } from "@/lib/renova-billing-pilot";
 
@@ -38,6 +39,22 @@ export async function POST(request: Request) {
   try {
     if (event?.livemode !== false || typeof event?.id !== "string" || typeof event?.type !== "string") {
       return NextResponse.json({ error: "Očekivan je testni Stripe događaj." }, { status: 400 });
+    }
+    if ((RISK_EVENTS as readonly string[]).includes(event.type)) {
+      const resolved = await resolveProRisk(event.type, event.data?.object, pilot.price, path => stripeGet(path, stripeKey));
+      if (resolved.kind !== "hold") {
+        console.warn("RENOVA Pro risk needs review", { eventId: event.id, type: event.type, reason: resolved.reason });
+        return NextResponse.json({ received: true, review: true });
+      }
+      const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { error } = await db.rpc("record_renova_pro_risk_hold", {
+        p_event_id: event.id, p_livemode: false, p_contractor_id: resolved.contractorId,
+        p_customer_id: resolved.customerId, p_subscription_id: resolved.subscriptionId,
+        p_invoice_id: resolved.invoiceId, p_charge_id: resolved.chargeId,
+        p_period_start: resolved.periodStart, p_period_end: resolved.periodEnd, p_reason: resolved.reason,
+      });
+      if (error) throw error;
+      return NextResponse.json({ received: true });
     }
     const handled = ["checkout.session.completed","checkout.session.async_payment_succeeded","customer.subscription.created","customer.subscription.updated","customer.subscription.deleted","invoice.paid","invoice.payment_failed"];
     if (!handled.includes(event.type)) return NextResponse.json({ received: true, ignored: true });

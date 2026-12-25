@@ -5,6 +5,7 @@ on:
       - 'app/api/billing/**'
       - 'app/api/webhooks/stripe/**'
       - 'lib/renova-billing-*.ts'
+      - 'lib/renova-pro-billing-risk.ts'
       - 'supabase/migrations/*renova_pro*'
       - 'tests/billing/**'
       - '.github/workflows/renova-billing.yml'
@@ -36,6 +37,8 @@ jobs:
         run: node tests/billing/checkout-display.cjs
       - name: Verify default-off live billing preflight
         run: node tests/billing/stripe-live-preflight.cjs
+      - name: Verify Endive refund and dispute reconciliation without provider writes
+        run: node tests/billing/stripe-risk.cjs
       - name: Validate lifecycle in a disposable PostgreSQL service
         env:
           PGHOST: 127.0.0.1
@@ -90,6 +93,8 @@ jobs:
           cd "$root"
           npm ci --no-audit --no-fund
           export RENOVA_TEST_ENTITLEMENT="$root/supabase/migrations/20261226013000_renova_pro_entitlement.sql"
+          export RENOVA_TEST_LIFECYCLE="$root/supabase/migrations/20261226013100_renova_pro_webhook_lifecycle.sql"
+          export RENOVA_TEST_RISK="$root/supabase/migrations/20261226013300_renova_pro_risk_hold.sql"
           export RENOVA_TEST_TEMPLATES="$root/supabase/migrations/20261226014000_contractor_quote_templates.sql"
           npm run build
           npm run start -- --hostname localhost --port 3100 > "$RUNNER_TEMP/renova-next.log" 2>&1 &
