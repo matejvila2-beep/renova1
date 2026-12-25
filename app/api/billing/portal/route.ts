@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     if (error || !sub?.stripe_customer_id) {
       return NextResponse.json({ error: "Za ovaj račun još nema Stripe pretplate." }, { status: 404 });
     }
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://renova-platform-eta.vercel.app";
+    const appUrl = (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://renova-dom.eu").replace(/\/+$/, "");
     const form = new URLSearchParams({ customer: sub.stripe_customer_id, return_url: appUrl + "/dashboard" });
     const response = await fetch("https://api.stripe.com/v1/billing_portal/sessions", {
       method: "POST",
