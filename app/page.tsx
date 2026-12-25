@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
+const HERO_POSTER="https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=";
+const HERO_VIDEO="https://videos.pexels.com/video-files/10135156/10135156-hd_1920_1080_30fps.mp4";
+
 const spaces = [
   { label: "Dnevni boravak", tag: "PROSTOR ZA ŽIVOT", href: "/novi-projekt", number: "01" },
   { label: "Kuhinja", tag: "SRCE DOMA", href: "/kalkulator", number: "02" },
@@ -15,6 +18,21 @@ export default function Home() {
   const [signedIn, setSignedIn] = useState(false);
   const [activeSpace, setActiveSpace] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [heroVideoEligible, setHeroVideoEligible] = useState(false);
+  const [heroVideoPaused, setHeroVideoPaused] = useState(false);
+
+  useEffect(() => {
+    const desktopMotion = window.matchMedia("(min-width: 761px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+    const connection = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } }).connection;
+    const update = () => setHeroVideoEligible(desktopMotion.matches && !connection?.saveData);
+    update();
+    desktopMotion.addEventListener("change", update);
+    connection?.addEventListener("change", update);
+    return () => {
+      desktopMotion.removeEventListener("change", update);
+      connection?.removeEventListener("change", update);
+    };
+  }, []);
 
   useEffect(() => {
     const supabase = createClient();
@@ -47,9 +65,10 @@ export default function Home() {
       </div>
 
       <section className="cinema-hero">
-        <video className="cinema-video" autoPlay muted loop playsInline preload="metadata" poster="https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1920">
-          <source src="https://videos.pexels.com/video-files/10135156/10135156-hd_1920_1080_30fps.mp4" type="video/mp4" />
-        </video>
+        <img className="cinema-poster" src={HERO_POSTER+"1000"} srcSet={HERO_POSTER+"640 640w, "+HERO_POSTER+"1000 1000w, "+HERO_POSTER+"1920 1920w"} sizes="100vw" alt="" fetchPriority="high" />
+        {heroVideoEligible&&!heroVideoPaused&&<video className="cinema-video" autoPlay muted loop playsInline preload="none" aria-hidden="true">
+          <source src={HERO_VIDEO} type="video/mp4" />
+        </video>}
         <div className="cinema-shade" />
         <div className="cinema-content">
           <div className="cinema-kicker"><span /> RENOVACIJA, ALI PAMETNIJE</div>
@@ -60,7 +79,7 @@ export default function Home() {
             <Link className="cinema-link" href="/kalkulator">Procijeni troškove <span>→</span></Link>
           </div>
         </div>
-        <div className="cinema-bottom"><span>IDEJE KOJE POSTAJU PROSTORI</span><span className="scroll-cue">POMAKNI PREMA DOLJE <b>↓</b></span></div>
+        <div className="cinema-bottom"><span>IDEJE KOJE POSTAJU PROSTORI</span>{heroVideoEligible&&<button type="button" className="cinema-motion" onClick={()=>setHeroVideoPaused(paused=>!paused)}>{heroVideoPaused?"Pokreni pozadinski video":"Zaustavi pozadinski video"}</button>}<span className="scroll-cue">POMAKNI PREMA DOLJE <b>↓</b></span></div>
       </section>
 
       <div className="wrap">
@@ -128,7 +147,7 @@ export default function Home() {
 
       <style jsx>{`
         .home-modern{overflow:hidden}.mobile-menu-toggle{display:none}.cinema-hero{position:relative;min-height:min(760px,calc(100svh - 90px));height: min(760px, calc(100svh - 90px));min-height:620px;background:#1a2e24;isolation:isolate;color:#fff;overflow:hidden}
-        .cinema-video,.cinema-shade{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.cinema-video{z-index:-2;animation:cinema-zoom 24s ease-in-out infinite alternate}.cinema-shade{z-index:-1;background:linear-gradient(90deg,rgba(9,24,17,.78),rgba(9,24,17,.35) 58%,rgba(9,24,17,.12)),linear-gradient(0deg,rgba(8,20,14,.45),transparent 40%)}
+        .cinema-poster,.cinema-video,.cinema-shade{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.cinema-poster{z-index:-3}.cinema-video{z-index:-2;animation:cinema-zoom 24s ease-in-out infinite alternate}.cinema-shade{z-index:-1;background:linear-gradient(90deg,rgba(9,24,17,.78),rgba(9,24,17,.35) 58%,rgba(9,24,17,.12)),linear-gradient(0deg,rgba(8,20,14,.45),transparent 40%)}
         .cinema-content{width:min(1200px,calc(100% - 56px));margin:auto;padding-top:clamp(110px,17vh,190px);position:relative;z-index:1}.cinema-kicker{display:flex;align-items:center;gap:11px;font-size:11px;font-weight:800;letter-spacing:2.4px;color:#e3efda}.cinema-kicker span{width:8px;height:8px;background:#d9f36b;border-radius:50%;box-shadow:0 0 0 5px #d9f36b30}
         .cinema-content h1{font:800 clamp(48px,7vw,88px)/.99 Manrope;letter-spacing:-4.5px;max-width:900px;margin:26px 0}.cinema-content h1 em{font-style:normal;color:#d9f36b}.cinema-content p{font-size:clamp(16px,1.5vw,19px);line-height:1.75;color:#edf1e9;max-width:570px}.cinema-actions{display:flex;align-items:center;gap:28px;flex-wrap:wrap;margin-top:30px}.cinema-actions .btn{padding:16px 23px}.cinema-link{font-weight:700;color:white}.cinema-link span{color:#d9f36b;margin-left:7px}.cinema-bottom{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);width:min(1200px,calc(100% - 56px));display:flex;justify-content:space-between;font-size:10px;font-weight:800;letter-spacing:2px;color:#e6ece5}.scroll-cue b{color:#d9f36b;font-size:17px;margin-left:9px}
         .inspiration-section{padding:110px 0 90px}.section-topline{display:flex;justify-content:space-between;align-items:center}.section-index{font-size:10px;letter-spacing:1.7px;color:#89958d;font-weight:700}.inspiration-heading{display:flex;justify-content:space-between;align-items:end;gap:35px;margin:28px 0 38px}.inspiration-heading h2,.journey-section>h2{font:800 clamp(36px,5vw,60px)/1.04 Manrope;letter-spacing:-2.7px;margin:0}.inspiration-heading h2 span,.journey-section>h2 span{color:#78945a}.inspiration-heading>p{max-width:390px;color:#68776f;line-height:1.8;margin:0 0 5px}
@@ -143,6 +162,8 @@ export default function Home() {
 
 
 
+        .cinema-motion{min-height:44px;padding:8px 14px;background:#14291dd9;border:1px solid #e8f0e660;color:#fff;font-size:12px;letter-spacing:0;white-space:nowrap}
+        @media(prefers-reduced-motion:reduce){.cinema-video,.cta-orbit{animation:none}}
         .home-modern .mobile-menu-heading,.home-modern .mobile-nav-item-copy small,.home-modern .mobile-menu-account > span{display:none}
         .home-modern .mobile-nav-item-copy strong{font-weight:inherit}
         /* Compact mobile navigation sheet — balanced for small iPhone viewports */
