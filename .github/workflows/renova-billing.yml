@@ -36,3 +36,9 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: local-ci-only
         run: psql -X -f tests/billing/stripe-lifecycle.sql
+      - name: Verify two simultaneous checkout transactions
+        env:
+          PGHOST: 127.0.0.1
+          PGUSER: postgres
+          PGPASSWORD: local-ci-only
+        run: bash tests/billing/stripe-concurrency.sh
