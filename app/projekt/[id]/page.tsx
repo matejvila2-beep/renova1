@@ -72,7 +72,8 @@ export default function Projekt(){
    db.from("project_messages").select("*").eq("project_id",id).order("created_at",{ascending:true}),
    db.from("project_expenses").select("*").eq("project_id",id).order("expense_date",{ascending:false}),
    db.from("project_members").select("user_id").eq("project_id",id).eq("user_id",user.id).maybeSingle(),
-   db.from("contractor_profiles").select("*").eq("user_id",user.id).maybeSingle()
+   db.from("contractor_profiles").select("*").eq("user_id",user.id).maybeSingle(),
+   db.from("contractor_reviews").select("*").eq("project_id",id).maybeSingle()
   ]);
   if(p.error)throw p.error;if(me.error)throw me.error;
   const {data:taskRows,error:taskError}=await db.from("project_tasks").select("*").eq("project_id",id).order("created_at",{ascending:true});
@@ -88,7 +89,7 @@ export default function Projekt(){
    ? await db.from("quote_line_items").select("*").in("quote_id",quoteIds)
    : {data:[] as QuoteLineItem[],error:null};
   if(lineItemsLoadError)throw lineItemsLoadError;
-  if(ex.error)throw ex.error;if(member.error)throw member.error;
+  if(ex.error)throw ex.error;if(member.error)throw member.error;if(rv.error)throw rv.error;
   setIsProjectMember(!!member.data);
   const expenseRows=(ex.data||[]) as ProjectExpense[];
   const expensesWithUrls=await Promise.all(expenseRows.map(async item=>{
