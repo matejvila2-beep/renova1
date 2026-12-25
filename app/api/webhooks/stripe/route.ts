@@ -58,6 +58,7 @@ export async function POST(request: Request) {
       "payment_intent.payment_failed",
       "charge.refunded",
       "charge.dispute.created",
+      "charge.dispute.closed",
       "v2.core.account.updated",
     ];
     if (connectEventTypes.includes(String(event?.type || ""))) {
