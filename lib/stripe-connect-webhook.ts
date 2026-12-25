@@ -49,24 +49,30 @@ export async function processStripeConnectEvent(event: any): Promise<{ duplicate
           : event.type === "checkout.session.completed" && object.payment_status !== "paid" ? "processing"
           : "paid";
         const paymentIntentId = typeof object.payment_intent === "string" ? object.payment_intent : object.payment_intent?.id || null;
-        const { error } = await db.from("project_milestone_payments").update({
+        let query = db.from("project_milestone_payments").update({
           status,
           checkout_session_id: object.id || null,
           payment_intent_id: paymentIntentId,
           paid_at: status === "paid" ? now : null,
           updated_at: now,
         }).eq("id", paymentId);
+        if (status === "paid") query = query.not("status", "in", "(disputed,refunded,partially_refunded)");
+        else query = query.in("status", ["creating", "pending", "processing"]);
+        const { error } = await query;
         if (error) throw error;
       }
     } else if (event.type === "payment_intent.succeeded" || event.type === "payment_intent.payment_failed") {
       if (paymentId) {
         const status = event.type === "payment_intent.succeeded" ? "paid" : "failed";
-        const { error } = await db.from("project_milestone_payments").update({
+        let query = db.from("project_milestone_payments").update({
           status,
           payment_intent_id: object.id || null,
           paid_at: status === "paid" ? now : null,
           updated_at: now,
         }).eq("id", paymentId);
+        if (status === "paid") query = query.not("status", "in", "(disputed,refunded,partially_refunded)");
+        else query = query.in("status", ["creating", "pending", "processing"]);
+        const { error } = await query;
         if (error) throw error;
       }
     } else if (event.type === "charge.refunded") {
