@@ -10,7 +10,7 @@ const HERO_VIDEO="https://videos.pexels.com/video-files/10135156/10135156-hd_192
 const spaces = [
   { label: "Dnevni boravak", tag: "PROSTOR ZA ŽIVOT", href: "/novi-projekt", number: "01" },
   { label: "Kuhinja", tag: "SRCE DOMA", href: "/kalkulator", number: "02" },
-  { label: "Kupaonica", tag: "MALI LUKSUZ", href: "/novi-projekt", number: "03" },
+  { label: "Kupaonica", tag: "MALI LUKSUZ", href: "/novi-projekt?room=Kupaonica", number: "03" },
   { label: "Cijeli dom", tag: "VELIKA PROMJENA", href: "/izvodaci", number: "04" },
 ];
 
@@ -75,7 +75,7 @@ export default function Home() {
           <h1>Prostor kakav želiš.<br /><em>Put do njega bez kaosa.</em></h1>
           <p>Opiši što želiš renovirati, pregledaj izvođače i prati dogovorene radove na jednom mjestu.</p>
           <div className="hero-entry" aria-label="Odaberi kako želiš krenuti">
-            <Link className="hero-entry-card hero-entry-primary" href={signedIn ? "/novi-projekt" : "/prijava?role=client&next=%2Fnovi-projekt"}><span><small>ZA KLIJENTE</small><strong>Započni renovaciju</strong></span><span aria-hidden="true">↗</span></Link>
+            <Link className="hero-entry-card hero-entry-primary" href="/novi-projekt"><span><small>ZA KLIJENTE</small><strong>Započni renovaciju</strong></span><span aria-hidden="true">↗</span></Link>
             <Link className="hero-entry-card hero-entry-secondary" href={signedIn ? "/dashboard" : "/prijava?role=contractor"}><span><small>ZA IZVOĐAČE</small><strong>{signedIn ? "Otvori pregled" : "Predstavi svoj rad"}</strong></span><span aria-hidden="true">↗</span></Link>
           </div>
           <div className="hero-entry-budget"><Link href="/kalkulator">Još planiraš? Procijeni troškove <span aria-hidden="true">→</span></Link></div>
@@ -140,7 +140,7 @@ export default function Home() {
 
         <section className="home-cta">
           <div><span className="eyebrow">TVOJ PROSTOR. TVOJA PRAVILA.</span><h2>Vrijeme je da ideja<br />postane stvarnost.</h2><p>Pokreni projekt i napravi prvi korak prema prostoru kakav želiš.</p></div>
-          <Link className="btn lime" href={signedIn ? "/novi-projekt" : "/prijava?role=client&next=%2Fnovi-projekt"}>Pokreni RENOVA priču ↗</Link>
+          <Link className="btn lime" href="/novi-projekt">Pokreni RENOVA priču ↗</Link>
           <div className="cta-orbit" />
         </section>
         <footer className="home-footer"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><span>Bolji prostor počinje dobrom idejom.</span><div className="home-footer-links"><Link href="/o-nama">O nama ↗</Link><a href="https://www.instagram.com/renova.hr/" target="_blank" rel="noopener noreferrer" aria-label="RENOVA na Instagramu">Instagram ↗</a></div></footer>
