@@ -5,6 +5,7 @@ import {
   getStripeTestSecret,
   stripeConnectEnabled,
   stripeV1Post,
+  StripeRequestError,
 } from "@/lib/stripe-connect";
 
 export const runtime = "nodejs";
@@ -30,6 +31,7 @@ export async function POST(request: Request) {
   if (!context) return NextResponse.json({ error: "Prijavi se ponovno prije plaćanja." }, { status: 401 });
 
   let createdPaymentId: string | null = null;
+  let stripeRequestStarted = false;
   try {
     const body = await request.json().catch(() => ({}));
     const milestoneId = String(body?.milestoneId || "");
@@ -167,6 +169,7 @@ export async function POST(request: Request) {
     form.set("success_url", appUrl + "/projekt/" + project.id + "?payment=success&session_id={CHECKOUT_SESSION_ID}");
     form.set("cancel_url", appUrl + "/projekt/" + project.id + "?payment=cancel");
 
+    stripeRequestStarted = true;
     const session = await stripeV1Post(
       "/v1/checkout/sessions",
       stripeKey,
@@ -186,7 +189,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ url: session.url });
   } catch (error) {
-    if (createdPaymentId) {
+    if (createdPaymentId && (!stripeRequestStarted || (error instanceof StripeRequestError && error.outcomeKnown))) {
       await context.db.from("project_milestone_payments").update({
         status: "failed", last_error: error instanceof Error ? error.message.slice(0, 500) : "Stripe Checkout failed.", updated_at: new Date().toISOString(),
       }).eq("id", createdPaymentId).in("status", ["creating", "pending"]);
