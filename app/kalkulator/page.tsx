@@ -37,13 +37,15 @@ function estimateDuration(lines:EstimateLine[],guides:DurationGuide[]){
   groups.set(guide.sequence_group,group);
  }
  let min=0,max=0,waitingMin=0,waitingMax=0;
- for(const group of groups.values()){
+ const phaseNames:Record<number,string>={1:"Priprema i demontaža",2:"Instalacije",3:"Zidarski i mokri radovi",4:"Završni radovi"};
+ const phases=[...groups.entries()].sort((a,b)=>a[0]-b[0]).map(([number,group])=>{
   const categories=[...group.byCategory.values()];
-  min+=categories.length?Math.max(...categories.map(v=>v.min)):0;
-  max+=categories.length?Math.max(...categories.map(v=>v.max)):0;
-  waitingMin+=group.waitMin;waitingMax+=group.waitMax;
- }
- return {workMin:Math.ceil(min),workMax:Math.ceil(max),waitMin:waitingMin,waitMax:waitingMax,calendarMin:Math.ceil((min+waitingMin)*7/5),calendarMax:Math.ceil((max+waitingMax)*7/5),unknown:[...new Set(unknown)]};
+  const phaseMin=categories.length?Math.max(...categories.map(v=>v.min)):0;
+  const phaseMax=categories.length?Math.max(...categories.map(v=>v.max)):0;
+  min+=phaseMin;max+=phaseMax;waitingMin+=group.waitMin;waitingMax+=group.waitMax;
+  return {name:phaseNames[number]||"Dodatni radovi",workMin:Math.ceil(phaseMin),workMax:Math.ceil(phaseMax),waitMin:group.waitMin,waitMax:group.waitMax};
+ });
+ return {workMin:Math.ceil(min),workMax:Math.ceil(max),waitMin:waitingMin,waitMax:waitingMax,calendarMin:Math.ceil((min+waitingMin)*7/5),calendarMax:Math.ceil((max+waitingMax)*7/5),phases,unknown:[...new Set(unknown)]};
 }
 const CROATIAN_CITIES=["Dubrovnik","Osijek","Pula","Rijeka","Slavonski Brod","Split","Zadar","Zagreb"];
 const money=(n:number)=>new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR",maximumFractionDigits:2}).format(n);
@@ -107,6 +109,7 @@ export default function Kalkulator(){
       <div className="eyebrow">3. Procijenjeno trajanje</div>
       {duration.workMax>0?<><h3 style={{fontFamily:"Manrope",margin:"8px 0"}}>{duration.calendarMin}–{duration.calendarMax} kalendarskih dana</h3><p className="calc-muted">Okvirno {duration.workMin}–{duration.workMax} radnih dana, uz tehnološke pauze za sušenje i vezivanje materijala. Procjena grupira radove po fazama i pretpostavlja da različite ekipe mogu dio poslova izvoditi paralelno.</p></>:<p className="notice">Za odabrane stavke još nemamo normativ trajanja. Ne prikazujemo izmišljeni rok — potrebno je zatražiti procjenu izvođača.</p>}
       {duration.unknown.length>0&&<p className="notice">Za ove kategorije nemamo normativ trajanja: {duration.unknown.join(", ")}. Ukupno trajanje može biti podcijenjeno.</p>}
+      {duration.phases.length>0&&<div style={{display:"grid",gap:9,marginTop:12}}>{duration.phases.map((phase,i)=><div key={phase.name} style={{display:"flex",justifyContent:"space-between",gap:12,padding:"10px 12px",background:"#f7f8f4",borderRadius:10}}><strong>{i+1}. {phase.name}</strong><span className="calc-muted">{phase.workMin}–{phase.workMax} radnih dana{phase.waitMax>0?" + "+phase.waitMin+"–"+phase.waitMax+" dana pauze":""}</span></div>)}</div>}
       <p className="calc-muted">Metodologija: niska pouzdanost, planske pretpostavke produktivnosti ekipe — ne statistika završenih projekata. Nisu uključeni čekanje dozvola, nabava i kašnjenje isporuka, skrivena oštećenja ni promjene opsega. Normativi se mogu zamijeniti stvarnim podacima kako se budu prikupljali dovršeni projekti.</p>
       <div className="calc-no-print" style={{marginTop:10}}><label htmlFor="calc-contingency">Rezerva za nepredviđene troškove</label><select id="calc-contingency" value={contingencyPct} onChange={e=>setContingencyPct(e.target.value)}><option value="5">5% · nizak rizik</option><option value="10">10% · standardna rezerva</option><option value="15">15% · opreznija rezerva</option><option value="20">20% · visoka neizvjesnost</option></select></div>
       <div className="calc-total-grid" style={{marginTop:14}}><div><div className="calc-muted">Budžet s rezervom ({contingencyPct}%)</div><div className="calc-price">{money(riskMin)}{hasStartingPrice?" +":" – "+money(riskMax)}</div></div><div><div className="calc-muted">Rezerva u eurima</div><div className="calc-price">{money(totals.min*Number(contingencyPct)/100)}{hasStartingPrice?" +":" – "+money(totals.max*Number(contingencyPct)/100)}</div></div></div>
