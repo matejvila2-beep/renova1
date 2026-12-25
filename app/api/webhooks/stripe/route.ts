@@ -59,7 +59,6 @@ export async function POST(request: Request) {
       "charge.refunded",
       "charge.dispute.created",
       "charge.dispute.closed",
-      "v2.core.account.updated",
     ];
     if (connectEventTypes.includes(String(event?.type || ""))) {
       await processStripeConnectEvent(event);
