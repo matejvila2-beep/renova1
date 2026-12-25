@@ -8,7 +8,7 @@ export async function POST(request: Request) {
     if (process.env.STRIPE_BILLING_ENABLED !== "true") {
       return NextResponse.json({ error: "Upravljanje pretplatom bit će dostupno nakon aktivacije naplate." }, { status: 503 });
     }
-    const stripeKey = process.env.STRIPE_SECRET_KEY;
+    const stripeKey = process.env.STRIPE_SECRET_KEY || process.env.STRIPE_SECRET_KEY2;
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!stripeKey || !stripeKey.startsWith("sk_test_") || !supabaseUrl || !publishableKey) {
