@@ -1,0 +1,14 @@
+begin;
+select plan(10);
+select has_table('public','project_milestone_dispute_evidence','dispute evidence metadata table exists');
+select ok((select relrowsecurity from pg_class where oid='public.project_milestone_dispute_evidence'::regclass),'evidence metadata has RLS enabled');
+select ok(not has_table_privilege('anon','public.project_milestone_dispute_evidence','SELECT') and not has_table_privilege('anon','public.project_milestone_dispute_evidence','INSERT'),'anonymous users cannot access evidence metadata');
+select ok(has_table_privilege('authenticated','public.project_milestone_dispute_evidence','SELECT') and has_table_privilege('authenticated','public.project_milestone_dispute_evidence','INSERT') and not has_table_privilege('authenticated','public.project_milestone_dispute_evidence','UPDATE') and not has_table_privilege('authenticated','public.project_milestone_dispute_evidence','DELETE'),'authenticated users can only read and add evidence metadata');
+select ok(exists(select 1 from storage.buckets where id='renova-dispute-evidence' and public=false and file_size_limit=10485760),'evidence bucket is private and limited to 10 MB');
+select ok(exists(select 1 from storage.buckets where id='renova-dispute-evidence' and allowed_mime_types @> array['image/jpeg','image/png','image/webp','application/pdf']::text[]),'bucket restricts files to images and PDFs');
+select ok(exists(select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='Dispute participants upload private evidence'),'storage upload policy exists');
+select ok(exists(select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='Dispute participants read private evidence'),'storage read policy exists');
+select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='project_milestone_dispute_evidence' and policyname='Dispute parties read evidence metadata') and exists(select 1 from pg_policies where schemaname='public' and tablename='project_milestone_dispute_evidence' and policyname='Dispute parties upload evidence metadata'),'metadata policies restrict access to dispute parties');
+select ok((select count(*)=4 from pg_constraint where conrelid='public.project_milestone_dispute_evidence'::regclass and contype='c'),'file size, MIME type and path constraints exist');
+select * from finish();
+rollback;
