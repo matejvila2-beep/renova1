@@ -11,8 +11,8 @@ function normalizeWebsite(value:string):string|null{
  return parsed.toString();
 }
 export default function IzvodacProfil(){
- const [company,setCompany]=useState("");const [description,setDescription]=useState("");const [services,setServices]=useState("");const [areas,setAreas]=useState("");const [website,setWebsite]=useState("");const [phone,setPhone]=useState("");const [city,setCity]=useState("");const [message,setMessage]=useState("");const [emailConfirmed,setEmailConfirmed]=useState(false);const [busy,setBusy]=useState(true);const [saving,setSaving]=useState(false);
- useEffect(()=>{setEmailConfirmed(new URLSearchParams(window.location.search).get("potvrda")==="uspjeh");(async()=>{try{const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user){location.href="/prijava";return;}const [{data:p,error:pe},{data:cp,error:ce}]=await Promise.all([db.from("profiles").select("role,phone,city").eq("id",user.id).single(),db.from("contractor_profiles").select("*").eq("user_id",user.id).maybeSingle()]);if(pe)throw pe;if(ce)throw ce;if(p.role!=="contractor"){location.href="/dashboard";return;}const primaryCity=p.city||cp?.service_areas?.[0]||"";setPhone(p.phone||"");setCity(primaryCity);setCompany(cp?.company_name||"");setDescription(cp?.description||"");setServices((cp?.services||[]).join(", "));setAreas((cp?.service_areas||[]).filter((value:string)=>value.trim().toLocaleLowerCase("hr-HR")!==primaryCity.trim().toLocaleLowerCase("hr-HR")).join(", "));setWebsite(cp?.website||"");}catch(e){setMessage(e instanceof Error?e.message:"Ne mogu učitati profil.");}finally{setBusy(false);}})();},[]);
+ const [company,setCompany]=useState("");const [description,setDescription]=useState("");const [logoFile,setLogoFile]=useState<File|null>(null);const [galleryFiles,setGalleryFiles]=useState<File[]>([]);const [logoPath,setLogoPath]=useState<string|null>(null);const [portfolioPaths,setPortfolioPaths]=useState<string[]>([]);const [services,setServices]=useState("");const [areas,setAreas]=useState("");const [website,setWebsite]=useState("");const [phone,setPhone]=useState("");const [city,setCity]=useState("");const [message,setMessage]=useState("");const [emailConfirmed,setEmailConfirmed]=useState(false);const [busy,setBusy]=useState(true);const [saving,setSaving]=useState(false);
+ useEffect(()=>{setEmailConfirmed(new URLSearchParams(window.location.search).get("potvrda")==="uspjeh");(async()=>{try{const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user){location.href="/prijava";return;}const [{data:p,error:pe},{data:cp,error:ce}]=await Promise.all([db.from("profiles").select("role,phone,city").eq("id",user.id).single(),db.from("contractor_profiles").select("*").eq("user_id",user.id).maybeSingle()]);if(pe)throw pe;if(ce)throw ce;if(p.role!=="contractor"){location.href="/dashboard";return;}const primaryCity=p.city||cp?.service_areas?.[0]||"";setPhone(p.phone||"");setCity(primaryCity);setCompany(cp?.company_name||"");setDescription(cp?.description||"");setServices((cp?.services||[]).join(", "));setAreas((cp?.service_areas||[]).filter((value:string)=>value.trim().toLocaleLowerCase("hr-HR")!==primaryCity.trim().toLocaleLowerCase("hr-HR")).join(", "));setWebsite(cp?.website||"");setLogoPath(cp?.logo_path||null);setPortfolioPaths(cp?.portfolio_paths||[]);}catch(e){setMessage(e instanceof Error?e.message:"Ne mogu učitati profil.");}finally{setBusy(false);}})();},[]);
  async function save(e:React.FormEvent){
   e.preventDefault();setSaving(true);setMessage("");
   try{
@@ -25,9 +25,19 @@ export default function IzvodacProfil(){
    const areaList=Array.from(areaMap.values());
    if(areaList.length>30)throw new Error("Možeš navesti najviše 30 gradova/područja rada.");
    const safeWebsite=normalizeWebsite(website);
+   const allowedTypes=["image/jpeg","image/png","image/webp"];
+   if(logoFile&&(!allowedTypes.includes(logoFile.type)||logoFile.size>5*1024*1024))throw new Error("Logotip mora biti JPG, PNG ili WEBP i manji od 5 MB.");
+   if(galleryFiles.some(file=>!allowedTypes.includes(file.type)||file.size>5*1024*1024))throw new Error("Svaka fotografija mora biti JPG, PNG ili WEBP i manja od 5 MB.");
+   if(portfolioPaths.length+galleryFiles.length>12)throw new Error("Galerija može imati najviše 12 fotografija. Ukloni postojeće fotografije prije dodavanja novih.");
+   const upload=async(file:File,kind:string)=>{const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";const path=user.id+"/"+kind+"/"+crypto.randomUUID()+"."+ext;const {error}=await db.storage.from("contractor-media").upload(path,file,{contentType:file.type,upsert:false});if(error)throw error;return path;};
+   let nextLogo=logoPath;let nextPortfolio=[...portfolioPaths];
+   if(logoFile)nextLogo=await upload(logoFile,"logo");
+   for(const file of galleryFiles)nextPortfolio.push(await upload(file,"portfolio"));
    const {error:profileError}=await db.from("profiles").update({phone:phone.trim()||null,city:primaryCity}).eq("id",user.id);if(profileError)throw profileError;
-   const {error}=await db.from("contractor_profiles").upsert({user_id:user.id,company_name:company.trim(),description:description.trim()||null,services:serviceList,service_areas:areaList,website:safeWebsite},{onConflict:"user_id"});if(error)throw error;
-   setAreas(areaList.slice(1).join(", "));setMessage("Profil izvođača je spremljen. Matični grad prikazuje se prvi, a ostali gradovi su dodani kao područja rada.");
+   const {error}=await db.from("contractor_profiles").upsert({user_id:user.id,company_name:company.trim(),description:description.trim()||null,services:serviceList,service_areas:areaList,website:safeWebsite,logo_path:nextLogo,portfolio_paths:nextPortfolio},{onConflict:"user_id"});if(error)throw error;
+   if(logoFile&&logoPath)await db.storage.from("contractor-media").remove([logoPath]);
+   setLogoPath(nextLogo);setPortfolioPaths(nextPortfolio);setLogoFile(null);setGalleryFiles([]);
+   setAreas(areaList.slice(1).join(", "));setMessage("Profil izvođača i fotografije uspješno su spremljeni.");
   }catch(e){setMessage(e instanceof Error?e.message:"Ne mogu spremiti profil.");}
   finally{setSaving(false);}
  }
@@ -38,6 +48,8 @@ export default function IzvodacProfil(){
   <div className="field"><label>Usluge (odvoji zarezima)</label><input required value={services} onChange={e=>setServices(e.target.value)} placeholder="Keramika, vodoinstalacije, adaptacije kupaonica"/></div>
   <div className="field"><label>Opiši svoj posao</label><textarea maxLength={2000} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Iskustvo, način rada, specijalizacija…"/></div>
   <div className="field"><label>Telefon</label><input value={phone} onChange={e=>setPhone(e.target.value)} maxLength={40} placeholder="+385…"/></div>
+  <div className="field"><label>Logotip tvrtke (JPG, PNG ili WEBP, do 5 MB)</label><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setLogoFile(e.target.files?.[0]||null)}/><small className="muted">{logoFile?logoFile.name:logoPath?"Postojeći logotip je spremljen. Odaberi novu sliku za zamjenu.":"Dodaj logotip kako bi klijenti lakše prepoznali tvrtku."}</small></div>
+  <div className="field"><label>Galerija završenih radova (do 12 fotografija, svaka do 5 MB)</label><input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e=>setGalleryFiles(Array.from(e.target.files||[]))}/><small className="muted">{galleryFiles.length?galleryFiles.length+" novih fotografija odabrano":portfolioPaths.length+" fotografija već je spremljeno."}</small></div>
   <div className="field"><label>Web stranica (nije obavezno)</label><input type="url" maxLength={255} value={website} onChange={e=>setWebsite(e.target.value)} placeholder="https://…"/></div>
   <button disabled={saving}>{saving?"Spremam…":"Spremi profil izvođača"}</button>{message&&<div className="notice" role="status">{message}</div>}
  </form>}</div></div></main>;
