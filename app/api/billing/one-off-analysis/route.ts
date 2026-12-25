@@ -102,6 +102,10 @@ export async function POST(request: Request) {
     form.set("metadata[purchase_id]", purchase.id);
     form.set("metadata[quote_id]", quote.id);
     form.set("metadata[user_id]", user.id);
+    form.set("payment_intent_data[metadata][renova_product]", "external_quote_analysis");
+    form.set("payment_intent_data[metadata][purchase_id]", purchase.id);
+    form.set("payment_intent_data[metadata][quote_id]", quote.id);
+    form.set("payment_intent_data[metadata][user_id]", user.id);
     form.set("success_url", appUrl + "/projekt/" + project.id + "?analysis=success&purchase_id=" + purchase.id);
     form.set("cancel_url", appUrl + "/projekt/" + project.id + "?analysis=cancel");
     const response = await fetch("https://api.stripe.com/v1/checkout/sessions", {
