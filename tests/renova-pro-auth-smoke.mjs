@@ -21,11 +21,17 @@ const baseline = `
 create table public.profiles(id uuid primary key references auth.users(id), role text not null);
 create table public.contractor_subscriptions(
  contractor_id uuid primary key references auth.users(id), plan text, status text,
- current_period_end timestamptz, stripe_subscription_id text unique, stripe_livemode boolean);
+ current_period_end timestamptz, stripe_subscription_id text unique, stripe_livemode boolean,
+ billing_interval text, stripe_customer_id text, current_period_start timestamptz,
+ cancel_at_period_end boolean, updated_at timestamptz);
+create table public.stripe_webhook_events(id text primary key,event_type text,stripe_subscription_id text,processed_at timestamptz);
+grant select on public.profiles to service_role;
+grant select,insert,update on public.contractor_subscriptions to service_role;
+grant select,insert on public.stripe_webhook_events to service_role;
 alter table public.profiles enable row level security;
 alter table public.contractor_subscriptions enable row level security;
 `;
-sql(baseline + readFileSync(process.env.RENOVA_TEST_ENTITLEMENT, "utf8") + "\n" + readFileSync(process.env.RENOVA_TEST_TEMPLATES, "utf8") + "\nnotify pgrst, 'reload schema';");
+sql(baseline + readFileSync(process.env.RENOVA_TEST_ENTITLEMENT, "utf8") + "\n" + readFileSync(process.env.RENOVA_TEST_LIFECYCLE, "utf8") + "\n" + readFileSync(process.env.RENOVA_TEST_TEMPLATES, "utf8") + "\nnotify pgrst, 'reload schema';");
 const operator = createClient(localApi, service, { auth: { persistSession: false, autoRefreshToken: false } });
 const labels = ["owner", "other", "free", "expired", "client"];
 const users = {};
@@ -49,7 +55,7 @@ for (const label of labels) {
  users[label] = { id, db, cookie: [...jar].map(([name,value])=>name+"="+encodeURIComponent(value)).join("; ") };
 }
 sql(`insert into renova_private.billing_entitlement_environment (livemode) values (false);
-${["owner","other","expired","client"].map(label=>`insert into public.contractor_subscriptions values ('${users[label].id}','pro','active',now()+interval '${label==="expired"?"-1 day":"1 day"}','sub_${label}',false);`).join("\n")}`);
+${["owner","other","expired","client"].map(label=>`insert into public.contractor_subscriptions (contractor_id,plan,status,current_period_end,stripe_subscription_id,stripe_livemode) values ('${users[label].id}','pro','active',now()+interval '${label==="expired"?"-1 day":"1 day"}','sub_${label}',false);`).join("\n")}`);
 const example={name:"Keramika",quantity:"1,125",unit:"m2",unitPrice:"0,10",category:"Keramika",vatRate:"25",priceIncludesVat:false};
 for (const label of ["owner", "other"]) {
  const { error } = await users[label].db.from("contractor_quote_templates").insert({ title:"Template_"+label, items:[example] });
@@ -95,3 +101,46 @@ for (const label of labels) {
  }
 }
 console.log("Passed local Supabase Auth + RLS and Next HTTP smoke for paid, other paid, free, expired, client and anonymous.");
+
+const transition=users.free;
+const stamp=Date.now();
+const event={
+ p_event_id:"evt_LocalAuthActivation",
+ p_event_type:"invoice.paid",
+ p_subscription_id:"sub_LocalAuthTransition",
+ p_contractor_id:transition.id,
+ p_status:"active",
+ p_customer_id:"cus_LocalAuthTransition",
+ p_period_start:new Date(stamp-3600000).toISOString(),
+ p_period_end:new Date(stamp+86400000).toISOString(),
+ p_cancel_at_period_end:false,
+ p_livemode:false,
+ p_observed_at:new Date(stamp-1000).toISOString(),
+};
+const clientAttempt=await transition.db.rpc("record_renova_pro_subscription",event);
+assert.ok(clientAttempt.error,"Authenticated contractor cannot change subscription state");
+assert.equal((await post(transition.cookie)).status,403,"Print stays gated after unprivileged activation attempt");
+const activate=await operator.rpc("record_renova_pro_subscription",event);
+assert.ok(!activate.error&&activate.data===true,"Service activation snapshot applied");
+assert.equal((await post(transition.cookie)).status,200,"Existing session can print after service activation");
+let page=await fetch(origin+"/ponude-radionica",{headers:{cookie:transition.cookie}});
+assert.ok(page.ok&&(await page.text()).includes("Prikaz za ispis"),"Existing session sees paid workbench");
+const created=await transition.db.from("contractor_quote_templates").insert({title:"Transition_Own",items:[example]});
+assert.ok(!created.error,"Activated contractor can create their own template");
+const activeList=await transition.db.from("contractor_quote_templates").select("title");
+assert.ok(!activeList.error,"Activated contractor can read templates");
+assert.deepEqual(activeList.data.map(row=>row.title),["Transition_Own"],"Activation cannot expose other owners' templates");
+const cancel=await operator.rpc("record_renova_pro_subscription",{
+ ...event,p_event_id:"evt_LocalAuthCancellation",p_event_type:"customer.subscription.deleted",
+ p_status:"canceled",p_observed_at:new Date(stamp).toISOString(),
+});
+assert.ok(!cancel.error&&cancel.data===true,"Service cancellation snapshot applied");
+assert.equal((await post(transition.cookie)).status,403,"Same ongoing session loses print entitlement after cancellation");
+page=await fetch(origin+"/ponude-radionica",{headers:{cookie:transition.cookie}});
+assert.ok(page.ok&&!(await page.text()).includes("Prikaz za ispis"),"Same session loses workbench after cancellation");
+const canceledList=await transition.db.from("contractor_quote_templates").select("title");
+assert.ok(!canceledList.error&&canceledList.data.length===0,"Canceled contractor cannot read even their own template");
+const canceledWrite=await transition.db.from("contractor_quote_templates").insert({title:"Denied_after_cancel",items:[example]});
+assert.ok(canceledWrite.error,"Canceled contractor cannot write templates");
+assert.equal((await post(users.other.cookie)).status,200,"Other paid account remains active after somebody else's cancellation");
+console.log("Passed service-only activation then cancellation against one unchanged real Auth session, template RLS and Next HTTP: 403 → 200 → 403.");
