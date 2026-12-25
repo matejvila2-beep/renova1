@@ -42,6 +42,31 @@ export async function POST(request: Request) {
     const { data: { user }, error: authError } = await supabase.auth.getUser(token);
     if (authError || !user) return NextResponse.json({ error: "Sesija je istekla. Prijavi se ponovno." }, { status: 401 });
 
+    // Image generation is a paid feature: free accounts and trialing subscriptions are not eligible.
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SERVICE_ROLE_KEY;
+    if (!serviceRoleKey) {
+      return NextResponse.json({ error: "AI Studio trenutačno nije potpuno konfiguriran." }, { status: 503 });
+    }
+    const admin = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    }) as any;
+    const { data: subscription, error: subscriptionError } = await admin
+      .from("contractor_subscriptions")
+      .select("plan,status")
+      .eq("contractor_id", user.id)
+      .maybeSingle();
+    if (subscriptionError) {
+      console.error("RENOVA AI paid access check failed", subscriptionError.message);
+      return NextResponse.json({ error: "Ne mogu provjeriti tvoj RENOVA paket. Pokušaj ponovno." }, { status: 503 });
+    }
+    const paidPlan = ["start", "pro", "business"].includes(subscription?.plan || "");
+    if (!paidPlan || subscription?.status !== "active") {
+      return NextResponse.json({
+        error: "AI generiranje slika dostupno je uz aktivan plaćeni RENOVA paket. Besplatni paket i probno razdoblje ne uključuju generiranje slika.",
+        code: "upgrade_required",
+      }, { status: 403 });
+    }
+
     const contentLength = Number(request.headers.get("content-length") || 0);
     if (contentLength > MAX_IMAGE_BYTES + 128 * 1024) {
       return NextResponse.json({ error: "Fotografija i podaci prelaze dopuštenu veličinu zahtjeva." }, { status: 413 });
@@ -70,13 +95,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Sadržaj datoteke ne odgovara odabranom formatu slike." }, { status: 400 });
     }
 
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SERVICE_ROLE_KEY;
-    if (!serviceRoleKey) {
-      return NextResponse.json({ error: "AI Studio trenutačno nije potpuno konfiguriran." }, { status: 503 });
-    }
-    const admin = createClient(supabaseUrl, serviceRoleKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    }) as any;
     const requestId = randomUUID();
     const { data: quotaAllowed, error: quotaError } = await admin.rpc("reserve_renova_ai_quota", {
       p_user_id: user.id,
