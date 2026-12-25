@@ -4,7 +4,7 @@ import {useEffect,useMemo,useState} from "react";
 import {createClient} from "@/lib/supabase/client";
 type Benchmark={id:string;category:string;item_name:string;unit:string;region:string;price_min_eur:number;price_max_eur:number;scope:string;includes:string[];excludes:string[];source_name:string;source_url:string;source_type:string;observed_on:string;valid_until:string|null;confidence:string;sample_count:number};
 type EstimateLine={key:string;benchmark:Benchmark;quantity:number};
-const CROATIAN_CITIES=["Bjelovar","Čakovec","Dubrovnik","Gospić","Karlovac","Koprivnica","Krapina","Osijek","Pazin","Požega","Pula","Rijeka","Šibenik","Sisak","Slavonski Brod","Split","Varaždin","Vinkovci","Virovitica","Vukovar","Zadar","Zagreb"];
+const CROATIAN_CITIES=["Dubrovnik","Osijek","Pula","Rijeka","Slavonski Brod","Split","Zadar","Zagreb"];
 const money=(n:number)=>new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR",maximumFractionDigits:2}).format(n);
 const date=(v:string)=>new Date(v+"T12:00:00").toLocaleDateString("hr-HR");
 function confidence(v:string,n:number){if(v==="high"&&n>=10)return "Visoka pouzdanost";if(v==="medium"&&n>=3)return "Srednja pouzdanost";return "Ograničen uzorak";}
