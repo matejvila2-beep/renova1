@@ -100,7 +100,7 @@ export default function Projekt(){
   const signed=await Promise.all(paths.map(async (photo:any)=>{const {data,error}=await db.storage.from("project-photos").createSignedUrl(photo.path,3600);return error?null:{...photo,url:data.signedUrl};}));
   setPhotos(signed.filter(Boolean) as Photo[]);
  }
- useEffect(()=>{load().catch(e=>setError(e.message));},[id]);
+ useEffect(()=>{if(new URLSearchParams(window.location.search).get("plan")==="greska")setError("Projekt je kreiran, ali početni raspored nije spremljen. Možeš ručno dodati zadatke u projektu.");load().catch(e=>setError(e.message));},[id]);
 
  const lineItems=useMemo(()=>items.map(item=>({...item,quantityNumber:Number(item.quantity),priceNumber:Number(item.unitPrice),vatRateNumber:Number(item.vatRate)})),[items]);
  const roundMoney=(value:number)=>Math.round((value+Number.EPSILON)*100)/100;

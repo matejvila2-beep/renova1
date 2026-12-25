@@ -55,7 +55,7 @@ export default function NoviProjekt(){
  const [targetContractor,setTargetContractor]=useState<string|null>(null);const [targetName,setTargetName]=useState("");const [contractors,setContractors]=useState<{user_id:string;company_name:string;service_areas:string[];services:string[]}[]>([]);const [selectedContractors,setSelectedContractors]=useState<string[]>([]);
  const [title,setTitle]=useState("");const [type,setType]=useState("Stan");const [city,setCity]=useState("");const [area,setArea]=useState("");const [budget,setBudget]=useState("");const [description,setDescription]=useState("");const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);
  const preview=templates[type]||templates.Stan;
- useEffect(()=>{const params=new URLSearchParams(window.location.search);const id=params.get("contractor");const ids=(params.get("contractors")||"").split(",").filter(Boolean);if(id){setTargetContractor(id);setSelectedContractors([id]);}else if(ids.length){setSelectedContractors(ids.slice(0,10));} (async()=>{const db=createClient();const {data}=await db.from("contractor_profiles").select("user_id,company_name,service_areas,services").limit(200);setContractors(data||[]);if(id){const chosen=(data||[]).find(x=>x.user_id===id);if(chosen?.company_name)setTargetName(chosen.company_name);}})();},[]);
+ useEffect(()=>{let active=true;const params=new URLSearchParams(window.location.search);const id=params.get("contractor");const ids=(params.get("contractors")||"").split(",").filter(Boolean);if(id){setTargetContractor(id);setSelectedContractors([id]);}else if(ids.length){setSelectedContractors(ids.slice(0,10));}(async()=>{try{const db=createClient();const {data,error}=await db.from("contractor_profiles").select("user_id,company_name,service_areas,services").limit(200);if(error)throw error;if(!active)return;setContractors(data||[]);if(id){const chosen=(data||[]).find(x=>x.user_id===id);if(chosen?.company_name)setTargetName(chosen.company_name);else{setSelectedContractors([]);setMessage("Odabrani izvođač više nije dostupan. Možeš nastaviti bez izravnog odabira.");}}}catch(e){if(active)setMessage(e instanceof Error?"Ne mogu učitati popis izvođača: "+e.message:"Ne mogu učitati popis izvođača.");}})();return()=>{active=false;}},[]);
  async function submit(e:React.FormEvent){
   e.preventDefault();setBusy(true);setMessage("");
   try{
@@ -77,7 +77,7 @@ export default function NoviProjekt(){
    }
    const start=new Date();const rows=preview.map(item=>({project_id:projectId,created_by:user.id,phase:item.phase,title:item.title,weight:item.weight,planned_start:addDays(start,item.days),planned_end:addDays(start,item.days+item.duration),estimated_cost_eur:0}));
    const {error:taskError}=await db.from("project_tasks").insert(rows);
-   if(taskError){setMessage("Projekt je kreiran, ali automatski plan nije spremljen: "+taskError.message);location.href="/projekt/"+projectId;return;}
+   if(taskError){location.href="/projekt/"+projectId+"?plan=greska";return;}
    location.href="/projekt/"+projectId;
   }catch(e){setMessage(e instanceof Error?e.message:"Greška pri kreiranju projekta.");}
   finally{setBusy(false);}
