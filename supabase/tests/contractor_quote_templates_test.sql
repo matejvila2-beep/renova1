@@ -57,6 +57,6 @@ select throws_ok($$insert into public.contractor_quote_templates(title,items) va
 set local role anon;
 select throws_ok($$select * from public.contractor_quote_templates$$,'42501',null,'anonymous has no access');
 
-select throws_ok($select public.delete_contractor_quote_template('c0700000-0000-4000-8000-000000000101')$,'42501',null,'anonymous cannot call deletion');
+select throws_ok($$select public.delete_contractor_quote_template('c0700000-0000-4000-8000-000000000101')$$,'42501',null,'anonymous cannot call deletion');
 select * from finish();
 rollback;
