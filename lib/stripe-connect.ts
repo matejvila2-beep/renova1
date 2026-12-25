@@ -62,6 +62,15 @@ export async function stripeV2Request(path: string, key: string, body?: Record<s
   return result;
 }
 
+export class StripeRequestError extends Error {
+  readonly outcomeKnown: boolean;
+  constructor(message: string, outcomeKnown: boolean) {
+    super(message);
+    this.name = "StripeRequestError";
+    this.outcomeKnown = outcomeKnown;
+  }
+}
+
 export async function stripeV1Post(path: string, key: string, form: URLSearchParams, idempotencyKey: string) {
   const response = await fetch("https://api.stripe.com" + path, {
     method: "POST",
@@ -77,7 +86,7 @@ export async function stripeV1Post(path: string, key: string, form: URLSearchPar
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
     const message = result?.error?.message || "Stripe naplata nije uspjela.";
-    throw new Error(String(message).slice(0, 500));
+    throw new StripeRequestError(String(message).slice(0, 500), response.status < 500);
   }
   return result;
 }
