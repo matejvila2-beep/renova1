@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     template: "%s | RENOVA",
   },
   description:
-    "Osmisli prostor, isplaniraj troškove renovacije i pronađi izvođače na jednom mjestu. RENOVA povezuje ideje, planiranje i majstore.",
+    "Planiraj renovaciju doma u Hrvatskoj: pronađi inspiraciju, procijeni troškove, usporedi ponude i poveži se s izvođačima prema gradu i usluzi.",
   applicationName: "RENOVA",
   category: "home improvement",
   openGraph: {
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     siteName: "RENOVA",
     title: "RENOVA — Renovacija, ali pametnije",
     description:
-      "Od prve ideje do zadnjeg detalja — osmisli prostor, isplaniraj troškove i poveži se s izvođačima.",
+      "Inspiracija za dom, kalkulator troškova renovacije, usporedba ponuda i profili izvođača u Hrvatskoj — sve na jednom mjestu.",
     url: "/",
   },
   twitter: {
