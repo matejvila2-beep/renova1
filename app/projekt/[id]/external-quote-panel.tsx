@@ -181,6 +181,46 @@ export default function ExternalQuotePanel({ projectId, clientId, budgetEur, cit
     window.open(data.signedUrl, "_blank", "noopener,noreferrer");
   }
 
+  function exportAnalysisPdf(row: SavedQuote, analysis: Analysis) {
+    const popup = window.open("", "_blank");
+    if (!popup) {
+      setError("Preglednik je blokirao izvještaj. Dopusti skočne prozore za ovu stranicu i pokušaj ponovno.");
+      return;
+    }
+    const esc = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[char] as string));
+    const list = (items?: string[]) => items?.length ? items.map(item => "<li>" + esc(item) + "</li>").join("") : "<li>Nije navedeno.</li>";
+    const lines = analysis.extracted_lines?.length
+      ? analysis.extracted_lines.map(line => "<tr><td>" + esc(line.name) + "</td><td>" + esc(line.quantity ?? "—") + " " + esc(line.unit) + "</td><td>" + esc(line.unit_price_eur == null ? "—" : money(line.unit_price_eur)) + "</td><td>" + esc(line.line_total_eur == null ? "—" : money(line.line_total_eur)) + "</td></tr>").join("")
+      : "<tr><td colspan='4'>Nije moguće izdvojiti čitljive stavke.</td></tr>";
+    const risks = analysis.risk_flags?.length
+      ? analysis.risk_flags.map(flag => "<li><strong>" + esc(flag.level === "high" ? "Visok" : flag.level === "medium" ? "Srednji" : "Nizak") + " prioritet — " + esc(flag.title) + ":</strong> " + esc(flag.detail) + "</li>").join("")
+      : "<li>Nisu izdvojena posebna upozorenja.</li>";
+    const components = analysis.value_score?.components?.map(part =>
+      "<li><strong>" + esc(part.name) + ":</strong> " + esc(part.score) + "/" + esc(part.max) + " — " + esc(part.reason) + "</li>"
+    ).join("") || "";
+    const html = `<!doctype html><html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RENOVA analiza ponude</title><style>
+      *{box-sizing:border-box}body{font:13px Arial,sans-serif;color:#202522;margin:34px;line-height:1.55}.top{display:flex;justify-content:space-between;border-bottom:3px solid #234b3b;padding-bottom:16px}.brand{font-size:27px;font-weight:800;color:#234b3b}.brand span{color:#8ba83d}.muted{color:#66716b}.meta{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}.card{background:#f4f6f2;border-radius:9px;padding:13px}h1{font-size:23px;margin:24px 0 5px}h2{font-size:16px;margin:22px 0 8px;color:#234b3b}ul{padding-left:20px}li{margin:5px 0}table{width:100%;border-collapse:collapse;font-size:11px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #e1e7e0}th{background:#f1f4ef}.score{background:#203d31;color:white;border-radius:10px;padding:15px;margin:12px 0}.score strong{font-size:25px}.foot{margin-top:30px;padding-top:12px;border-top:1px solid #ddd;font-size:10px;color:#66716b}@media print{body{margin:16mm}.card,.score,th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+      </style></head><body>
+      <div class="top"><div><div class="brand">RENOVA<span>.</span></div><div class="muted">Neovisni pregled ponude za renovaciju</div></div><div style="text-align:right"><strong>${esc(new Date(row.created_at).toLocaleDateString("hr-HR"))}</strong><div class="muted">Dokument: ${esc(row.file_name)}</div></div></div>
+      <h1>Analiza izvođačke ponude</h1><p class="muted">Projekt: ${esc(projectId)} · Lokacija: ${esc(city)}</p>
+      <div class="meta"><div class="card"><div class="muted">Ukupna cijena unesena uz dokument</div><strong>${esc(money(Number(row.total_eur)))}</strong></div><div class="card"><div class="muted">Pouzdanost čitanja dokumenta</div><strong>${esc(confidenceLabel(analysis.confidence))}</strong><div class="muted">${esc(analysis.confidence_note || "")}</div></div></div>
+      <h2>Sažetak</h2><p>${esc(analysis.summary || "Sažetak nije dostupan.")}</p>
+      ${analysis.value_score ? `<div class="score"><div>Ocjena transparentnosti ponude</div><strong>${esc(analysis.value_score.score)}/100</strong><div>${esc(analysis.value_score.label)}</div></div><p class="muted">Ocjena mjeri razrađenost i jasnoću dokumenta, a ne tržišnu povoljnost cijene.</p><ul>${components}</ul><p><strong>Lokalna tržišna usporedba:</strong> ${esc(analysis.value_score.local_price_note || "Nema dovoljno provjerenih lokalnih podataka.")}</p>` : ""}
+      <h2>Izdvojene stavke</h2><table><thead><tr><th>Stavka</th><th>Količina</th><th>Jedinična cijena</th><th>Ukupno</th></tr></thead><tbody>${lines}</tbody></table>
+      <h2>Što je uključeno</h2><ul>${list(analysis.included)}</ul>
+      <h2>Nije navedeno ili je nejasno</h2><ul>${list(analysis.excluded_or_unclear)}</ul>
+      <h2>Upozorenja</h2><ul>${risks}</ul>
+      <h2>Pitanja za izvođača</h2><ul>${list(analysis.questions_to_contractor)}</ul>
+      ${analysis.budget_comparison ? "<h2>Usporedba budžeta</h2><p>" + esc(analysis.budget_comparison) + "</p>" : ""}
+      <div class="foot">Ovo je automatizirana, orijentacijska analiza sadržaja dokumenta. Ne predstavlja stručni nadzor, pravno ili porezno mišljenje niti potvrdu tržišne cijene. Prije prihvaćanja ponude provjeri podatke, opseg radova i uvjete izravno s izvođačem.<br>RENOVA · ${esc(new Date().toLocaleString("hr-HR"))}</div>
+      <script>window.onload=()=>setTimeout(()=>window.print(),250);</script></body></html>`;
+    popup.document.open();
+    popup.document.write(html);
+    popup.document.close();
+  }
+
   function renderAnalysis(analysis: Analysis) {
     return <div className="notice" style={{ marginTop: 12 }}>
       <h4>RENOVA AI analiza</h4>
@@ -244,6 +284,7 @@ export default function ExternalQuotePanel({ projectId, clientId, budgetEur, cit
         {analysis ? renderAnalysis(analysis) : row.assessment === "pending" ? <p className="muted">Analiza još nije dovršena.</p> : null}
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
           <button type="button" className="light" onClick={() => openFile(row.file_path)}>Otvori ponudu</button>
+          {analysis && <button type="button" className="light" onClick={() => exportAnalysisPdf(row, analysis)}>Ispiši / Spremi AI izvještaj kao PDF</button>}
           <button type="button" className="light" disabled={analyzingId !== null || busy} onClick={() => runAnalysis(row.id)}>{analyzingId === row.id ? "Analiziram…" : analysis ? "Ponovi AI analizu" : "Pokreni AI analizu"}</button>
         </div>
       </article>;
