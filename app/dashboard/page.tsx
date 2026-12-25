@@ -7,7 +7,7 @@ function safeInternalHref(value:string|null|undefined):string{
  if(!value||!value.startsWith("/")||value.startsWith("//")||value.includes("\\"))return "/dashboard";
  return value;
 }
-function statusLabel(status:string):string{return ({open:"Otvoren",quoted:"Ponude pristigle",in_progress:"U tijeku",completed:"Dovršen",cancelled:"Otkazan",sent:"Na čekanju",accepted:"Prihvaćena",rejected:"Odbijena"} as Record<string,string>)[status]||status;}
+function statusLabel(status:string):string{return ({open:"Otvoren",quoted:"Ponuda prihvaćena",in_progress:"U tijeku",completed:"Dovršen",cancelled:"Otkazan",sent:"Na čekanju",accepted:"Prihvaćena",rejected:"Odbijena"} as Record<string,string>)[status]||status;}
 type JourneyProject = { id:string; title?:string; status?:string; created_at?:string };
 type Interest = { project_id:string; status:string; project_title:string|null; updated_at:string };
 type JourneyQuote = { project_id:string; status?:string };
@@ -18,8 +18,8 @@ function groupClientProjects<T extends JourneyProject>(projects:T[]){
 function clientNextStep(projects:JourneyProject[],quotes:JourneyQuote[],quotesAvailable=true){
  const {active,archive}=groupClientProjects(projects);
  const ready=new Set(quotes.filter(q=>q.status==="sent").map(q=>q.project_id));
- const compare=quotesAvailable?active.find(p=>p.status!=="in_progress"&&ready.has(p.id)):undefined;
- const inProgress=active.find(p=>p.status==="in_progress");
+ const compare=quotesAvailable?active.find(p=>p.status==="open"&&ready.has(p.id)):undefined;
+ const inProgress=active.find(p=>p.status==="quoted"||p.status==="in_progress");
  const current=active[0];
  if(compare)return {step:"KORAK 03 · USPOREDBA",title:"Pregledaj pristigle ponude",detail:compare.title||"Tvoj projekt",href:"/projekt/"+encodeURIComponent(compare.id),action:"Otvori projekt i ponude"};
  if(inProgress)return {step:"KORAK 04 · RADOVI",title:"Nastavi pratiti radove",detail:inProgress.title||"Tvoj projekt",href:"/projekt/"+encodeURIComponent(inProgress.id),action:"Otvori aktivni projekt"};
