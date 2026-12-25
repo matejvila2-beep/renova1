@@ -4,7 +4,7 @@ on:
     paths:
       - 'app/api/billing/**'
       - 'app/api/webhooks/stripe/**'
-      - 'lib/renova-billing-pilot.ts'
+      - 'lib/renova-billing-*.ts'
       - 'supabase/migrations/*renova_pro*'
       - 'tests/billing/**'
       - '.github/workflows/renova-billing.yml'
@@ -32,6 +32,8 @@ jobs:
         run: node tests/billing/stripe-route.cjs
       - name: Validate payment display and redirect destinations
         run: node tests/billing/checkout-display.cjs
+      - name: Verify default-off live billing preflight
+        run: node tests/billing/stripe-live-preflight.cjs
       - name: Validate lifecycle in a disposable PostgreSQL service
         env:
           PGHOST: 127.0.0.1
