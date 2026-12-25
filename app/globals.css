@@ -356,3 +356,31 @@ button:disabled,.btn[aria-disabled="true"] {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Mobile polish: project task cards and calculator feedback */
+.task-row { align-items: center; }
+.task-main { min-width: 0; }
+.task-main > div { min-width: 0; }
+.task-main strong { overflow-wrap: anywhere; }
+.task-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 0 0 auto; }
+.task-actions .pill { white-space: nowrap; }
+.calc-added-feedback {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border: 1px solid #cfe0c8;
+  border-radius: 12px;
+  background: #f0f6ec;
+  color: #315a3d;
+  font-weight: 700;
+  line-height: 1.45;
+}
+@media (max-width: 760px) {
+  .task-row { display: grid !important; grid-template-columns: minmax(0, 1fr); gap: 12px !important; align-items: stretch !important; }
+  .task-main { width: 100%; align-items: flex-start !important; gap: 10px !important; }
+  .task-main input[type="checkbox"] { flex: 0 0 22px; width: 22px; height: 22px; margin-top: 3px; }
+  .task-actions { width: 100%; justify-content: flex-start; padding-left: 32px; }
+  .task-actions .pill { white-space: nowrap; flex: 0 0 auto; }
+  .task-actions button { min-width: 104px; }
+  .calc-added-feedback { font-size: 14px; }
+}
