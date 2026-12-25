@@ -87,7 +87,7 @@ export async function POST(request: Request) {
 
     const { data: previousAttempts, error: attemptsError } = await context.db
       .from("project_milestone_payments")
-      .select("attempt_number,status,checkout_session_id")
+      .select("id,attempt_number,status,checkout_session_id")
       .eq("milestone_id", milestone.id)
       .order("attempt_number", { ascending: false })
       .limit(1);
@@ -99,9 +99,7 @@ export async function POST(request: Request) {
           "/v1/checkout/sessions/" + encodeURIComponent(previous.checkout_session_id),
           stripeKey,
         );
-        if (existingSession?.metadata?.renova_payment_id === (await context.db
-          .from("project_milestone_payments").select("id").eq("milestone_id", milestone.id)
-          .eq("attempt_number", previous.attempt_number).maybeSingle()).data?.id
+        if (existingSession?.metadata?.renova_payment_id === previous.id
           && existingSession?.status === "open" && typeof existingSession?.url === "string") {
           return NextResponse.json({ url: existingSession.url, resumed: true });
         }
