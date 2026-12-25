@@ -36,9 +36,9 @@ Never paste secret keys into source control, client-side variables, chat, or iss
 
 ## Funds flow and responsibilities
 
-The current implementation uses destination charges. A customer pays RENOVA through Checkout and Stripe transfers the connected contractor's share as part of the charge. RENOVA's application fee is configured per payment through `RENOVA_PLATFORM_FEE_BPS`.
+The current implementation uses destination charges and initially accepts cards only. A customer pays RENOVA through Checkout and Stripe transfers the connected contractor's share as part of the charge. RENOVA's application fee is configured per payment through `RENOVA_PLATFORM_FEE_BPS`. Checkout is blocked unless both the connected account's `stripe_transfers` and `payouts` capabilities are active.
 
-Destination charges are not escrow and do not hold money until a milestone is approved. The checkout is created only after the client confirms the milestone. The platform is responsible for Stripe processing fees and can bear liability for refunds, disputes, and negative balances on connected accounts. Complete Stripe's Connect platform setup and obtain legal/accounting review before enabling live payments.
+Destination charges are not escrow and do not hold money until a milestone is approved. The checkout is created only after the client confirms the milestone. Because this implementation omits `on_behalf_of`, RENOVA is the settlement merchant in Stripe for these destination charges. Stripe debits the platform for destination-charge refunds and disputes; a refund must reverse the connected-account transfer and refund the application fee where appropriate. RENOVA currently records refund/dispute webhook outcomes but does not yet expose an in-app refund action. Complete Stripe's Connect platform setup and obtain legal/accounting review before enabling live payments.
 
 ## Tax and production release
 
@@ -53,3 +53,8 @@ Production release requires a separate review of:
 - Supabase migrations and RLS verification.
 
 No production flags, live Stripe settings, or production database migrations should be changed as part of the sandbox rollout.
+
+
+## Initial payment-method scope
+
+Only card payments are enabled in Checkout for the first test pass. SEPA Direct Debit and other delayed payment methods are intentionally not offered until asynchronous transfer failures, skipped transfers, and transfer reversals have dedicated handling and tests.
