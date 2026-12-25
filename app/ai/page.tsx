@@ -23,13 +23,27 @@ export default function AI() {
   const [projects, setProjects] = useState<ProjectOption[]>([]);
   const [selectedProject, setSelectedProject] = useState("");
   const [saving, setSaving] = useState(false);
+  const [accessChecked, setAccessChecked] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const [canGenerateImages, setCanGenerateImages] = useState(false);
 
   useEffect(() => {
     let active = true;
     async function loadProjects() {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) { setSignedIn(false); setAccessChecked(true); return; }
+      setSignedIn(true);
+      const { data: subscription } = await supabase
+        .from("contractor_subscriptions")
+        .select("plan,status")
+        .eq("contractor_id", user.id)
+        .maybeSingle();
+      setCanGenerateImages(
+        ["start", "pro", "business"].includes(subscription?.plan || "") &&
+        subscription?.status === "active"
+      );
+      setAccessChecked(true);
       const { data: memberships } = await supabase
         .from("project_members")
         .select("project_id")
@@ -46,7 +60,7 @@ export default function AI() {
         setSelectedProject(data[0]?.id || "");
       }
     }
-    loadProjects().catch(() => undefined);
+    loadProjects().catch(() => { if (active) setAccessChecked(true); });
     return () => { active = false; };
   }, []);
 
@@ -76,6 +90,10 @@ export default function AI() {
   }
 
   async function visualize() {
+    if (!canGenerateImages) {
+      setError("AI generiranje slika dostupno je uz aktivan plaćeni RENOVA paket. Odaberi paket za nastavak.");
+      return;
+    }
     if (!file) {
       setError("Prvo dodaj fotografiju prostora.");
       return;
@@ -156,7 +174,7 @@ export default function AI() {
       <div className="wrap">
         <nav className="nav">
           <Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link>
-          <Link href="/dashboard">Nadzorna ploča</Link>
+          <div style={{display:"flex",gap:12,alignItems:"center",flexWrap:"wrap"}}><Link href="/dashboard">Moje renovacije</Link><Link href="/pretplata">Paketi</Link></div>
         </nav>
 
         <header className="pagehead">
@@ -165,6 +183,18 @@ export default function AI() {
           <p className="muted">Učitaj fotografiju postojeće prostorije, odaberi stil i prepusti AI-ju da predloži novi izgled — uz očuvanje rasporeda i arhitekture prostora.</p>
         </header>
 
+        {!accessChecked ? (
+          <div className="panel" role="status">Provjeravam tvoj RENOVA paket…</div>
+        ) : !canGenerateImages ? (
+          <section className="panel" style={{maxWidth:760,margin:"0 auto",textAlign:"center",padding:"clamp(24px,5vw,48px)"}}>
+            <div className="eyebrow">RENOVA AI Studio · PREMIUM</div>
+            <div style={{fontSize:42,margin:"12px 0"}}>✦</div>
+            <h2>Oslobodi AI vizualizacije svog prostora.</h2>
+            <p className="muted" style={{maxWidth:540,margin:"12px auto 22px"}}>AI generiranje slika dostupno je korisnicima s aktivnim plaćenim RENOVA paketom. Besplatni paket i probno razdoblje ne uključuju generiranje slika. Odaberi paket i otključaj vizualizacije.</p>
+            {signedIn ? <Link className="btn" href="/pretplata">Pogledaj pakete i nadogradi ↗</Link> : <Link className="btn" href="/prijava?next=%2Fai">Prijavi se ↗</Link>}
+            <p className="muted" style={{fontSize:12,marginTop:16}}>Tvoj račun i projekti ostaju dostupni i bez AI vizualizacija.</p>
+          </section>
+        ) : (
         <div className="grid2" style={{ alignItems: "start", gap: 22 }}>
           <section className="panel">
             <h2 style={{ fontFamily: "Manrope", marginTop: 0 }}>1. Tvoja prostorija</h2>
@@ -242,6 +272,7 @@ export default function AI() {
             )}
           </section>
         </div>
+        )}
       </div>
     </main>
   );

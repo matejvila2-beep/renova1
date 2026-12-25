@@ -5,9 +5,9 @@ import {createClient} from "@/lib/supabase/client";
 
 const plans = [
  {id:"free",name:"FREE",monthly:0,annual:0,description:"Za izvođače koji tek ulaze u RENOVA-u.",features:["Javni profil izvođača","Primanje upita za projekte","Slanje osnovnih ponuda","Osnovna komunikacija s klijentima"]},
- {id:"start",name:"START",monthly:4.99,annual:49.90,description:"Za male obrte koji žele raditi jednostavnije.",features:["Sve iz FREE paketa","RENOVA AI pomoćnik za ponude","Više fotografija radova","Osnovna statistika profila"]},
- {id:"pro",name:"PRO",monthly:9.99,annual:99.90,description:"Za aktivne izvođače koji žele više upita.",features:["Sve iz START paketa","Istaknut profil u imeniku","Napredna statistika","Napredni AI alati"]},
- {id:"business",name:"BUSINESS",monthly:19.99,annual:199.90,description:"Za tvrtke i timove koji rastu.",features:["Sve iz PRO paketa","Prioritetna vidljivost","Više članova tima","Napredna poslovna analitika"]}
+ {id:"start",name:"START",monthly:4.99,annual:49.90,description:"Za male obrte koji žele raditi jednostavnije.",features:["Sve iz FREE paketa","RENOVA AI pomoćnik za ponude","AI vizualizacije prostora","Više fotografija radova","Osnovna statistika profila"]},
+ {id:"pro",name:"PRO",monthly:9.99,annual:99.90,description:"Za aktivne izvođače koji žele više upita.",features:["Sve iz START paketa","AI vizualizacije prostora","Istaknut profil u imeniku","Napredna statistika","Napredni AI alati"]},
+ {id:"business",name:"BUSINESS",monthly:19.99,annual:199.90,description:"Za tvrtke i timove koji rastu.",features:["Sve iz PRO paketa","AI vizualizacije prostora","Prioritetna vidljivost","Više članova tima","Napredna poslovna analitika"]}
 ];
 const euro=(n:number)=>n.toLocaleString("hr-HR",{minimumFractionDigits:2,maximumFractionDigits:2});
 const paidKeys=["start_month","start_year","pro_month","pro_year","business_month","business_year"];
