@@ -16,7 +16,7 @@ alter table public.project_milestone_payments
   add column if not exists refund_requested_at timestamptz,
   add column if not exists refund_requested_by uuid references public.profiles(id) on delete set null,
   add column if not exists refund_reason text,
-  add column if not exists refunded_at timestamptz,\n  add column if not exists refund_attempt integer not null default 0 check (refund_attempt >= 0);
+  add column if not exists refunded_at timestamptz,  add column if not exists refund_attempt integer not null default 0 check (refund_attempt >= 0);
 
 create index if not exists project_milestone_payments_refund_queue_idx
   on public.project_milestone_payments(status, refund_requested_at desc)
