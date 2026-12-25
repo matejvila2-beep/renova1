@@ -50,7 +50,7 @@ export default function Home() {
         <div className="cinema-content">
           <div className="cinema-kicker"><span /> RENOVACIJA, ALI PAMETNIJE</div>
           <h1>Prostor kakav želiš.<br /><em>Put do njega bez kaosa.</em></h1>
-          <p>Pronađi inspiraciju, isplaniraj troškove, poveži se s provjerenim izvođačima i prati renovaciju — sve na jednom mjestu.</p>
+          <p>Pronađi inspiraciju, isplaniraj troškove, pregledaj profile izvođača, pošalji upite i prati renovaciju — sve na jednom mjestu.</p>
           <div className="cinema-actions">
             <Link className="btn lime" href={signedIn ? "/novi-projekt" : "/prijava?role=client&next=%2Fnovi-projekt"}>Započni svoj projekt <span>↗</span></Link>
             <Link className="cinema-link" href="/kalkulator">Procijeni troškove <span>→</span></Link>
