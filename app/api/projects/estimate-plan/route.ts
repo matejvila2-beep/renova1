@@ -110,17 +110,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Za dovršen ili otkazan projekt ne može se izraditi novi početni plan." }, { status: 409 });
     }
 
-    const [{ data: benchmarks, error: benchmarkError }, { data: guides, error: guideError }, { data: existingEstimate }] = await Promise.all([
+    const [{ data: benchmarks, error: benchmarkError }, { data: guides, error: guideError }, { data: actualGuides, error: actualGuidesError }, { data: existingEstimate }] = await Promise.all([
       admin.from("price_benchmarks").select("id,category,item_name,unit,region,price_min_eur,price_max_eur,scope,includes,excludes,source_name,source_url,source_type,observed_on,valid_until,confidence,sample_count,price_is_floor").eq("is_active", true).gte("observed_on", new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10)).or("valid_until.is.null,valid_until.gte." + new Date().toISOString().slice(0, 10)).order("observed_on", { ascending: false }).limit(500),
       admin.from("renovation_duration_guides").select("category,unit,region,units_per_workday_min,units_per_workday_max,setup_days_min,setup_days_max,sequence_group,waiting_days_min,waiting_days_max,methodology,confidence,sample_count").eq("is_active", true).limit(200),
+      admin.from("project_phase_actual_rollups").select("city,property_type,area_band,phase,category,unit,sample_count,units_per_workday_p25,units_per_workday_median,units_per_workday_p75,actual_cost_per_unit_p25,actual_cost_per_unit_median,actual_cost_per_unit_p75,actual_days_median").eq("city", project.city).eq("property_type", project.property_type).limit(200),
       admin.from("project_estimates").select("id").eq("project_id", projectId).maybeSingle(),
     ]);
     if (benchmarkError) throw benchmarkError;
     if (guideError && !["42P01", "PGRST205"].includes(guideError.code || "")) throw guideError;
+    if (actualGuidesError && !["42P01", "PGRST205", "PGRST200"].includes(actualGuidesError.code || "")) throw actualGuidesError;
     if (existingEstimate?.id) return NextResponse.json({ error: "Procjena za ovaj projekt već postoji. Otvori postojeći plan ili zatraži novu verziju kroz uređivanje plana." }, { status: 409 });
 
     const benchmarkRows = benchmarks || [];
     const guideRows = guides || [];
+    const actualGuideRows = actualGuides || [];
     const categories = [...new Set(benchmarkRows.map((row: any) => String(row.category)))];
     const durationNorms = guideRows.map((row: any) => ({
       category: row.category, unit: row.unit, region: row.region,
@@ -140,6 +143,17 @@ export async function POST(request: Request) {
       },
       available_price_categories: categories,
       duration_norms: durationNorms,
+      observed_completed_phase_norms: actualGuideRows.map((row: any) => ({
+        phase: row.phase, category: row.category, unit: row.unit, sample_count: Number(row.sample_count),
+        units_per_workday_p25: Number(row.units_per_workday_p25),
+        units_per_workday_median: Number(row.units_per_workday_median),
+        units_per_workday_p75: Number(row.units_per_workday_p75),
+        actual_cost_per_unit_p25: Number(row.actual_cost_per_unit_p25),
+        actual_cost_per_unit_median: Number(row.actual_cost_per_unit_median),
+        actual_cost_per_unit_p75: Number(row.actual_cost_per_unit_p75),
+        actual_days_median: Number(row.actual_days_median),
+        note: "Opted-in, client-reported completed-project phase data; minimum five distinct projects; VAT/scope may differ."
+      })),
     };
 
     const gatewayEnabled = Boolean(process.env.AI_GATEWAY_API_KEY);
@@ -192,8 +206,18 @@ export async function POST(request: Request) {
         const unit = cleanText(raw.unit, 20);
         const quantity = Number(raw.quantity);
         if (title.length < 3 || !category || !unit || !Number.isFinite(quantity) || quantity <= 0 || quantity > 100000) continue;
-        const norm = durationNorms.find((g: any) => g.category.toLocaleLowerCase("hr") === category.toLocaleLowerCase("hr") && g.unit === unit && g.region === project.city)
+        const actualNorm = actualGuideRows.find((g: any) =>
+          g.category.toLocaleLowerCase("hr") === category.toLocaleLowerCase("hr") &&
+          g.unit === unit && g.city === project.city && g.property_type === project.property_type && Number(g.sample_count) >= 5
+        );
+        const planningNorm = durationNorms.find((g: any) => g.category.toLocaleLowerCase("hr") === category.toLocaleLowerCase("hr") && g.unit === unit && g.region === project.city)
           || durationNorms.find((g: any) => g.category.toLocaleLowerCase("hr") === category.toLocaleLowerCase("hr") && g.unit === unit && g.region === "Hrvatska");
+        const norm = actualNorm ? {
+          units_per_workday_min: Number(actualNorm.units_per_workday_p25),
+          units_per_workday_max: Number(actualNorm.units_per_workday_p75),
+          setup_days_min: 0, setup_days_max: 0, waiting_days_min: 0, waiting_days_max: 0,
+          confidence: "medium", sample_count: Number(actualNorm.sample_count), source: "completed_project_samples",
+        } : planningNorm ? { ...planningNorm, source: "planning_guide" } : null;
         const normWorkMin = norm ? Math.max(1, Math.ceil(Number(norm.setup_days_min) + quantity / Math.max(0.1, Number(norm.units_per_workday_max)))) : Number(raw.work_days_min) || 1;
         const normWorkMax = norm ? Math.max(normWorkMin, Math.ceil(Number(norm.setup_days_max) + quantity / Math.max(0.1, Number(norm.units_per_workday_min)))) : Number(raw.work_days_max) || normWorkMin;
         const workMin = Math.max(1, Math.min(365, Math.round(normWorkMin)));
@@ -228,6 +252,8 @@ export async function POST(request: Request) {
           estimated_cost_min_eur: costMin, estimated_cost_max_eur: costMax,
           price_basis: selectedBenchmarks.length ? (localCandidates.length ? "local_benchmark" : "national_reference") : "unavailable",
           duration_confidence: norm?.confidence || "low",
+          duration_source: norm?.source || "ai_assumption",
+          duration_sample_count: Number(norm?.sample_count || 0),
         };
         safeTasks.push(safeTask);
         const bucket = sequenceBuckets.get(taskSequence) || { workMin: 0, workMax: 0, waitMin: 0, waitMax: 0 };
@@ -270,6 +296,10 @@ export async function POST(request: Request) {
           phase: phaseObject.title, title: task.title, weight: Math.max(1, Math.min(5, task.work_days_max)),
           planned_start: addDays(today, startOffset), planned_end: addDays(today, endOffset),
           estimated_cost_eur: task.estimated_cost_max_eur ?? 0,
+          estimate_category: task.category, estimate_unit: task.unit, estimate_quantity: task.quantity,
+          estimated_cost_min_eur: task.estimated_cost_min_eur, estimated_cost_max_eur: task.estimated_cost_max_eur,
+          estimated_work_days_min: task.work_days_min, estimated_work_days_max: task.work_days_max,
+          waiting_min_days: task.waiting_days_min, waiting_max_days: task.waiting_days_max,
         });
       }
       elapsedWorkMin += phaseWorkMin; elapsedWorkMax += phaseWorkMax;
@@ -288,7 +318,8 @@ export async function POST(request: Request) {
       model: aiPayload.model || model,
       generated_summary: cleanText(generated.summary, 1000),
       price_data_as_of: new Date().toISOString(),
-      duration_method: "AI task decomposition + RENOVA duration guides; AI-proposed days are planning estimates, not measured contractor performance.",
+      duration_method: "AI task decomposition + RENOVA duration guides, upgraded by opt-in actual phase productivity cohorts (minimum five completed projects) when available.",
+      observed_phase_samples: actualGuideRows.length,
     };
 
     const { data: estimate, error: saveError } = await admin.from("project_estimates").insert({
