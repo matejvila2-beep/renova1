@@ -1,0 +1,112 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { formatPilotBrief, parsePilotBrief, PILOT_EXTRAS, PILOT_ID, PILOT_TIMING } from "@/lib/osijek-bathroom-pilot";
+
+export default function BathroomPilot() {
+  const [area, setArea] = useState("");
+  const [start, setStart] = useState("flex");
+  const [extras, setExtras] = useState<string[]>([]);
+  const [copyStatus, setCopyStatus] = useState("");
+  const params = new URLSearchParams({ pilot: PILOT_ID, room: "Kupaonica", start });
+  if (area.trim()) params.set("area", area.trim());
+  if (extras.length) params.set("extra", extras.join(","));
+  const brief = parsePilotBrief(params);
+  const text = brief ? formatPilotBrief(brief) : "";
+  const invalidArea = Boolean(area.trim() && !brief?.area);
+
+  function toggle(key: string) {
+    setExtras((items) => items.includes(key) ? items.filter((item) => item !== key) : [...items, key]);
+    setCopyStatus("");
+  }
+
+  async function copyBrief() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyStatus("Opis je kopiran.");
+    } catch {
+      setCopyStatus("Kopiranje nije dostupno. Opis možeš označiti i kopirati ručno.");
+    }
+  }
+
+  return <main className="page pilot">
+    <div className="wrap">
+      <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><Link href="/inspiracija">Inspiracija ↗</Link></nav>
+      <header className="pilot-hero">
+        <p className="pilot-kicker">RENOVA PILOT · OSIJEK</p>
+        <h1>Planiraš obnovu kupaonice u Osijeku?</h1>
+        <p>Složi opis radova tako da ponude možeš usporediti po istim stavkama. Kreni bez računa i bez obveze.</p>
+        <a className="btn lime" href="#slozi-upit">Složi opis renovacije <span aria-hidden="true">↓</span></a>
+      </header>
+      <p className="pilot-notice"><strong>Probni prikaz.</strong> Ovdje možeš složiti i kopirati opis. Ništa se ne šalje izvođačima i ne obećavamo ponudu ili termin.</p>
+
+      <div className="pilot-grid" id="slozi-upit">
+        <section className="pilot-panel" aria-labelledby="pilot-form-title">
+          <p className="pilot-step">01 / TVOJA KUPAONICA</p>
+          <h2 id="pilot-form-title">Što želiš napraviti?</h2>
+          <div className="pilot-field">
+            <label htmlFor="pilot-area">Površina poda (m²)</label>
+            <input id="pilot-area" inputMode="decimal" maxLength={5} value={area} onChange={(e) => { setArea(e.target.value); setCopyStatus(""); }} placeholder="npr. 5,5" aria-invalid={invalidArea} aria-describedby="pilot-area-help" />
+            <small id="pilot-area-help">{invalidArea ? "Upiši broj od 1 do 50, s najviše jednom decimalom." : "Možeš ostaviti prazno ako još nisi izmjerio."}</small>
+          </div>
+          <div className="pilot-field">
+            <label htmlFor="pilot-start">Kada bi krenuo s radovima?</label>
+            <select id="pilot-start" value={start} onChange={(e) => { setStart(e.target.value); setCopyStatus(""); }}>
+              {PILOT_TIMING.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </select>
+          </div>
+          <fieldset className="pilot-extras">
+            <legend>Dodatne želje <span>(neobavezno)</span></legend>
+            {PILOT_EXTRAS.map(([key, label]) => <label key={key}>
+              <input type="checkbox" checked={extras.includes(key)} onChange={() => toggle(key)} />{label}
+            </label>)}
+          </fieldset>
+        </section>
+
+        <section className="pilot-panel pilot-result" aria-labelledby="pilot-result-title">
+          <p className="pilot-step">02 / TVOJ OPIS</p>
+          <h2 id="pilot-result-title">Isti opis za svaku ponudu.</h2>
+          <p>Traži da izvođač odvoji rad i materijal te jasno navede što nije uključeno.</p>
+          <pre aria-label="Pripremljeni opis renovacije">{text}</pre>
+          <div className="pilot-actions">
+            <button type="button" className="btn light" disabled={invalidArea} onClick={() => void copyBrief()}>Kopiraj opis</button>
+            {invalidArea ? <span className="pilot-disabled">Ispravi površinu za nastavak.</span> : <Link className="btn lime" href={"/novi-projekt?" + params.toString()}>Prenesi u novi projekt ↗</Link>}
+          </div>
+          <p className="pilot-status" role="status">{copyStatus}</p>
+          <small>Prijenos otvara obrazac. Upit se ne šalje dok ga sam ne potvrdiš.</small>
+        </section>
+      </div>
+      <section className="pilot-faq" aria-labelledby="pilot-faq">
+        <h2 id="pilot-faq">Prije nego usporediš cijene</h2>
+        <details><summary>Što treba biti u usporedivoj ponudi?</summary><p>Opseg radova, rad i materijal, odvoz, PDV, početak i trajanje, jamstvo te što nije uključeno. Ovdje ne računamo cijenu niti potvrđujemo ponudu.</p></details>
+        <details><summary>Moram li odmah dati adresu ili fotografije?</summary><p>Ne. Za početni opis dovoljan je grad i okvirna površina. Adresu dijeli tek kad sam dogovoriš obilazak.</p></details>
+      </section>
+    </div>
+    <style jsx>{`
+      .pilot{padding-bottom:50px}
+      .pilot-hero{margin:clamp(20px,5vw,58px) 0 16px;padding:clamp(22px,6vw,65px);border-radius:26px;background:#173d2e;color:#fff}
+      .pilot-kicker,.pilot-step{font-size:.72rem;letter-spacing:.13em;font-weight:800;margin:0 0 8px}
+      .pilot-kicker{color:#dbf78b}.pilot-step{color:#3a684c}
+      .pilot-hero h1{color:#fff;font-size:clamp(2rem,7vw,4.4rem);line-height:1.04;letter-spacing:-.05em;max-width:16ch;margin:.2em 0}
+      .pilot-hero p:not(.pilot-kicker){color:#dfebe2;max-width:53ch;line-height:1.55}
+      .pilot-hero a,.pilot-actions :global(.btn){min-height:44px;white-space:normal;text-align:center}
+      .pilot-notice{background:#edf3e6;color:#244b36;padding:13px 15px;border-radius:12px;line-height:1.55}
+      .pilot-grid{display:grid;grid-template-columns:1fr 1.12fr;gap:14px;scroll-margin-top:16px}
+      .pilot-panel{min-width:0;background:#fff;border:1px solid #dfe8df;border-radius:20px;padding:clamp(17px,4vw,36px)}
+      .pilot-panel h2{margin:.25em 0 .45em}.pilot-result{background:#f3f6f0}.pilot-result p{line-height:1.5}
+      .pilot-field{display:grid;gap:5px;margin-bottom:16px}.pilot-field label,.pilot-extras legend{font-weight:750}
+      .pilot-field input,.pilot-field select{width:100%;min-height:44px;font-size:16px}
+      .pilot-field small,.pilot-result small,.pilot-extras span{color:#4d6255}.pilot-field input[aria-invalid=true]{border-color:#a3433c}
+      .pilot-extras{display:grid;gap:5px;margin:0;padding:0;border:0;min-width:0}.pilot-extras legend{margin-bottom:6px}
+      .pilot-extras label{display:flex;align-items:center;gap:9px;min-height:44px;padding:4px 8px;background:#f4f7f2;border-radius:9px}
+      .pilot-extras input{width:18px;height:18px;flex-shrink:0;accent-color:#24513d}
+      pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.55;background:#fff;border:1px solid #dfe8df;border-radius:12px;padding:13px}
+      .pilot-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+      .pilot-status{color:#295c42;margin:6px 0}.pilot-disabled{color:#7b322d}
+      .pilot-faq{margin:26px 0}.pilot-faq details{border-bottom:1px solid #dfe8df;padding:9px 0}
+      .pilot-faq summary{font-weight:700;cursor:pointer;min-height:44px;padding:8px 0}
+      @media(max-width:700px){.pilot-grid{grid-template-columns:minmax(0,1fr)}.pilot-actions :global(.btn){width:100%}}
+    `}</style>
+  </main>;
+}
