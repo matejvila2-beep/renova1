@@ -9,6 +9,6 @@ select ok(exists(select 1 from storage.buckets where id='renova-dispute-evidence
 select ok(exists(select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='Dispute participants upload private evidence'),'storage upload policy exists');
 select ok(exists(select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='Dispute participants read private evidence'),'storage read policy exists');
 select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='project_milestone_dispute_evidence' and policyname='Dispute parties read evidence metadata') and exists(select 1 from pg_policies where schemaname='public' and tablename='project_milestone_dispute_evidence' and policyname='Dispute parties upload evidence metadata'),'metadata policies restrict access to dispute parties');
-select ok((select count(*)=2 from pg_constraint where conrelid='public.project_milestone_dispute_evidence'::regclass and contype='c'),'file size, MIME type and path constraints exist');
+select ok((select count(*)=4 from pg_constraint where conrelid='public.project_milestone_dispute_evidence'::regclass and contype='c'),'file size, MIME type and path constraints exist');
 select * from finish();
 rollback;
