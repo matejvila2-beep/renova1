@@ -43,7 +43,7 @@ create policy "Dispute parties upload evidence metadata"
   and exists(select 1 from public.project_milestone_disputes d
    join public.projects p on p.id=d.project_id
    join public.project_payment_milestones m on m.id=d.milestone_id
-   where d.id=dispute_id and d.project_id=project_id and d.status in ('open','responded')
+   where d.id=project_milestone_dispute_evidence.dispute_id and d.project_id=project_milestone_dispute_evidence.project_id and d.status in ('open','responded')
     and (p.client_id=(select auth.uid()) or m.contractor_id=(select auth.uid())))
  );
 
