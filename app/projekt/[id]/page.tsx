@@ -3,7 +3,6 @@ import Link from "next/link";
 import {useEffect,useMemo,useState} from "react";
 import {useParams} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
-import ExternalQuotePanel from "./external-quote-panel";
 
 type ProjectUpdate={id:string;title:string;body:string|null;photo_paths:string[];created_at:string};
 type ProjectTask={id:string;phase:string;title:string;weight:number;is_completed:boolean;created_by:string;created_at:string;planned_start:string|null;planned_end:string|null;estimated_cost_eur:number};
@@ -20,7 +19,6 @@ export default function Projekt(){
  const {id}=useParams<{id:string}>();
  const [project,setProject]=useState<any>(null);
  const [profile,setProfile]=useState<any>(null);
- const [contractor,setContractor]=useState<any>(null);
  const [quotes,setQuotes]=useState<Quote[]>([]);
  const [quoteLineItems,setQuoteLineItems]=useState<QuoteLineItem[]>([]);
  const [updates,setUpdates]=useState<ProjectUpdate[]>([]);
@@ -48,7 +46,6 @@ export default function Projekt(){
  const [expenseBusy,setExpenseBusy]=useState(false);
  const [items,setItems]=useState<WorkItem[]>([newItem()]);
  const [description,setDescription]=useState("");
- const [aiBusy,setAiBusy]=useState(false);
  const [note,setNote]=useState("");
  const [msg,setMsg]=useState("");
  const [files,setFiles]=useState<File[]>([]);
@@ -64,7 +61,7 @@ export default function Projekt(){
   const db=createClient();
   const {data:{user}}=await db.auth.getUser();
   if(!user){location.href="/prijava";return;}
-  const [p,me,q,u,m,ex,member,cp,rv]=await Promise.all([
+  const [p,me,q,u,m,ex,member,rv]=await Promise.all([
    db.from("projects").select("*").eq("id",id).single(),
    db.from("profiles").select("*").eq("id",user.id).single(),
    db.from("quotes").select("*").eq("project_id",id).order("created_at",{ascending:false}),
@@ -72,8 +69,7 @@ export default function Projekt(){
    db.from("project_messages").select("*").eq("project_id",id).order("created_at",{ascending:true}),
    db.from("project_expenses").select("*").eq("project_id",id).order("expense_date",{ascending:false}),
    db.from("project_members").select("user_id").eq("project_id",id).eq("user_id",user.id).maybeSingle(),
-   db.from("contractor_profiles").select("*").eq("user_id",user.id).maybeSingle(),
-   db.from("contractor_reviews").select("*").eq("project_id",id).maybeSingle()
+      db.from("contractor_reviews").select("*").eq("project_id",id).maybeSingle()
   ]);
   if(p.error)throw p.error;if(me.error)throw me.error;
   const {data:taskRows,error:taskError}=await db.from("project_tasks").select("*").eq("project_id",id).order("created_at",{ascending:true});
@@ -97,7 +93,7 @@ export default function Projekt(){
    const {data,error}=await db.storage.from("project-photos").createSignedUrl(item.receipt_path,3600);
    return {...item,receipt_url:error?null:data.signedUrl};
   }));
-  setProject(p.data);setProfile(me.data);setContractor(cp.data);setReview(rv.data);setQuotes(enrichedQuotes);setQuoteLineItems((lineRows||[]) as QuoteLineItem[]);setUpdates(u.data||[]);setTasks((taskRows||[]) as ProjectTask[]);setMessages(m.data||[]);setExpenses(expensesWithUrls);
+  setProject(p.data);setProfile(me.data);setReview(rv.data);setQuotes(enrichedQuotes);setQuoteLineItems((lineRows||[]) as QuoteLineItem[]);setUpdates(u.data||[]);setTasks((taskRows||[]) as ProjectTask[]);setMessages(m.data||[]);setExpenses(expensesWithUrls);
   const paths=(u.data||[]).flatMap((item:ProjectUpdate)=> (item.photo_paths||[]).map(path=>({path,title:item.title,created_at:item.created_at})));
   const signed=await Promise.all(paths.map(async (photo:any)=>{const {data,error}=await db.storage.from("project-photos").createSignedUrl(photo.path,3600);return error?null:{...photo,url:data.signedUrl};}));
   setPhotos(signed.filter(Boolean) as Photo[]);
@@ -155,24 +151,6 @@ export default function Projekt(){
    <div class="foot">Dokument izrađen putem platforme RENOVA · ${esc(new Date().toLocaleString("hr-HR"))}</div>
    <script>window.onload=()=>setTimeout(()=>window.print(),250);</script></body></html>`);
   popup.document.close();
- }
-
- async function generateDescription(){
-  setError("");setSuccess("");
-  if(validItems.length!==items.length||items.length===0){setError("Ispuni naziv, količinu, jedinicu i cijenu svih stavki prije AI sastavljanja.");return;}
-  setAiBusy(true);
-  try{
-   const db=createClient();const {data:{session}}=await db.auth.getSession();
-   if(!session?.access_token)throw new Error("Prijava je istekla.");
-   const response=await fetch("/api/ai/quote",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({
-    project:{title:project.title,property_type:project.property_type,city:project.city,area_m2:project.area_m2,description:project.description},
-    contractor:{company_name:contractor?.company_name,description:contractor?.description,services:Array.isArray(contractor?.services)?contractor.services.join(", "):contractor?.services},
-    items:validItems.map(item=>({name:item.name,quantity:item.quantityNumber,unit:item.unit,unitPrice:item.priceNumber,category:item.category,vatRate:Number(item.vatRate),priceIncludesVat:item.priceIncludesVat}))
-   })});
-   const result=await response.json();if(!response.ok)throw new Error(result.error||"AI nije uspio sastaviti ponudu.");
-   setDescription(result.description||"");setSuccess("AI je sastavio nacrt ponude. Pregledaj ga i po potrebi uredi prije slanja.");
-  }catch(e){setError(e instanceof Error?e.message:"Greška pri radu AI pomoćnika.");}
-  finally{setAiBusy(false);}
  }
 
  async function offer(e:React.FormEvent){
@@ -381,7 +359,7 @@ export default function Projekt(){
     <p className="muted" style={{fontSize:12,marginTop:12}}>Usporedba prikazuje cijene i opise koje su poslali izvođači. Prije prihvaćanja provjeri opseg radova, materijale i rokove.</p>
   </section>:profile?.role==="contractor"&&project.status==="open"&&<div className="panel" style={{marginTop:24}}>
    <h2>Sastavi ponudu</h2>
-   <p className="muted">Unesi radove, količine i svoje cijene. RENOVA AI pomoćnik sastavit će profesionalan opis, a ukupni iznos izračunava se iz tvojih stavki.</p>
+   <p className="muted">Unesi radove, količine, jedinične cijene i uvjete ponude. Ukupni iznos izračunava se automatski iz tvojih stavki.</p>
    <form className="form" onSubmit={offer}>
     <div className="field"><label>Stavke radova i materijala</label>
      <div style={{display:"grid",gap:10}}>
@@ -401,13 +379,11 @@ export default function Projekt(){
      <button type="button" className="light" disabled={items.length>=12} onClick={()=>{if(items.length<12)setItems(current=>[...current,newItem()]);}}>+ Dodaj stavku (do 12)</button>
     </div>
     <div className="panel"><small className="muted">Obračun ponude</small><div style={{display:"grid",gap:6,marginTop:8}}><div style={{display:"flex",justifyContent:"space-between",gap:12}}><span>Neto iznos</span><strong>{formatEUR(totalNet)}</strong></div><div style={{display:"flex",justifyContent:"space-between",gap:12}}><span>PDV ukupno</span><strong>{formatEUR(totalVat)}</strong></div><div style={{display:"flex",justifyContent:"space-between",gap:12,borderTop:"1px solid var(--border,#ddd)",paddingTop:8}}><strong>Ukupno s PDV-om</strong><strong>{formatEUR(total)}</strong></div></div><small className="muted">Za svaku stavku PDV se računa prema odabranoj stopi i tome je li unesena jedinična cijena već uključivala PDV. Ukupan iznos je iznos za plaćanje.</small></div>
-    <div className="field"><label>Opis ponude</label><textarea rows={8} maxLength={1200} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Ovdje će se pojaviti AI nacrt. Možeš ga slobodno urediti prije slanja."/><small className="muted">{description.length}/1200 znakova</small></div>
+    <div className="field"><label>Opis ponude</label><textarea rows={8} maxLength={1200} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Opiši opseg radova, rok izvođenja, jamstvo, način plaćanja i druge važne uvjete."/><small className="muted">{description.length}/1200 znakova</small></div>
     <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
-     <button type="button" className="light" disabled={aiBusy||validItems.length!==items.length} onClick={generateDescription}>{aiBusy?"AI sastavlja ponudu…":"✦ Sastavi opis pomoću AI-ja"}</button>
-     <button type="submit" disabled={validItems.length!==items.length||total<=0}>Pošalji ponudu klijentu · {formatEUR(total)}</button>
+          <button type="submit" disabled={validItems.length!==items.length||total<=0}>Pošalji ponudu klijentu · {formatEUR(total)}</button>
     </div>
-    <small className="muted">AI izrađuje samo tekstualni nacrt na temelju tvojih unosa. Ne određuje cijene, rokove ni uvjete. Prije slanja provjeri sve podatke i ponudu.</small>
-   </form>
+       </form>
   </div>}
   {profile?.role==="contractor"&&quotes.filter(q=>q.contractor_id===profile.id).length>0&&<section className="section"><h2>Moje poslane ponude</h2><div className="list">{quotes.filter(q=>q.contractor_id===profile.id).map(q=><div className="item" key={q.id}><div><strong>{formatEUR(Number(q.total_eur))}</strong><p className="muted">{project.title} · {q.status==="sent"?"Na čekanju":q.status==="accepted"?"Prihvaćena":q.status==="rejected"?"Odbijena":q.status}</p></div><button type="button" className="light" onClick={()=>exportQuotePdf(q)}>Preuzmi PDF</button></div>)}</div></section>}
   {isProjectMember&&<section className="section"><h2>Troškovi projekta</h2>
@@ -447,7 +423,6 @@ export default function Projekt(){
     {photos.length>0&&<div className="section"><h2>Fotografije projekta</h2><p className="muted">Fotografije su dostupne članovima ovog projekta.</p><div className="cards" style={{gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))"}}>{photos.map(photo=><a href={photo.url} target="_blank" rel="noreferrer" key={photo.path}><img src={photo.url} alt={"Fotografija projekta: "+photo.title} style={{width:"100%",height:190,objectFit:"cover",borderRadius:14}}/><small className="muted">{photo.title}</small></a>)}</div></div>}
   </section>
   {client&&quotes.length>0&&<section className="section"><h2>Usporedba ponuda izvođača</h2><p className="muted">Usporedi ukupne iznose ponuda poslanih kroz RENOVU. Najniža cijena nije automatski najbolja — provjeri opseg, stavke, materijale, PDV, rokove i jamstvo.</p><div className="panel" style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse"}}><thead><tr><th style={{textAlign:"left",padding:10}}>Izvođač</th><th style={{textAlign:"right",padding:10}}>Ukupno</th><th style={{textAlign:"left",padding:10}}>Status</th><th style={{textAlign:"left",padding:10}}>Detalji</th></tr></thead><tbody>{quotes.map(q=><tr key={q.id}><td style={{padding:10,borderTop:"1px solid var(--border,#ddd)"}}>{q.company_name}</td><td style={{padding:10,textAlign:"right",borderTop:"1px solid var(--border,#ddd)"}}><strong>{formatEUR(Number(q.total_eur))}</strong></td><td style={{padding:10,borderTop:"1px solid var(--border,#ddd)"}}>{q.status==="sent"?"Na čekanju":q.status==="accepted"?"Prihvaćena":q.status==="rejected"?"Odbijena":q.status}</td><td style={{padding:10,borderTop:"1px solid var(--border,#ddd)"}}>{q.description?.slice(0,180)||"Bez opisa"}</td></tr>)}</tbody></table></div></section>}
-  {client&&<ExternalQuotePanel projectId={id} clientId={project.client_id} budgetEur={project.budget_eur===null?null:Number(project.budget_eur)} city={project.city}/> }
   {client&&quotes.some(q=>q.status==="accepted")&&<section className="section"><h2>Završetak posla i recenzija</h2><div className="panel">
    {project.status!=="completed"?<><p className="muted">Kad izvođač završi dogovorene radove, označi projekt dovršenim. Nakon toga možeš ostaviti ocjenu i recenziju koja će biti prikazana na javnom profilu izvođača.</p><button type="button" onClick={markProjectCompleted}>Označi posao dovršenim</button></>:review?<><strong>Hvala na recenziji!</strong><p className="muted">Tvoja ocjena: {"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</p>{review.comment&&<p>{review.comment}</p>}</>:<form className="form" onSubmit={submitReview}><p>Kako si zadovoljan/na izvedenim radovima?</p><div className="field"><label>Ocjena</label><select value={reviewRating} onChange={e=>setReviewRating(e.target.value)}><option value="5">5 – Odlično</option><option value="4">4 – Vrlo dobro</option><option value="3">3 – Dobro</option><option value="2">2 – Loše</option><option value="1">1 – Vrlo loše</option></select></div><div className="field"><label>Recenzija (neobavezno)</label><textarea maxLength={1500} rows={4} value={reviewComment} onChange={e=>setReviewComment(e.target.value)} placeholder="Opiši iskustvo s izvođačem…"/></div><button disabled={reviewBusy}>{reviewBusy?"Objavljujem…":"Objavi recenziju"}</button></form>}
   </div></section>}
