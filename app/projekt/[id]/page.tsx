@@ -245,6 +245,8 @@ export default function Projekt(){
  async function saveSuggestedSchedule(){
   if(!schedulePreview.length||scheduleBusy)return;
   setScheduleBusy(true);setError("");setSuccess("");
+  const invalidPhase=schedulePreview.find(row=>!row.planned_start||!row.planned_end||row.planned_end<row.planned_start);
+  if(invalidPhase){setError("Provjeri datume faze „"+invalidPhase.phase+"”. Završetak ne može biti prije početka.");return;}
   const insertedIds:string[]=[];
   try{
    const db=createClient();const {data:{user},error:authError}=await db.auth.getUser();
