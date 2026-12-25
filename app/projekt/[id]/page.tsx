@@ -7,7 +7,7 @@ import {createClient} from "@/lib/supabase/client";
 type ProjectUpdate={id:string;title:string;body:string|null;photo_paths:string[];created_at:string};
 type ProjectTask={id:string;phase:string;title:string;weight:number;is_completed:boolean;created_by:string;created_at:string;planned_start:string|null;planned_end:string|null;estimated_cost_eur:number};
 type ProjectExpense={id:string;category:string;title:string;vendor:string|null;amount_eur:number;expense_date:string;notes:string|null;created_by:string;receipt_path:string|null;receipt_url?:string|null};
-type ProjectMessage={id:string;body:string;created_at:string};
+type ProjectMessage={id:string;sender_id:string;body:string;created_at:string};
 type Quote={id:string;contractor_id:string;total_eur:number;description:string|null;status:string;created_at?:string;company_name?:string};
 type QuoteLineItem={id:string;quote_id:string;name:string;category:string;quantity:number;unit:string;unit_price_eur:number;vat_rate_percent:number;price_includes_vat:boolean;line_total_eur:number};
 type Photo={path:string;url:string;title:string;created_at:string};
@@ -72,13 +72,14 @@ export default function Projekt(){
    db.from("project_members").select("user_id").eq("project_id",id).eq("user_id",user.id).maybeSingle(),
       db.from("contractor_reviews").select("*").eq("project_id",id).maybeSingle()
   ]);
-  if(p.error)throw p.error;if(me.error)throw me.error;
+  if(p.error)throw p.error;if(me.error)throw me.error;if(q.error)throw q.error;if(u.error)throw u.error;if(m.error)throw m.error;
   const {data:taskRows,error:taskError}=await db.from("project_tasks").select("*").eq("project_id",id).order("created_at",{ascending:true});
   if(taskError)throw taskError;
   const contractorIds=Array.from(new Set((q.data||[]).map((item:any)=>item.contractor_id).filter(Boolean)));
-  const {data:contractors}=contractorIds.length
+  const {data:contractors,error:contractorsError}=contractorIds.length
    ? await db.from("contractor_profiles").select("user_id,company_name").in("user_id",contractorIds)
-   : {data:[] as any[]};
+   : {data:[] as any[],error:null};
+  if(contractorsError)throw contractorsError;
   const companyNames=new Map((contractors||[]).map((item:any)=>[item.user_id,item.company_name]));
   const enrichedQuotes=(q.data||[]).map((item:any)=>({...item,company_name:companyNames.get(item.contractor_id)||"Izvođač"}));
   const quoteIds=enrichedQuotes.map((item:any)=>item.id);
@@ -426,6 +427,6 @@ export default function Projekt(){
   {client&&quotes.some(q=>q.status==="accepted")&&<section className="section"><h2>Završetak posla i recenzija</h2><div className="panel">
    {project.status!=="completed"?<><p className="muted">Kad izvođač završi dogovorene radove, označi projekt dovršenim. Nakon toga možeš ostaviti ocjenu i recenziju koja će biti prikazana na javnom profilu izvođača.</p><button type="button" onClick={markProjectCompleted}>Označi posao dovršenim</button></>:review?<><strong>Hvala na recenziji!</strong><p className="muted">Tvoja ocjena: {"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</p>{review.comment&&<p>{review.comment}</p>}</>:<form className="form" onSubmit={submitReview}><p>Kako si zadovoljan/na izvedenim radovima?</p><div className="field"><label>Ocjena</label><select value={reviewRating} onChange={e=>setReviewRating(e.target.value)}><option value="5">5 – Odlično</option><option value="4">4 – Vrlo dobro</option><option value="3">3 – Dobro</option><option value="2">2 – Loše</option><option value="1">1 – Vrlo loše</option></select></div><div className="field"><label>Recenzija (neobavezno)</label><textarea maxLength={1500} rows={4} value={reviewComment} onChange={e=>setReviewComment(e.target.value)} placeholder="Opiši iskustvo s izvođačem…"/></div><button disabled={reviewBusy}>{reviewBusy?"Objavljujem…":"Objavi recenziju"}</button></form>}
   </div></section>}
-  <section className="section"><h2>Razgovor</h2><div className="panel"><div className="list">{messages.map(m=><div className="item" key={m.id}>{m.body}<small className="muted">{new Date(m.created_at).toLocaleString("hr-HR")}</small></div>)}</div><form className="form" style={{marginTop:18}} onSubmit={postMessage}><div className="field"><label>Poruka</label><textarea required maxLength={5000} value={msg} onChange={e=>setMsg(e.target.value)}/></div><button>Pošalji poruku</button></form></div></section>
+  <section className="section"><h2>Razgovor</h2><div className="panel"><div className="list">{messages.map(m=><article className="item" key={m.id} style={{alignItems:"flex-start",background:m.sender_id===profile?.id?"#f1f5ed":"#fff",borderColor:m.sender_id===profile?.id?"#dce8d3":"var(--line)"}}><div style={{width:"100%",minWidth:0}}><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:7}}><strong>{m.sender_id===profile?.id?"Ti":profile?.role==="contractor"?"Klijent":"Izvođač"}</strong><small className="muted">{new Date(m.created_at).toLocaleString("hr-HR")}</small></div><p style={{margin:0,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{m.body}</p></div></article>)}</div><form className="form" style={{marginTop:18}} onSubmit={postMessage}><div className="field"><label>Poruka</label><textarea required maxLength={5000} value={msg} onChange={e=>setMsg(e.target.value)}/></div><button>Pošalji poruku</button></form></div></section>
  </div></main>;
 }
