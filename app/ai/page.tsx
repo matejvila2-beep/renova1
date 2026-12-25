@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "../../lib/supabase/client";
 
+const roomTypes = ["Dnevni boravak", "Kuhinja", "Kupaonica", "Spavaća soba", "Hodnik", "Blagovaonica", "Radna soba", "Cijeli stan / kuća", "Vanjski prostor"];
+
 const styles = ["Moderni", "Skandinavski", "Japandi", "Mediteranski", "Industrijski", "Minimalistički", "Klasični", "Rustikalni"];
 
 type ProjectOption = { id: string; title: string; city: string };
@@ -12,6 +14,7 @@ export default function AI() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [style, setStyle] = useState("Moderni");
+  const [roomType, setRoomType] = useState("Dnevni boravak");
   const [description, setDescription] = useState("");
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
@@ -88,6 +91,7 @@ export default function AI() {
       const body = new FormData();
       body.append("image", file);
       body.append("style", style);
+      body.append("roomType", roomType);
       body.append("description", description);
       const response = await fetch("/api/ai/visualize", {
         method: "POST",
@@ -129,11 +133,11 @@ export default function AI() {
         .from("project-photos")
         .upload(uploadedPath, blob, { contentType: blob.type || "image/png", upsert: false });
       if (uploadError) throw uploadError;
-      const details = [`AI stil: ${style}`, description.trim()].filter(Boolean).join(" · ");
+      const details = [`Prostor: ${roomType}`, `AI stil: ${style}`, description.trim()].filter(Boolean).join(" · ");
       const { error: updateError } = await supabase.from("project_updates").insert({
         project_id: projectId,
         author_id: user.id,
-        title: `RENOVA AI vizualizacija — ${style}`,
+        title: `RENOVA AI vizualizacija — ${roomType} · ${style}`,
         body: details || "AI vizualizacija prostora spremljena u projekt.",
         photo_paths: [uploadedPath],
       });
@@ -181,13 +185,17 @@ export default function AI() {
 
             <div className="form" style={{ marginTop: 22 }}>
               <div className="field">
-                <label htmlFor="renova-style">2. Odaberi stil</label>
+                <label htmlFor="renova-room">2. Koji prostor uređuješ?</label>
+                <select id="renova-room" value={roomType} onChange={e => setRoomType(e.target.value)}>{roomTypes.map(item => <option key={item} value={item}>{item}</option>)}</select>
+              </div>
+              <div className="field">
+                <label htmlFor="renova-style">3. Odaberi stil</label>
                 <select id="renova-style" value={style} onChange={e => setStyle(e.target.value)}>
                   {styles.map(item => <option key={item} value={item}>{item}</option>)}
                 </select>
               </div>
               <div className="field">
-                <label htmlFor="renova-brief">3. Što želiš promijeniti?</label>
+                <label htmlFor="renova-brief">4. Što želiš promijeniti?</label>
                 <textarea id="renova-brief" value={description} onChange={e => setDescription(e.target.value)} maxLength={1200} placeholder="Npr. svijetli hrastov pod, bež zidovi, nova kuhinja bez gornjih elemenata, toplija rasvjeta..." />
               </div>
               <button onClick={visualize} disabled={loading || !file} style={{ opacity: loading || !file ? .65 : 1 }}>
@@ -208,7 +216,7 @@ export default function AI() {
             ) : result ? (
               <div>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={result} alt="AI vizualizacija renoviranog prostora" style={{ width: "100%", borderRadius: 14 }} />
+                <img src={result} alt={`AI vizualizacija: ${roomType} u stilu ${style}`} style={{ width: "100%", borderRadius: 14 }} />
                 <a className="btn light" href={result} download="renova-ai-vizualizacija.png" style={{ marginTop: 14 }}>Preuzmi vizualizaciju</a>
                 <div className="form" style={{ marginTop: 22 }}>
                   <div className="field">

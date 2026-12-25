@@ -7,6 +7,7 @@ export const maxDuration = 60;
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const ALLOWED_ROOM_TYPES = new Set(["Dnevni boravak", "Kuhinja", "Kupaonica", "Spavaća soba", "Hodnik", "Blagovaonica", "Radna soba", "Cijeli stan / kuća", "Vanjski prostor"]);
 const ALLOWED_STYLES = new Set(["Moderni", "Skandinavski", "Japandi", "Mediteranski", "Industrijski", "Minimalistički", "Klasični", "Rustikalni"]);
 
 export async function POST(request: Request) {
@@ -51,6 +52,8 @@ export async function POST(request: Request) {
     const description = String(form.get("description") || "").trim().slice(0, 1200);
     const requestedStyle = String(form.get("style") || "Moderni").slice(0, 80);
     const style = ALLOWED_STYLES.has(requestedStyle) ? requestedStyle : "Moderni";
+    const requestedRoom = String(form.get("roomType") || "Dnevni boravak").slice(0, 80);
+    const roomType = ALLOWED_ROOM_TYPES.has(requestedRoom) ? requestedRoom : "Dnevni boravak";
     if (!(image instanceof File)) return NextResponse.json({ error: "Dodaj fotografiju prostora." }, { status: 400 });
     if (!ALLOWED_TYPES.has(image.type)) return NextResponse.json({ error: "Podržani formati su JPG, PNG i WebP." }, { status: 400 });
     if (image.size < 1 || image.size > MAX_IMAGE_BYTES) return NextResponse.json({ error: "Fotografija mora biti manja od 8 MB." }, { status: 400 });
@@ -94,7 +97,9 @@ export async function POST(request: Request) {
       "Photorealistic interior renovation visualization based on the uploaded source photograph.",
       "Preserve the exact room architecture, dimensions, camera viewpoint, perspective, doors, windows and structural openings.",
       "Change only finishes, colors, lighting, furniture and decor to create a believable renovated version of the same room.",
+      `Room type: ${roomType}.`,
       `Design style: ${style}.`,
+      roomType === "Cijeli stan / kuća" ? "Create a coherent whole-home concept visible from the uploaded viewpoint; do not invent extra camera angles or combine multiple rooms." : "Keep the visualization focused on the selected room type.",
       description ? `Client brief: ${description}` : "",
       "Professional interior design photography, realistic materials, natural lighting, high detail. No text, no labels, no collage, one single coherent image.",
     ].filter(Boolean).join(" ");
