@@ -7,6 +7,7 @@ import TrafficAnalytics from "./traffic-analytics";
 
 type Profile={id:string;role:string;full_name:string|null;city:string|null;created_at:string};
 type Project={id:string;title:string;city:string|null;status:string;client_id:string;created_at:string};
+type ContractorProfile={user_id:string;company_name:string|null;verified_at:string|null;service_areas:string[]|null};
 type Quote={id:string;project_id:string;contractor_id:string;total_eur:number;status:string;created_at:string};
 type Subscription={contractor_id:string;plan:string;status:string;billing_interval:string|null;current_period_end:string|null};
 type Source={id:string;source_name:string;active:boolean;last_checked_at:string|null;last_http_status:number|null;changed_since_last_check:boolean;last_error:string|null};
@@ -15,7 +16,7 @@ const emptyMetrics:Metrics={profiles:0,clients:0,contractors:0,admins:0,projects
 
 export default function Admin(){
  const [loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[error,setError]=useState(""),[allowed,setAllowed]=useState(false);
- const [profiles,setProfiles]=useState<Profile[]>([]),[projects,setProjects]=useState<Project[]>([]),[quotes,setQuotes]=useState<Quote[]>([]),[subscriptions,setSubscriptions]=useState<Subscription[]>([]),[sources,setSources]=useState<Source[]>([]);
+ const [profiles,setProfiles]=useState<Profile[]>([]),[projects,setProjects]=useState<Project[]>([]),[quotes,setQuotes]=useState<Quote[]>([]),[subscriptions,setSubscriptions]=useState<Subscription[]>([]),[sources,setSources]=useState<Source[]>([]),[contractorProfiles,setContractorProfiles]=useState<ContractorProfile[]>([]);
  const [metrics,setMetrics]=useState<Metrics>(emptyMetrics),[query,setQuery]=useState(""),[tab,setTab]=useState("overview"),[lastUpdated,setLastUpdated]=useState<string|null>(null);
  const load=useCallback(async(initial=false)=>{
   if(initial)setLoading(true);else setRefreshing(true);
@@ -49,7 +50,9 @@ export default function Admin(){
    const result=await Promise.all(requests);
    for(const item of result)if(item.error)throw item.error;
    const [p,pr,q,s,src,allP,clients,contractors,admins,allPr,activePr,allQ,sentQ,acceptedQ,allS,activeS,benchmarks,activeSources,newUsers,newProjects,newQuotes]=result as any[];
-   setProfiles(p.data||[]);setProjects(pr.data||[]);setQuotes(q.data||[]);setSubscriptions(s.data||[]);setSources(src.data||[]);
+   const {data:cp,error:cpError}=await db.from("contractor_profiles").select("user_id,company_name,verified_at,service_areas").order("created_at",{ascending:false}).limit(250);
+   if(cpError)throw cpError;
+   setProfiles(p.data||[]);setProjects(pr.data||[]);setQuotes(q.data||[]);setSubscriptions(s.data||[]);setSources(src.data||[]);setContractorProfiles(cp||[]);
    setMetrics({profiles:allP.count||0,clients:clients.count||0,contractors:contractors.count||0,admins:admins.count||0,projects:allPr.count||0,activeProjects:activePr.count||0,quotes:allQ.count||0,sentQuotes:sentQ.count||0,acceptedQuotes:acceptedQ.count||0,subscriptions:allS.count||0,activeSubscriptions:activeS.count||0,benchmarks:benchmarks.count||0,activeSources:activeSources.count||0,newProfiles:newUsers.count||0,newProjects:newProjects.count||0,newQuotes:newQuotes.count||0});
    setLastUpdated(new Date().toISOString());
   }catch(e){setError(e instanceof Error?e.message:"Greška pri učitavanju admin panela.");}
@@ -93,7 +96,7 @@ export default function Admin(){
    <section className="panel" style={{gridColumn:"1 / -1"}}><div className="eyebrow">Brzi pristup</div><div style={{display:"flex",gap:10,flexWrap:"wrap",marginTop:12}}><Link className="btn" href="/admin/cijene">Nadzor izvora cijena →</Link><Link className="btn light" href="/kalkulator">Kalkulator</Link><Link className="btn light" href="/izvodaci">Imenik izvođača</Link><Link className="btn light" href="/dashboard">Korisnički prikaz</Link></div></section>
   </div>}
   {tab==="traffic"&&<TrafficAnalytics/>}
-  {tab==="users"&&<div className="list">{filteredProfiles.map(p=><div className="item" key={p.id}><div style={{minWidth:0}}><strong>{p.full_name||"Bez imena"}</strong><p className="muted">{role(p.role)} · {p.city||"Grad nije unesen"} · {date(p.created_at)}</p><small className="muted">{p.id}</small></div></div>)}{filteredProfiles.length===0&&<div className="panel">Nema rezultata.</div>}</div>}
+  {tab==="users"&&<><div className="grid3" style={{marginBottom:14}}><div className="panel"><small className="muted">Profili izvođača</small><h2>{contractorProfiles.length}</h2></div><div className="panel"><small className="muted">Verificirani</small><h2>{contractorProfiles.filter(p=>p.verified_at).length}</h2></div><div className="panel"><small className="muted">Čekaju provjeru</small><h2>{contractorProfiles.filter(p=>!p.verified_at).length}</h2></div></div><div className="list">{filteredProfiles.map(p=>{const cp=contractorProfiles.find(item=>item.user_id===p.id);return <div className="item" key={p.id}><div style={{minWidth:0}}><strong>{p.full_name||"Bez imena"}</strong><p className="muted">{role(p.role)} · {p.city||"Grad nije unesen"} · {date(p.created_at)}</p>{cp&&<p className="muted">{cp.company_name||"Profil bez naziva tvrtke"} · {cp.verified_at?"Verificiran "+date(cp.verified_at):"Nije verificiran"} · {(cp.service_areas||[]).join(", ")||"Područje nije uneseno"}</p>}<small className="muted">{p.id}</small></div>{cp&&<span className="pill">{cp.verified_at?"Verificiran":"Provjera potrebna"}</span>}</div>})}{filteredProfiles.length===0&&<div className="panel">Nema rezultata.</div>}</div></>}
   {tab==="projects"&&<div className="list">{filteredProjects.map(p=><div className="item" key={p.id}><div><strong>{p.title}</strong><p className="muted">{p.city||"Lokacija nije unesena"} · {status(p.status)} · {date(p.created_at)}</p><small className="muted">Klijent: {p.client_id}</small></div><Link className="btn light" href={"/projekt/"+p.id}>Otvori projekt</Link></div>)}{filteredProjects.length===0&&<div className="panel">Nema rezultata.</div>}</div>}
   {tab==="quotes"&&<div className="list">{filteredQuotes.map(q=><div className="item" key={q.id}><div><strong>{money(q.total_eur)} · {status(q.status)}</strong><p className="muted">Projekt: {q.project_id} · Izvođač: {q.contractor_id}</p><small className="muted">{date(q.created_at)}</small></div><Link className="btn light" href={"/projekt/"+q.project_id}>Otvori projekt</Link></div>)}{filteredQuotes.length===0&&<div className="panel">Nema rezultata.</div>}</div>}
   {tab==="subscriptions"&&<div className="list">{filteredSubscriptions.map(s=><div className="item" key={s.contractor_id}><div><strong>{String(s.plan||"").toUpperCase()} · {status(s.status)}</strong><p className="muted">Izvođač: {s.contractor_id} · {s.billing_interval||"—"}</p><small className="muted">{s.current_period_end?"Vrijedi do "+date(s.current_period_end):"Bez datuma isteka"}</small></div></div>)}{filteredSubscriptions.length===0&&<div className="panel">Nema rezultata.</div>}</div>}
