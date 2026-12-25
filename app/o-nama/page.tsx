@@ -35,12 +35,10 @@ export default function AboutPage() {
     <main className="page">
       <div className="wrap">
         <nav className="nav" aria-label="Glavna navigacija">
-          <Link className="logo" href="/">RENOVA<span>.</span></Link>
+          <Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link>
           <div className="navlinks">
             <Link href="/kalkulator">Kalkulator</Link>
             <Link href="/izvodaci">Izvođači</Link>
-            <Link href="/ai">AI Studio</Link>
-            <Link href="/pretplata">Paketi</Link>
             <Link className="btn light" href="/prijava">Prijava</Link>
           </div>
         </nav>
@@ -93,11 +91,6 @@ export default function AboutPage() {
             <p className="muted">Od inspiracije do konkretnog plana — odaberi gdje želiš početi.</p>
           </div>
           <div className="about-tool-list">
-            <Link href="/ai" className="about-tool">
-              <span className="about-tool-icon">✦</span>
-              <span><strong>AI Studio</strong><small>Vizualiziraj ideje za svoj prostor.</small></span>
-              <b aria-hidden="true">↗</b>
-            </Link>
             <Link href="/kalkulator" className="about-tool">
               <span className="about-tool-icon">⌁</span>
               <span><strong>Kalkulator renovacije</strong><small>Istraži cijene i složi okvirnu procjenu.</small></span>
@@ -124,7 +117,7 @@ export default function AboutPage() {
         <footer className="about-footer">
           <Link className="logo" href="/">RENOVA<span>.</span></Link>
           <p>Renovacija, ali pametnije.</p>
-          <div><Link href="/kalkulator">Kalkulator</Link><Link href="/izvodaci">Izvođači</Link><Link href="/pretplata">Paketi</Link></div>
+          <div><Link href="/kalkulator">Kalkulator</Link><Link href="/izvodaci">Izvođači</Link><a href="https://www.instagram.com/renova.hr/" target="_blank" rel="noopener noreferrer">Instagram ↗</a></div>
         </footer>
       </div>
     </main>
