@@ -1,0 +1,101 @@
+name: RENOVA Billing SQL
+on:
+  pull_request:
+    paths:
+      - 'app/api/billing/**'
+      - 'app/api/webhooks/stripe/**'
+      - 'lib/renova-billing-*.ts'
+      - 'lib/renova-pro-billing-risk.ts'
+      - 'supabase/migrations/*renova_pro*'
+      - 'tests/billing/**'
+      - '.github/workflows/renova-billing.yml'
+permissions:
+  contents: read
+jobs:
+  lifecycle:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned Stripe SDK for webhook verification
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify signed webhook route and isolation with mocked providers
+        run: node tests/billing/stripe-route.cjs
+      - name: Validate payment display and redirect destinations
+        run: node tests/billing/checkout-display.cjs
+      - name: Verify default-off live billing preflight
+        run: node tests/billing/stripe-live-preflight.cjs
+      - name: Verify Endive refund and dispute reconciliation without provider writes
+        run: node tests/billing/stripe-risk.cjs
+      - name: Validate lifecycle in a disposable PostgreSQL service
+        env:
+          PGHOST: 127.0.0.1
+          PGUSER: postgres
+          PGPASSWORD: local-ci-only
+        run: psql -X -f tests/billing/stripe-lifecycle.sql
+      - name: Verify two simultaneous checkout transactions
+        env:
+          PGHOST: 127.0.0.1
+          PGUSER: postgres
+          PGPASSWORD: local-ci-only
+        run: bash tests/billing/stripe-concurrency.sh
+  local-auth:
+    if: github.head_ref == 'preview/renova-pro-integrated'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 2.108.0
+      - name: Run actual local Supabase Auth and PostgREST against Next
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          stack="$RUNNER_TEMP/renova-pro-auth-smoke"
+          mkdir -p "$stack"
+          trap '(cd "$stack" && supabase stop --no-backup >/dev/null 2>&1 || true)' EXIT
+          cd "$stack"
+          supabase init >/dev/null
+          if ! supabase start --exclude studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/supabase-start.log" 2>&1; then
+            echo "Disposable Supabase could not start."
+            docker ps -a --format '{{.Names}} {{.Status}}'
+            exit 1
+          fi
+          supabase status -o env > "$RUNNER_TEMP/renova-local.env"
+          set -a
+          source "$RUNNER_TEMP/renova-local.env"
+          set +a
+          rm "$RUNNER_TEMP/renova-local.env"
+          [[ "$API_URL" == http://127.0.0.1:* || "$API_URL" == http://localhost:* ]]
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL"
+          export NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
+          export RENOVA_TEST_DB="$(docker ps --filter name=supabase_db_renova-pro-auth-smoke --format '{{.Names}}')"
+          [[ "$RENOVA_TEST_DB" == supabase_db_renova-pro-auth-smoke ]]
+          cd "$root"
+          npm ci --no-audit --no-fund
+          export RENOVA_TEST_ENTITLEMENT="$root/supabase/migrations/20261226013000_renova_pro_entitlement.sql"
+          export RENOVA_TEST_LIFECYCLE="$root/supabase/migrations/20261226013100_renova_pro_webhook_lifecycle.sql"
+          export RENOVA_TEST_RISK="$root/supabase/migrations/20261226013300_renova_pro_risk_hold.sql"
+          export RENOVA_TEST_TEMPLATES="$root/supabase/migrations/20261226014000_contractor_quote_templates.sql"
+          npm run build
+          npm run start -- --hostname localhost --port 3100 > "$RUNNER_TEMP/renova-next.log" 2>&1 &
+          node tests/renova-pro-auth-smoke.mjs

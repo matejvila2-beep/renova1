@@ -1,0 +1,15 @@
+const assert = require("node:assert/strict");
+const {readFileSync} = require("node:fs");
+const {stripTypeScriptTypes} = require("node:module");
+const source = stripTypeScriptTypes(readFileSync("lib/renova-pro-checkout-display.ts","utf8")).replace(/^export /gm,"");
+const {parseProOffer,readBillingMode,stripeBillingLink} = new Function(source+"\nreturn {parseProOffer,readBillingMode,stripeBillingLink};")();
+const offer = {amountMinor:999,currency:"EUR",interval:"month",taxTreatment:"test"};
+assert.deepEqual(parseProOffer({mode:"test",offer}),{mode:"test",amountMinor:999,taxTreatment:"test"});
+assert.equal(readBillingMode({mode:"test",offer:null}),"test","billing management should not depend on catalog availability");
+assert.equal(readBillingMode({mode:"promo"}),"disabled");
+for (const payload of [null, {}, {mode:"disabled",offer}, {mode:"test",offer:null}, {mode:"test",offer:{...offer,amountMinor:0}}, {mode:"test",offer:{...offer,amountMinor:999.2}}, {mode:"test",offer:{...offer,amountMinor:"999"}}, {mode:"test",offer:{...offer,currency:"USD"}}, {mode:"test",offer:{...offer,interval:"year"}}, {mode:"live",offer}, {mode:"test",offer:{...offer,taxTreatment:"inclusive"}}]) assert.equal(parseProOffer(payload),null);
+assert.deepEqual(parseProOffer({mode:"live",offer:{...offer,taxTreatment:"inclusive"}}),{mode:"live",amountMinor:999,taxTreatment:"inclusive"});
+assert.equal(stripeBillingLink("https://checkout.stripe.com/c/pay/fixture","checkout"),"https://checkout.stripe.com/c/pay/fixture");
+assert.equal(stripeBillingLink("https://billing.stripe.com/p/session/fixture","portal"),"https://billing.stripe.com/p/session/fixture");
+for (const url of ["https://checkout.stripe.com.example.org", "https://checkout.stripe.com@example.org", "https://example.org@checkout.stripe.com", "https://checkout.stripe.com:123", "http://checkout.stripe.com", "https://billing.stripe.com", "javascript:alert(1)", "//checkout.stripe.com"]) assert.equal(stripeBillingLink(url,"checkout"),null,url);
+console.log("Paid offer/management state and redirect destination checks passed");
