@@ -34,3 +34,20 @@ create policy "Active Pro contractors create their own quote templates"
   );
 
 -- Templates are drafts only. Normal quote validation remains in the manual quote submission path.
+
+-- Lapsed accounts retain the right to erase a known template without reading or reusing its contents.
+create function public.delete_contractor_quote_template(template_id uuid)
+returns boolean
+language sql
+security definer
+set search_path = ''
+as $$
+  with removed as (
+    delete from public.contractor_quote_templates
+     where id = template_id and contractor_id = (select auth.uid())
+     returning id
+  )
+  select exists (select 1 from removed);
+$$;
+revoke all on function public.delete_contractor_quote_template(uuid) from public, anon, authenticated;
+grant execute on function public.delete_contractor_quote_template(uuid) to authenticated;
