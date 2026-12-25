@@ -4,6 +4,7 @@ import {useEffect,useMemo,useState} from "react";
 import {useParams} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
 import ExternalQuotePanel from "./external-quote-panel";
+import ProjectPaymentPlan from "./payment-plan";
 
 type ProjectUpdate={id:string;title:string;body:string|null;photo_paths:string[];created_at:string};
 type ProjectTask={id:string;phase:string;title:string;weight:number;is_completed:boolean;created_by:string;created_at:string;planned_start:string|null;planned_end:string|null;estimated_cost_eur:number};
@@ -339,6 +340,7 @@ export default function Projekt(){
  if(!project)return <main className="page"><div className="wrap"><Link href="/dashboard">← Moje renovacije</Link><p>{error||"Učitavam projekt…"}</p></div></main>;
  const client=profile?.role==="client";
  const ownQuote=quotes.find(q=>q.contractor_id===profile?.id);
+ const acceptedQuote=quotes.find(q=>q.status==="accepted");
  const projectStatusLabel=({open:"Otvoren za ponude",quoted:"Ponuda prihvaćena",in_progress:"Radovi u tijeku",completed:"Dovršen",cancelled:"Otkazan"} as Record<string,string>)[project.status]||"Status projekta";
  const comparableQuotes=quotes.filter(q=>q.status==="sent"||q.status==="accepted");
  const sortedQuotes=[...comparableQuotes].sort((a,b)=>Number(a.total_eur)-Number(b.total_eur));
@@ -358,6 +360,7 @@ export default function Projekt(){
   </section>
 <div className="panel" style={{marginBottom:16}}><h3>Planirani troškovi radova</h3><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><strong>{plannedCosts>0?formatEUR(plannedCosts):"Još nema unesenih procjena"}</strong><span className="muted">Zbroj ručno unesenih procjena zadataka</span></div>{project.budget_eur&&plannedCosts>0&&<p className="muted">Razlika prema budžetu: {formatEUR(Number(project.budget_eur)-plannedCosts)}</p>}</div>
   <div className="panel"><h2>Opis projekta</h2><p>{project.description||"Nema dodatnog opisa."}</p><p className="muted">Budžet: {project.budget_eur?Number(project.budget_eur).toLocaleString("hr-HR")+" €":"Nije naveden"}</p></div>
+  {acceptedQuote&&<ProjectPaymentPlan projectId={id} quote={acceptedQuote} isClient={client} userId={profile.id}/> }
   {client?<section className="section"><h2>Usporedba ponuda</h2>
    {comparableQuotes.length>0&&<div className="grid2" style={{marginBottom:16}}>
     <div className="panel"><small className="muted">Najpovoljnija ponuda</small><h2 style={{margin:"8px 0"}}>{Number(lowestQuote?.total_eur||0).toLocaleString("hr-HR")} €</h2><strong>{lowestQuote?.company_name}</strong></div>
