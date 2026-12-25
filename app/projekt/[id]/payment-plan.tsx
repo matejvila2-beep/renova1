@@ -17,7 +17,8 @@ export default function ProjectPaymentPlan({projectId,quote,isClient,userId}:{pr
  const [review,setReview]=useState<Record<string,string>>({});
  const [busy,setBusy]=useState(false);
  const [notice,setNotice]=useState("");
- const [disputes,setDisputes]=useState<Dispute[]>([]);\n const [payments,setPayments]=useState<Payment[]>([]);
+ const [disputes,setDisputes]=useState<Dispute[]>([]);
+ const [payments,setPayments]=useState<Payment[]>([]);
  const [disputeReason,setDisputeReason]=useState<Record<string,string>>({});
  const [disputeResponse,setDisputeResponse]=useState<Record<string,string>>({});
  const total=Number(quote.total_eur||0);
@@ -28,7 +29,10 @@ export default function ProjectPaymentPlan({projectId,quote,isClient,userId}:{pr
   setRows((data||[]) as Milestone[]);
   const {data:disputeData,error:disputeError}=await createClient().from("project_milestone_disputes").select("*").eq("project_id",projectId).order("created_at",{ascending:false});
   if(disputeError)throw disputeError;
-  setDisputes((disputeData||[]) as Dispute[]);\n  const {data:paymentData,error:paymentError}=await createClient().from("project_milestone_payments").select("id,milestone_id,status,amount_eur,attempt_number").eq("project_id",projectId).order("attempt_number",{ascending:false});\n  if(paymentError)throw paymentError;\n  setPayments((paymentData||[]) as Payment[]);
+  setDisputes((disputeData||[]) as Dispute[]);
+  const {data:paymentData,error:paymentError}=await createClient().from("project_milestone_payments").select("id,milestone_id,status,amount_eur,attempt_number").eq("project_id",projectId).order("attempt_number",{ascending:false});
+  if(paymentError)throw paymentError;
+  setPayments((paymentData||[]) as Payment[]);
  }
  useEffect(()=>{load().catch(error=>setNotice(error.message||"Ne mogu učitati plan."));},[quote.id]);
  function setDraft(index:number,field:keyof Draft,value:string){setDrafts(current=>current.map((row,i)=>i===index?{...row,[field]:value}:row));}
