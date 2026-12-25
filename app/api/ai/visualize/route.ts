@@ -75,7 +75,8 @@ export async function POST(request: Request) {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const requestId = randomUUID();
-    const { data: quotaAllowed, error: quotaError } = await supabase.rpc("reserve_renova_ai_quota", {
+    const { data: quotaAllowed, error: quotaError } = await admin.rpc("reserve_renova_ai_quota", {
+      p_user_id: user.id,
       p_feature: "visualize",
       p_request_id: requestId,
     });
