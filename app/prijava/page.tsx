@@ -3,59 +3,48 @@ import Link from "next/link";
 import {useEffect,useState} from "react";
 import {createClient} from "@/lib/supabase/client";
 
+const CITIES=["Zagreb","Split","Rijeka","Osijek","Zadar","Pula","Slavonski Brod","Karlovac","Varaždin","Šibenik","Dubrovnik","Sisak","Bjelovar","Vinkovci","Vukovar","Đakovo","Čakovec","Koprivnica","Požega","Virovitica","Gospić","Samobor","Velika Gorica","Zaprešić","Kaštela","Solin","Trogir","Makarska","Našice","Županja"];
+const SERVICES=["Adaptacije i renovacije","Građevinski radovi","Rušenje i demontaža","Zidarski radovi","Knauf i suha gradnja","Soboslikarski i ličilački radovi","Keramičarski radovi","Parket i podne obloge","Vodoinstalacije","Elektroinstalacije","Grijanje i klimatizacija","Stolarija i namještaj po mjeri","Krovopokrivački radovi","Fasade i izolacija","PVC i ALU stolarija","Sobna i vanjska vrata","Kupaonice po sistemu ključ u ruke","Kuhinje i adaptacije kuhinja","Arhitektura i projektiranje","Dizajn interijera","Čišćenje nakon radova","Uređenje okućnice"];
 function safeNext(value:string|null):string{
  if(!value||!value.startsWith("/")||value.startsWith("//")||value.includes("\\"))return "/dashboard";
  return value;
 }
 export default function Prijava(){
- const [mode,setMode]=useState("signup");
- const [role,setRole]=useState("client");
- const [name,setName]=useState("");
- const [city,setCity]=useState("");
- const [email,setEmail]=useState("");
- const [password,setPassword]=useState("");
- const [nextPath,setNextPath]=useState("/dashboard");
- const [message,setMessage]=useState("");
- const [busy,setBusy]=useState(false);
- useEffect(()=>{
-  const params=new URLSearchParams(window.location.search);
-  if(params.get("role")==="contractor")setRole("contractor");
-  if(params.get("role")==="client")setRole("client");
-  setNextPath(safeNext(params.get("next")));
- },[]);
+ const [mode,setMode]=useState("signup");const [role,setRole]=useState("client");
+ const [name,setName]=useState("");const [company,setCompany]=useState("");
+ const [city,setCity]=useState("");const [areas,setAreas]=useState<string[]>([]);
+ const [services,setServices]=useState<string[]>([]);
+ const [email,setEmail]=useState("");const [password,setPassword]=useState("");
+ const [nextPath,setNextPath]=useState("/dashboard");const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);
+ useEffect(()=>{const params=new URLSearchParams(window.location.search);if(params.get("role")==="contractor")setRole("contractor");if(params.get("role")==="client")setRole("client");setNextPath(safeNext(params.get("next")));},[]);
+ function toggle(list:string[],value:string,setter:(value:string[])=>void){setter(list.includes(value)?list.filter(x=>x!==value):[...list,value]);}
  async function submit(e:React.FormEvent){
   e.preventDefault();setBusy(true);setMessage("");
   try{
    const db=createClient();
    if(mode==="signup"){
-    if(role==="contractor"&&!city.trim())throw new Error("Unesi matični grad svog obrta ili tvrtke.");
-    if(city.trim().length>100)throw new Error("Naziv grada može imati najviše 100 znakova.");
-    const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:name.trim(),role,city:city.trim()||null},emailRedirectTo:window.location.origin+"/auth/callback?next="+encodeURIComponent(nextPath)}});
-    if(error){
-     if(error.message.toLowerCase().includes("rate limit")||error.message.toLowerCase().includes("email rate"))throw new Error("Trenutačno je dosegnuto ograničenje slanja e-mailova. Pokušaj ponovno kasnije; potvrda nije poslana.");
-     throw error;
+    if(role==="contractor"){
+     if(!city)throw new Error("Odaberi matični grad.");
+     if(!company.trim())throw new Error("Unesi naziv obrta ili tvrtke.");
+     if(services.length===0)throw new Error("Odaberi barem jednu uslugu.");
+     if(areas.length===0)throw new Error("Odaberi barem jedno dodatno područje rada ili grad.");
     }
-    if(!data.session&&data.user&&(!data.user.identities||data.user.identities.length===0)){
-     setMessage("Račun s ovom e-mail adresom već postoji. Pokušaj se prijaviti ili upotrijebi drugu adresu.");
-    }else if(data.session){
-     window.location.href=nextPath;
-    }else{
-     setMessage("Račun je izrađen. Za dovršetak registracije potvrdi e-mail poruku; nakon potvrde vratit ćemo te u RENOVA-u.");
-    }
+    const selectedAreas=role==="contractor"?Array.from(new Set([city,...areas])):[];
+    const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:name.trim(),role,city:city||null,company_name:company.trim(),services:role==="contractor"?services:[],service_areas:selectedAreas},emailRedirectTo:window.location.origin+"/auth/callback?next="+encodeURIComponent(nextPath)}});
+    if(error){if(error.message.toLowerCase().includes("rate limit")||error.message.toLowerCase().includes("email rate"))throw new Error("Trenutačno je dosegnuto ograničenje slanja e-mailova. Pokušaj ponovno kasnije; potvrda nije poslana.");throw error;}
+    if(!data.session&&data.user&&(!data.user.identities||data.user.identities.length===0))setMessage("Račun s ovom e-mail adresom već postoji. Pokušaj se prijaviti ili upotrijebi drugu adresu.");
+    else if(data.session)window.location.href=nextPath;
+    else setMessage("Račun je izrađen. Potvrdi e-mail; tvoj izvođački profil i odabrane usluge bit će pripremljeni automatski.");
    }else{
-    const {data,error}=await db.auth.signInWithPassword({email,password});
-    if(error)throw error;
-    if(nextPath.includes("select=")){
-     const {data:profile,error:profileError}=await db.from("profiles").select("role").eq("id",data.user.id).maybeSingle();
-     if(profileError)throw profileError;
-     if(profile?.role!=="contractor")throw new Error("Odabrani paket namijenjen je izvođačima. Ovaj račun nije registriran kao izvođač.");
-    }
+    const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
+    if(nextPath.includes("select=")){const {data:profile,error:profileError}=await db.from("profiles").select("role").eq("id",data.user.id).maybeSingle();if(profileError)throw profileError;if(profile?.role!=="contractor")throw new Error("Odabrani paket namijenjen je izvođačima. Ovaj račun nije registriran kao izvođač.");}
     window.location.href=nextPath;
    }
-  }catch(e){setMessage(e instanceof Error?e.message:"Greška.");}
-  finally{setBusy(false);}
+  }catch(e){setMessage(e instanceof Error?e.message:"Greška.");}finally{setBusy(false);}
  }
  return <main className="page"><div className="wrap"><nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><Link href="/">← Početna</Link></nav><section className="auth"><div className="panel"><div className="eyebrow">Dobro došao u RENOVA</div><h1>{mode==="signup"?"Započni svoju priču.":"Dobro nam došao natrag."}</h1><div style={{display:"flex",gap:8,margin:"20px 0"}}><button type="button" className={mode==="signup"?"":"light"} onClick={()=>setMode("signup")}>Registracija</button><button type="button" className={mode==="login"?"":"light"} onClick={()=>setMode("login")}>Prijava</button></div><form className="form" onSubmit={submit}>
-  {mode==="signup"&&<><div className="field"><label>Ime i prezime</label><input required maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></div><div className="field"><label>Registracija kao</label><select value={role} onChange={e=>setRole(e.target.value)}><option value="client">Klijent</option><option value="contractor">Izvođač</option></select></div>{role==="contractor"&&<div className="field"><label>Matični grad</label><input required maxLength={100} value={city} onChange={e=>setCity(e.target.value)} placeholder="Npr. Osijek"/></div>}</>}
-  <div className="field"><label>E-mail</label><input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></div><div className="field"><label>Lozinka</label><input type="password" minLength={8} required value={password} onChange={e=>setPassword(e.target.value)}/></div><button disabled={busy}>{busy?"Samo trenutak…":mode==="signup"?"Izradi račun":"Prijavi se"}</button>{message&&<div className="notice" role="status">{message}</div>}</form></div></section></div></main>;
+ {mode==="signup"&&<><div className="field"><label>Ime i prezime</label><input required maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></div><div className="field"><label>Registracija kao</label><select value={role} onChange={e=>setRole(e.target.value)}><option value="client">Klijent</option><option value="contractor">Izvođač</option></select></div>
+ {role==="contractor"&&<><div className="field"><label>Naziv obrta ili tvrtke</label><input required maxLength={120} value={company} onChange={e=>setCompany(e.target.value)} placeholder="Npr. Adaptacije Horvat"/></div><div className="field"><label>Matični grad</label><select required value={city} onChange={e=>setCity(e.target.value)}><option value="">Odaberi grad…</option>{CITIES.map(x=><option key={x} value={x}>{x}</option>)}</select></div><div className="field"><label>Ostali gradovi i područja rada</label><p className="muted" style={{margin:"4px 0 10px"}}>Odaberi sve gradove u kojima radiš. Možeš označiti više njih.</p><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:8}}>{CITIES.filter(x=>x!==city).map(x=><label key={x} style={{display:"flex",alignItems:"center",gap:8,padding:"9px 10px",border:"1px solid var(--line)",borderRadius:10,fontSize:14}}><input type="checkbox" checked={areas.includes(x)} onChange={()=>toggle(areas,x,setAreas)}/>{x}</label>)}</div><small className="muted">{areas.length} odabranih područja</small></div><div className="field"><label>Koje usluge nudiš?</label><p className="muted" style={{margin:"4px 0 10px"}}>Odaberi sve vrste radova koje izvodiš — možeš označiti više usluga.</p><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:8}}>{SERVICES.map(x=><label key={x} style={{display:"flex",alignItems:"center",gap:8,padding:"10px",border:"1px solid var(--line)",borderRadius:10,fontSize:14}}><input type="checkbox" checked={services.includes(x)} onChange={()=>toggle(services,x,setServices)}/>{x}</label>)}</div><small className="muted">{services.length} odabranih usluga</small></div></>}
+ </>}
+ <div className="field"><label>E-mail</label><input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></div><div className="field"><label>Lozinka</label><input type="password" minLength={8} required value={password} onChange={e=>setPassword(e.target.value)}/></div><button disabled={busy}>{busy?"Samo trenutak…":mode==="signup"?"Izradi račun":"Prijavi se"}</button>{message&&<div className="notice" role="status">{message}</div>}</form></div></section></div></main>;
 }
