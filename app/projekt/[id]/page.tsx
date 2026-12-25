@@ -243,15 +243,26 @@ export default function Projekt(){
   setSchedulePreview(rows);
  }
  async function saveSuggestedSchedule(){
-  if(!schedulePreview.length)return;
+  if(!schedulePreview.length||scheduleBusy)return;
   setScheduleBusy(true);setError("");setSuccess("");
+  const insertedIds:string[]=[];
   try{
-   const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("Prijava je istekla.");
-   const {error}=await db.from("project_tasks").insert(schedulePreview.map(row=>({project_id:id,created_by:user.id,phase:row.phase,title:row.title,weight:row.weight,planned_start:row.planned_start,planned_end:row.planned_end,estimated_cost_eur:0})));
-   if(error)throw error;
-   setSchedulePreview([]);setSuccess("Prijedlog faza dodan je u plan projekta. Datume možete prilagoditi dogovoru s izvođačem.");await load();
-  }catch(e){setError(e instanceof Error?e.message:"Ne mogu spremiti predloženi raspored.");}
-  finally{setScheduleBusy(false);}
+   const db=createClient();const {data:{user},error:authError}=await db.auth.getUser();
+   if(authError)throw authError;if(!user)throw new Error("Prijava je istekla. Prijavite se ponovno.");
+   const {data:ownedProject,error:projectError}=await db.from("projects").select("id,client_id,status").eq("id",id).eq("client_id",user.id).maybeSingle();
+   if(projectError)throw projectError;
+   if(!ownedProject)throw new Error("Ovaj projekt nije dostupan vašem korisničkom računu. Otvorite projekt iz svojih renovacija.");
+   if(ownedProject.status==="completed"||ownedProject.status==="cancelled")throw new Error("Raspored se ne može mijenjati jer projekt više nije aktivan.");
+   for(const row of schedulePreview){
+    const {data:created,error}=await db.from("project_tasks").insert({project_id:ownedProject.id,phase:row.phase,title:row.title,weight:row.weight,planned_start:row.planned_start,planned_end:row.planned_end,estimated_cost_eur:0}).select("id").single();
+    if(error)throw new Error("Nije spremljena faza „"+row.phase+"”: "+error.message);
+    if(created?.id)insertedIds.push(created.id);
+   }
+   setSchedulePreview([]);setSuccess("Spremljeno je "+insertedIds.length+" faza u plan projekta. Datume možete prilagoditi dogovoru s izvođačem.");await load();
+  }catch(e){
+   if(insertedIds.length){const db=createClient();await db.from("project_tasks").delete().in("id",insertedIds);}
+   setError(e instanceof Error?e.message:"Ne mogu spremiti predloženi raspored. Pokušajte ponovno.");
+  }finally{setScheduleBusy(false);}
  }
  async function addTask(e:React.FormEvent){
   e.preventDefault();setError("");setSuccess("");
