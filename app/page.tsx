@@ -24,7 +24,7 @@ export default function Home() {
   }, []);
 
   const accountHref = signedIn ? "/dashboard" : "/prijava";
-  const accountLabel = signedIn ? "Moj račun" : "Prijavi se";
+  const accountLabel = signedIn ? "Moje renovacije" : "Prijavi se";
 
   return (
     <main className="home-modern">
