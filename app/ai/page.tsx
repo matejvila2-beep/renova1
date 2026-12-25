@@ -24,6 +24,7 @@ export default function AI() {
   const [selectedProject, setSelectedProject] = useState("");
   const [saving, setSaving] = useState(false);
   const [accessChecked, setAccessChecked] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
   const [canGenerateImages, setCanGenerateImages] = useState(false);
 
   useEffect(() => {
@@ -31,7 +32,8 @@ export default function AI() {
     async function loadProjects() {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setAccessChecked(true); return; }
+      if (!user) { setSignedIn(false); setAccessChecked(true); return; }
+      setSignedIn(true);
       const { data: subscription } = await supabase
         .from("contractor_subscriptions")
         .select("plan,status")
@@ -58,7 +60,7 @@ export default function AI() {
         setSelectedProject(data[0]?.id || "");
       }
     }
-    loadProjects().catch(() => undefined);
+    loadProjects().catch(() => { if (active) setAccessChecked(true); });
     return () => { active = false; };
   }, []);
 
@@ -189,7 +191,7 @@ export default function AI() {
             <div style={{fontSize:42,margin:"12px 0"}}>✦</div>
             <h2>Oslobodi AI vizualizacije svog prostora.</h2>
             <p className="muted" style={{maxWidth:540,margin:"12px auto 22px"}}>AI generiranje slika dostupno je korisnicima s aktivnim plaćenim RENOVA paketom. Besplatni paket i probno razdoblje ne uključuju generiranje slika. Odaberi paket i otključaj vizualizacije.</p>
-            <Link className="btn" href="/pretplata">Pogledaj pakete i nadogradi ↗</Link>
+            {signedIn ? <Link className="btn" href="/pretplata">Pogledaj pakete i nadogradi ↗</Link> : <Link className="btn" href="/prijava?next=%2Fai">Prijavi se ↗</Link>}
             <p className="muted" style={{fontSize:12,marginTop:16}}>Tvoj račun i projekti ostaju dostupni i bez AI vizualizacija.</p>
           </section>
         ) : (
