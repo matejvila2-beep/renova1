@@ -1,7 +1,12 @@
 name: RENOVA Dashboard UI Smoke
 on:
   push:
-    branches: [internal-renova-dashboard-ui-smoke]
+    branches: [internal-renova-dashboard-ui-smoke-final]
+  pull_request:
+    branches: [fix/renova-dashboard-project-flow]
+    paths:
+      - 'tests/dashboard-ui/**'
+      - '.github/workflows/dashboard-ui-smoke.yml'
 permissions:
   contents: read
 jobs:
