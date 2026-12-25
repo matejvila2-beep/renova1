@@ -60,8 +60,8 @@ export default function Projekt(){
  const [changeOrders,setChangeOrders]=useState<ProjectChangeOrder[]>([]);
  const [scheduleChanges,setScheduleChanges]=useState<ProjectScheduleChange[]>([]);
  const [scheduleTaskId,setScheduleTaskId]=useState("");
- const [scheduleStart,setScheduleStart]=useState("");
- const [scheduleEnd,setScheduleEnd]=useState("");
+ const [scheduleProposalStart,setScheduleProposalStart]=useState("");
+ const [scheduleProposalEnd,setScheduleProposalEnd]=useState("");
  const [scheduleReason,setScheduleReason]=useState("");
  const [scheduleBusy,setScheduleBusy]=useState(false);
  const [scheduleDecisionNote,setScheduleDecisionNote]=useState("");
@@ -495,9 +495,9 @@ export default function Projekt(){
   e.preventDefault();setError("");setSuccess("");setScheduleBusy(true);
   try{
    const db=createClient();
-   const {data,error}=await db.rpc("submit_project_schedule_change",{p_project_id:id,p_task_id:scheduleTaskId,p_proposed_start:scheduleStart,p_proposed_end:scheduleEnd,p_reason:scheduleReason.trim()});
+   const {data,error}=await db.rpc("submit_project_schedule_change",{p_project_id:id,p_task_id:scheduleTaskId,p_proposed_start:scheduleProposalStart,p_proposed_end:scheduleProposalEnd,p_reason:scheduleReason.trim()});
    if(error)throw error;
-   setScheduleTaskId("");setScheduleStart("");setScheduleEnd("");setScheduleReason("");
+   setScheduleTaskId("");setScheduleProposalStart("");setScheduleProposalEnd("");setScheduleReason("");
    setSuccess("Prijedlog novog termina poslan je klijentu. Dogovoreni rok se ne mijenja dok ga klijent ne prihvati.");
    await load();
   }catch(e){setError(e instanceof Error?e.message:"Ne mogu poslati prijedlog promjene termina.");}
@@ -777,9 +777,9 @@ export default function Projekt(){
     </div></article>})}</div>
     {profile?.role==="contractor"&&acceptedQuote?.contractor_id===profile?.id&&project.status!=="completed"&&<form className="form" style={{marginTop:18,paddingTop:16,borderTop:"1px solid var(--line)"}} onSubmit={submitScheduleChange}>
      <h3>Predloži novi termin faze</h3><div className="field"><label>Faza radova</label><select required value={scheduleTaskId} onChange={e=>setScheduleTaskId(e.target.value)}><option value="">Odaberi nedovršenu fazu</option>{tasks.filter(task=>!task.is_completed).map(task=><option key={task.id} value={task.id}>{task.title} · {task.phase}</option>)}</select></div>
-     <div className="grid2"><div className="field"><label>Novi početak</label><input required type="date" value={scheduleStart} onChange={e=>setScheduleStart(e.target.value)}/></div><div className="field"><label>Novi završetak</label><input required type="date" min={scheduleStart||undefined} value={scheduleEnd} onChange={e=>setScheduleEnd(e.target.value)}/></div></div>
+     <div className="grid2"><div className="field"><label>Novi početak</label><input required type="date" value={scheduleProposalStart} onChange={e=>setScheduleProposalStart(e.target.value)}/></div><div className="field"><label>Novi završetak</label><input required type="date" min={scheduleProposalStart||undefined} value={scheduleProposalEnd} onChange={e=>setScheduleProposalEnd(e.target.value)}/></div></div>
      <div className="field"><label>Zašto se termin mijenja?</label><textarea required minLength={5} maxLength={1200} value={scheduleReason} onChange={e=>setScheduleReason(e.target.value)} placeholder="Npr. čekanje isporuke materijala, dodatni radovi ili vremenski uvjeti."/></div>
-     <button type="submit" disabled={scheduleBusy||!scheduleTaskId||!scheduleStart||!scheduleEnd||scheduleEnd<scheduleStart}>{scheduleBusy?"Šaljem…":"Pošalji prijedlog klijentu"}</button>
+     <button type="submit" disabled={scheduleBusy||!scheduleTaskId||!scheduleProposalStart||!scheduleProposalEnd||scheduleProposalEnd<scheduleProposalStart}>{scheduleBusy?"Šaljem…":"Pošalji prijedlog klijentu"}</button>
     </form>}
    </div>
   </section>
