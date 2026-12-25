@@ -110,10 +110,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Za dovršen ili otkazan projekt ne može se izraditi novi početni plan." }, { status: 409 });
     }
 
+    const projectAreaBand = Number(project.area_m2) <= 50 ? "0–50 m²" : Number(project.area_m2) <= 100 ? "51–100 m²" : Number(project.area_m2) <= 150 ? "101–150 m²" : "150+ m²";
     const [{ data: benchmarks, error: benchmarkError }, { data: guides, error: guideError }, { data: actualGuides, error: actualGuidesError }, { data: existingEstimate }] = await Promise.all([
       admin.from("price_benchmarks").select("id,category,item_name,unit,region,price_min_eur,price_max_eur,scope,includes,excludes,source_name,source_url,source_type,observed_on,valid_until,confidence,sample_count,price_is_floor").eq("is_active", true).gte("observed_on", new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10)).or("valid_until.is.null,valid_until.gte." + new Date().toISOString().slice(0, 10)).order("observed_on", { ascending: false }).limit(500),
       admin.from("renovation_duration_guides").select("category,unit,region,units_per_workday_min,units_per_workday_max,setup_days_min,setup_days_max,sequence_group,waiting_days_min,waiting_days_max,methodology,confidence,sample_count").eq("is_active", true).limit(200),
-      admin.from("project_phase_actual_rollups").select("city,property_type,area_band,phase,category,unit,sample_count,units_per_workday_p25,units_per_workday_median,units_per_workday_p75,actual_cost_per_unit_p25,actual_cost_per_unit_median,actual_cost_per_unit_p75,actual_days_median").eq("city", project.city).eq("property_type", project.property_type).limit(200),
+      admin.from("project_phase_actual_rollups").select("city,property_type,area_band,phase,category,unit,sample_count,units_per_workday_p25,units_per_workday_median,units_per_workday_p75,actual_cost_per_unit_p25,actual_cost_per_unit_median,actual_cost_per_unit_p75,actual_days_median").eq("city", project.city).eq("property_type", project.property_type).eq("area_band", projectAreaBand).limit(200),
       admin.from("project_estimates").select("id").eq("project_id", projectId).maybeSingle(),
     ]);
     if (benchmarkError) throw benchmarkError;
@@ -208,7 +209,7 @@ export async function POST(request: Request) {
         if (title.length < 3 || !category || !unit || !Number.isFinite(quantity) || quantity <= 0 || quantity > 100000) continue;
         const actualNorm = actualGuideRows.find((g: any) =>
           g.category.toLocaleLowerCase("hr") === category.toLocaleLowerCase("hr") &&
-          g.unit === unit && g.city === project.city && g.property_type === project.property_type && Number(g.sample_count) >= 5
+          g.unit === unit && g.city === project.city && g.property_type === project.property_type && g.area_band === projectAreaBand && Number(g.sample_count) >= 5
         );
         const planningNorm = durationNorms.find((g: any) => g.category.toLocaleLowerCase("hr") === category.toLocaleLowerCase("hr") && g.unit === unit && g.region === project.city)
           || durationNorms.find((g: any) => g.category.toLocaleLowerCase("hr") === category.toLocaleLowerCase("hr") && g.unit === unit && g.region === "Hrvatska");
