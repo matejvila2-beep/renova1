@@ -1,0 +1,316 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+type GeneratedTask = {
+  title: string;
+  category: string;
+  unit: string;
+  quantity: number;
+  work_days_min: number;
+  work_days_max: number;
+  waiting_days_min: number;
+  waiting_days_max: number;
+  sequence: number;
+  rationale: string;
+};
+type GeneratedPhase = { title: string; sequence: number; tasks: GeneratedTask[] };
+const schema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    summary: { type: "string" },
+    assumptions: { type: "array", items: { type: "string" } },
+    exclusions: { type: "array", items: { type: "string" } },
+    phases: {
+      type: "array",
+      minItems: 1,
+      maxItems: 8,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          title: { type: "string" },
+          sequence: { type: "integer" },
+          tasks: {
+            type: "array",
+            minItems: 1,
+            maxItems: 8,
+            items: {
+              type: "object",
+              additionalProperties: false,
+              properties: {
+                title: { type: "string" },
+                category: { type: "string" },
+                unit: { type: "string" },
+                quantity: { type: "number" },
+                work_days_min: { type: "integer" },
+                work_days_max: { type: "integer" },
+                waiting_days_min: { type: "integer" },
+                waiting_days_max: { type: "integer" },
+                sequence: { type: "integer" },
+                rationale: { type: "string" },
+              },
+              required: ["title", "category", "unit", "quantity", "work_days_min", "work_days_max", "waiting_days_min", "waiting_days_max", "sequence", "rationale"],
+            },
+          },
+        },
+        required: ["title", "sequence", "tasks"],
+      },
+    },
+  },
+  required: ["summary", "assumptions", "exclusions", "phases"],
+} as const;
+
+function addDays(date: Date, days: number) {
+  const value = new Date(date);
+  value.setDate(value.getDate() + days);
+  return value.toISOString().slice(0, 10);
+}
+function round(value: number) { return Math.round((value + Number.EPSILON) * 100) / 100; }
+function cleanText(value: unknown, max = 500) {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+export async function POST(request: Request) {
+  try {
+    const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || "";
+    if (!token) return NextResponse.json({ error: "Prijavi se za izradu plana." }, { status: 401 });
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SERVICE_ROLE_KEY;
+    const openAiKey = process.env.OPENAI_API_KEY;
+    if (!url || !anonKey || !serviceKey) return NextResponse.json({ error: "Baza nije konfigurirana." }, { status: 503 });
+    if (!openAiKey) return NextResponse.json({ error: "AI procjena još nije aktivirana. Potrebno je konfigurirati OPENAI_API_KEY u Vercel Preview okruženju. Projekt možeš spremiti bez AI plana i izraditi ga kasnije." }, { status: 503 });
+
+    const userDb = createClient(url, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+    const { data: { user }, error: authError } = await userDb.auth.getUser(token);
+    if (authError || !user) return NextResponse.json({ error: "Sesija je istekla. Prijavi se ponovno." }, { status: 401 });
+
+    const body = await request.json().catch(() => null);
+    const projectId = typeof body?.projectId === "string" ? body.projectId : "";
+    if (!/^[0-9a-f-]{36}$/i.test(projectId)) return NextResponse.json({ error: "Projekt nije valjan." }, { status: 400 });
+
+    const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const [{ data: project, error: projectError }, { data: profile, error: profileError }] = await Promise.all([
+      admin.from("projects").select("id,client_id,title,property_type,city,area_m2,budget_eur,description,status").eq("id", projectId).maybeSingle(),
+      admin.from("profiles").select("id,role").eq("id", user.id).maybeSingle(),
+    ]);
+    if (projectError) throw projectError;
+    if (profileError) throw profileError;
+    if (!project || project.client_id !== user.id || profile?.role !== "client") {
+      return NextResponse.json({ error: "Samo vlasnik projekta s klijentskim računom može izraditi procjenu." }, { status: 403 });
+    }
+    if (["completed", "cancelled"].includes(project.status)) {
+      return NextResponse.json({ error: "Za dovršen ili otkazan projekt ne može se izraditi novi početni plan." }, { status: 409 });
+    }
+
+    const [{ data: benchmarks, error: benchmarkError }, { data: guides, error: guideError }, { data: existingEstimate }] = await Promise.all([
+      admin.from("price_benchmarks").select("id,category,item_name,unit,region,price_min_eur,price_max_eur,scope,source_name,source_url,source_type,observed_on,valid_until,confidence,sample_count,price_is_floor").eq("is_active", true).or("valid_until.is.null,valid_until.gte." + new Date().toISOString().slice(0, 10)).order("observed_on", { ascending: false }).limit(500),
+      admin.from("renovation_duration_guides").select("category,unit,region,units_per_workday_min,units_per_workday_max,setup_days_min,setup_days_max,sequence_group,waiting_days_min,waiting_days_max,methodology,confidence,sample_count").eq("is_active", true).limit(200),
+      admin.from("project_estimates").select("id").eq("project_id", projectId).maybeSingle(),
+    ]);
+    if (benchmarkError) throw benchmarkError;
+    if (guideError && !["42P01", "PGRST205"].includes(guideError.code || "")) throw guideError;
+    if (existingEstimate?.id) return NextResponse.json({ error: "Procjena za ovaj projekt već postoji. Otvori postojeći plan ili zatraži novu verziju kroz uređivanje plana." }, { status: 409 });
+
+    const benchmarkRows = benchmarks || [];
+    const guideRows = guides || [];
+    const categories = [...new Set(benchmarkRows.map((row: any) => String(row.category)))];
+    const durationNorms = guideRows.map((row: any) => ({
+      category: row.category, unit: row.unit, region: row.region,
+      units_per_workday_min: Number(row.units_per_workday_min),
+      units_per_workday_max: Number(row.units_per_workday_max),
+      setup_days_min: Number(row.setup_days_min), setup_days_max: Number(row.setup_days_max),
+      sequence_group: Number(row.sequence_group),
+      waiting_days_min: Number(row.waiting_days_min), waiting_days_max: Number(row.waiting_days_max),
+      confidence: row.confidence, sample_count: Number(row.sample_count || 0), methodology: row.methodology,
+    }));
+    const input = {
+      project: {
+        title: cleanText(project.title, 120), property_type: cleanText(project.property_type, 80),
+        city: cleanText(project.city, 100), area_m2: Number(project.area_m2),
+        budget_eur: project.budget_eur === null ? null : Number(project.budget_eur),
+        description: cleanText(project.description, 3000),
+      },
+      available_price_categories: categories,
+      duration_norms: durationNorms,
+    };
+
+    const aiResponse = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${openAiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+        store: false,
+        max_output_tokens: 5000,
+        input: [
+          {
+            role: "system",
+            content: "Ti si stručni planer renovacija za hrvatsko tržište. Vrati realističan, konzervativan i praktičan fazni plan na hrvatskom jeziku. Ne izmišljaj cijene ni tržišne činjenice. Kategorija zadatka mora biti jedna od dostupnih kategorija ili najbliža stvarnom opisu; jedinične cijene nikad ne generiraš. Količine koristi samo kada se mogu razumno izvesti iz površine projekta; za nepoznate količine koristi 1 kom i to jasno navedi u rationale. Trajanje procijeni kao radne dane ekipe, uzimajući u obzir vrstu prostora, kvadraturu, pripremu i tehnološke pauze. Grupiraj u najviše 8 faza u pravilnom redoslijedu; poslovi različitih struka mogu biti paralelni samo kada je to tehnički razumno. Ne obećavaj rok. Ako opis nije dovoljan, navedi pretpostavke i rizike. Output mora odgovarati JSON shemi.",
+          },
+          { role: "user", content: JSON.stringify(input) },
+        ],
+        text: { format: { type: "json_schema", name: "renova_project_plan", strict: true, schema } },
+      }),
+      signal: AbortSignal.timeout(45000),
+    });
+    const aiPayload: any = await aiResponse.json().catch(() => ({}));
+    if (!aiResponse.ok) {
+      console.error("RENOVA estimate AI request failed", aiResponse.status, aiPayload?.error?.code || aiPayload?.error?.type || "unknown");
+      return NextResponse.json({ error: "AI trenutačno nije mogao izraditi plan. Pokušaj ponovno kasnije." }, { status: 502 });
+    }
+    if (aiPayload.status !== "completed") return NextResponse.json({ error: "AI nije dovršio procjenu. Pokušaj ponovno." }, { status: 502 });
+    const outputText = (aiPayload.output || []).flatMap((item: any) => item.type === "message" ? (item.content || []).filter((part: any) => part.type === "output_text").map((part: any) => part.text) : []).join("");
+    if (!outputText) return NextResponse.json({ error: "AI nije vratio čitljiv plan." }, { status: 502 });
+    const generated = JSON.parse(outputText);
+    if (!Array.isArray(generated.phases) || generated.phases.length < 1 || generated.phases.length > 8) throw new Error("AI plan nema valjane faze.");
+
+    const today = new Date();
+    const phaseRows: any[] = [];
+    const taskRows: any[] = [];
+    const sourceMap = new Map<string, any>();
+    let totalMin = 0, totalMax = 0, hasUnknownCost = false;
+    let elapsedWorkMin = 0, elapsedWorkMax = 0, elapsedWaitMin = 0, elapsedWaitMax = 0;
+    const sortedPhases = [...generated.phases].sort((a: any, b: any) => Number(a.sequence) - Number(b.sequence)).slice(0, 8);
+    for (let phaseIndex = 0; phaseIndex < sortedPhases.length; phaseIndex++) {
+      const phase = sortedPhases[phaseIndex];
+      if (!Array.isArray(phase.tasks) || phase.tasks.length < 1) continue;
+      const taskCosts: { min: number; max: number }[] = [];
+      const safeTasks: any[] = [];
+      let phaseWorkMin = 0, phaseWorkMax = 0, phaseWaitMin = 0, phaseWaitMax = 0;
+      for (const raw of phase.tasks.slice(0, 8)) {
+        const title = cleanText(raw.title, 140);
+        const category = cleanText(raw.category, 100);
+        const unit = cleanText(raw.unit, 20);
+        const quantity = Number(raw.quantity);
+        const workMin = Math.max(1, Math.min(365, Math.round(Number(raw.work_days_min) || 1)));
+        const workMax = Math.max(workMin, Math.min(365, Math.round(Number(raw.work_days_max) || workMin)));
+        const waitMin = Math.max(0, Math.min(180, Math.round(Number(raw.waiting_days_min) || 0)));
+        const waitMax = Math.max(waitMin, Math.min(180, Math.round(Number(raw.waiting_days_max) || waitMin)));
+        if (title.length < 3 || !category || !unit || !Number.isFinite(quantity) || quantity <= 0 || quantity > 100000) continue;
+        const norm = durationNorms.find((g: any) => g.category.toLocaleLowerCase("hr") === category.toLocaleLowerCase("hr") && g.unit === unit && (g.region === project.city || g.region === "Hrvatska"));
+        const candidates = benchmarkRows.filter((row: any) =>
+          String(row.category).toLocaleLowerCase("hr") === category.toLocaleLowerCase("hr") &&
+          row.unit === unit && (row.region === project.city || row.region === "Hrvatska")
+        );
+        const localCandidates = candidates.filter((row: any) => row.region === project.city);
+        const selectedBenchmarks = (localCandidates.length ? localCandidates : candidates.filter((row: any) => row.region === "Hrvatska")).slice(0, 4);
+        let costMin: number | null = null, costMax: number | null = null;
+        if (selectedBenchmarks.length) {
+          const perUnitMin = Math.min(...selectedBenchmarks.map((row: any) => Number(row.price_min_eur)));
+          const perUnitMax = Math.max(...selectedBenchmarks.map((row: any) => Number(row.price_max_eur)));
+          costMin = round(perUnitMin * quantity);
+          costMax = round(perUnitMax * quantity);
+          selectedBenchmarks.forEach((row: any) => sourceMap.set(row.id, {
+            id: row.id, category: row.category, item_name: row.item_name, unit: row.unit,
+            region: row.region, source_name: row.source_name, source_url: row.source_url,
+            observed_on: row.observed_on, confidence: row.confidence, sample_count: row.sample_count,
+          }));
+        } else hasUnknownCost = true;
+        const safeTask = {
+          title, category, unit, quantity: round(quantity),
+          work_days_min: workMin, work_days_max: workMax,
+          waiting_days_min: waitMin, waiting_days_max: waitMax,
+          rationale: cleanText(raw.rationale, 400),
+          estimated_cost_min_eur: costMin, estimated_cost_max_eur: costMax,
+          price_basis: selectedBenchmarks.length ? (localCandidates.length ? "local_benchmark" : "national_reference") : "unavailable",
+          duration_confidence: norm?.confidence || "low",
+        };
+        safeTasks.push(safeTask);
+        if (costMin !== null && costMax !== null) taskCosts.push({ min: costMin, max: costMax });
+        phaseWorkMin = Math.max(phaseWorkMin, workMin);
+        phaseWorkMax = Math.max(phaseWorkMax, workMax);
+        phaseWaitMin = Math.max(phaseWaitMin, waitMin);
+        phaseWaitMax = Math.max(phaseWaitMax, waitMax);
+      }
+      if (!safeTasks.length) continue;
+      const phaseCostMin = safeTasks.every((t: any) => t.estimated_cost_min_eur !== null)
+        ? round(taskCosts.reduce((sum, item) => sum + item.min, 0)) : null;
+      const phaseCostMax = safeTasks.every((t: any) => t.estimated_cost_max_eur !== null)
+        ? round(taskCosts.reduce((sum, item) => sum + item.max, 0)) : null;
+      if (phaseCostMin !== null && phaseCostMax !== null) { totalMin += phaseCostMin; totalMax += phaseCostMax; }
+      else hasUnknownCost = true;
+      const phaseStartOffset = elapsedWorkMin + elapsedWaitMin;
+      const phaseEndOffset = elapsedWorkMax + elapsedWaitMax + phaseWorkMax + phaseWaitMax;
+      const phaseObject = {
+        title: cleanText(phase.title, 100) || `Faza ${phaseIndex + 1}`,
+        sequence: phaseIndex + 1,
+        work_days_min: phaseWorkMin, work_days_max: phaseWorkMax,
+        waiting_days_min: phaseWaitMin, waiting_days_max: phaseWaitMax,
+        calendar_start_min: phaseStartOffset, calendar_end_max: phaseEndOffset,
+        estimated_cost_min_eur: phaseCostMin, estimated_cost_max_eur: phaseCostMax,
+        tasks: safeTasks,
+      };
+      phaseRows.push(phaseObject);
+      for (const task of safeTasks) {
+        const startOffset = phaseStartOffset;
+        const endOffset = startOffset + task.work_days_max + task.waiting_days_max;
+        taskRows.push({
+          project_id: projectId, created_by: user.id,
+          phase: phaseObject.title, title: task.title, weight: Math.max(1, Math.min(5, task.work_days_max)),
+          planned_start: addDays(today, startOffset), planned_end: addDays(today, endOffset),
+          estimated_cost_eur: task.estimated_cost_max_eur ?? 0,
+        });
+      }
+      elapsedWorkMin += phaseWorkMin; elapsedWorkMax += phaseWorkMax;
+      elapsedWaitMin += phaseWaitMin; elapsedWaitMax += phaseWaitMax;
+    }
+    if (!phaseRows.length || !taskRows.length) return NextResponse.json({ error: "Nije moguće izraditi dovoljno detaljan plan iz unesenih podataka." }, { status: 422 });
+
+    const totalWorkMin = elapsedWorkMin, totalWorkMax = elapsedWorkMax;
+    const totalWaitMin = elapsedWaitMin, totalWaitMax = elapsedWaitMax;
+    const calendarMin = Math.ceil((totalWorkMin + totalWaitMin) * 7 / 5);
+    const calendarMax = Math.ceil((totalWorkMax + totalWaitMax) * 7 / 5);
+    const sourceList = [...sourceMap.values()];
+    const priceConfidence = sourceList.length >= 5 && !hasUnknownCost ? "medium" : "low";
+    const snapshot = {
+      project: input.project,
+      model: aiPayload.model || process.env.OPENAI_MODEL || "gpt-4o-mini",
+      generated_summary: cleanText(generated.summary, 1000),
+      price_data_as_of: new Date().toISOString(),
+      duration_method: "AI task decomposition + RENOVA duration guides; AI-proposed days are planning estimates, not measured contractor performance.",
+    };
+
+    const { data: estimate, error: saveError } = await admin.from("project_estimates").insert({
+      project_id: projectId, created_by: user.id,
+      model: snapshot.model, generation_method: "openai_structured",
+      estimated_cost_min_eur: hasUnknownCost ? null : round(totalMin),
+      estimated_cost_max_eur: hasUnknownCost ? null : round(totalMax),
+      estimated_work_days_min: totalWorkMin, estimated_work_days_max: totalWorkMax,
+      estimated_calendar_days_min: calendarMin, estimated_calendar_days_max: calendarMax,
+      confidence: priceConfidence,
+      assumptions: Array.isArray(generated.assumptions) ? generated.assumptions.map((v: unknown) => cleanText(v, 300)).filter(Boolean).slice(0, 20) : [],
+      exclusions: Array.isArray(generated.exclusions) ? generated.exclusions.map((v: unknown) => cleanText(v, 300)).filter(Boolean).slice(0, 20) : [],
+      phases: phaseRows, price_sources: sourceList, input_snapshot: snapshot,
+    }).select("id").single();
+    if (saveError) throw saveError;
+
+    const { data: existingTasks, error: existingTasksError } = await admin.from("project_tasks").select("id").eq("project_id", projectId).limit(1);
+    if (existingTasksError) throw existingTasksError;
+    if (!existingTasks?.length) {
+      const { error: tasksError } = await admin.from("project_tasks").insert(taskRows);
+      if (tasksError) {
+        await admin.from("project_estimates").delete().eq("id", estimate.id);
+        throw tasksError;
+      }
+    }
+
+    return NextResponse.json({
+      ok: true, estimateId: estimate.id, generationMethod: "openai_structured",
+      phaseCount: phaseRows.length, taskCount: taskRows.length,
+      estimatedCostMinEur: hasUnknownCost ? null : round(totalMin),
+      estimatedCostMaxEur: hasUnknownCost ? null : round(totalMax),
+      estimatedCalendarDaysMin: calendarMin, estimatedCalendarDaysMax: calendarMax,
+      warning: hasUnknownCost ? "Neke faze nemaju odgovarajući lokalni ili nacionalni cjenovni zapis. Ukupni trošak nije prikazan kao potpuna procjena." : null,
+    }, { status: 201 });
+  } catch (error) {
+    console.error("RENOVA AI project estimate failed", error);
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Ne mogu izraditi procjenu." }, { status: 500 });
+  }
+}
