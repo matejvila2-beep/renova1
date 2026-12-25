@@ -124,8 +124,7 @@ export default function Projekt(){
   if(!popup){setError("Preglednik je blokirao PDF ponude. Dopusti skočne prozore za ovu stranicu i pokušaj ponovno.");return;}
   const esc=(value:unknown)=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char] as string));
   const money=(value:number)=>formatEUR(Number(value)||0);
-  const rows=(q.description||"Ponuda nema dodatni opis.").split(/\r?
-/).map(line=>line.trim()).filter(Boolean);
+  const rows=(q.description||"Ponuda nema dodatni opis.").split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
   const detail=rows.map(line=>"<div class='line'>"+esc(line)+"</div>").join("");
   const itemsForQuote=quoteLineItems.filter(item=>item.quote_id===q.id);
   const calculations=itemsForQuote.map(item=>{
