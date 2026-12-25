@@ -27,6 +27,14 @@ export async function POST(request: Request) {
     const { data: { user }, error: authError } = await supabase.auth.getUser(token);
     if (authError || !user) return NextResponse.json({ error: "Sesija je istekla. Prijavi se ponovno." }, { status: 401 });
 
+    const form = await request.formData();
+    const image = form.get("image");
+    const description = String(form.get("description") || "").trim().slice(0, 1200);
+    const style = String(form.get("style") || "Moderni").slice(0, 80);
+    if (!(image instanceof File)) return NextResponse.json({ error: "Dodaj fotografiju prostora." }, { status: 400 });
+    if (!ALLOWED_TYPES.has(image.type)) return NextResponse.json({ error: "Podržani formati su JPG, PNG i WebP." }, { status: 400 });
+    if (image.size < 1 || image.size > MAX_IMAGE_BYTES) return NextResponse.json({ error: "Fotografija mora biti manja od 8 MB." }, { status: 400 });
+
     const { data: quotaAllowed, error: quotaError } = await supabase.rpc("consume_renova_ai_quota", {
       p_feature: "visualize",
       p_daily_limit: 5,
@@ -39,13 +47,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Dosegnuo si dnevno ograničenje od 5 AI vizualizacija. Pokušaj ponovno sutra." }, { status: 429 });
     }
 
-    const form = await request.formData();
-    const image = form.get("image");
-    const description = String(form.get("description") || "").trim().slice(0, 1200);
-    const style = String(form.get("style") || "Moderni").slice(0, 80);
-    if (!(image instanceof File)) return NextResponse.json({ error: "Dodaj fotografiju prostora." }, { status: 400 });
-    if (!ALLOWED_TYPES.has(image.type)) return NextResponse.json({ error: "Podržani formati su JPG, PNG i WebP." }, { status: 400 });
-    if (image.size < 1 || image.size > MAX_IMAGE_BYTES) return NextResponse.json({ error: "Fotografija mora biti manja od 8 MB." }, { status: 400 });
 
     const prompt = [
       "Photorealistic interior renovation visualization based on the uploaded source photograph.",
