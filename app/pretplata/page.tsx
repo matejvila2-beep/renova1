@@ -75,7 +75,7 @@ export default function Pretplata(){
   <section className="cards" style={{alignItems:"stretch"}}>
    {plans.map((p,i)=><article className="card" key={p.id} style={{display:"flex",flexDirection:"column",border:i===2?"2px solid #b8d64b":undefined}}>
     <div className="num">{p.name}</div><h2 style={{fontSize:34,margin:"12px 0 4px"}}>{yearly?(p.annual===0?"0 €":euro(p.annual)+" €"):(p.monthly===0?"0 €":euro(p.monthly)+" €")} </h2><p className="muted" style={{marginTop:0}}>{yearly?(p.annual===0?"zauvijek besplatno":"godišnje · "+euro(p.annual/12)+" €/mj. u prosjeku"):"mjesečno"}</p><p>{p.description}</p><ul style={{paddingLeft:20,lineHeight:1.9,flex:1}}>{p.features.map(f=><li key={f}>{f}</li>)}</ul>
-    <button type="button" className={i===2?"btn lime":"btn light"} disabled={busy!==""} onClick={()=>void choosePlan(p.id)}>{busy===p.id?"Otvaram sigurnu naplatu…":p.id==="free"?"Započni besplatno ↗":"Odaberi "+p.name+" ↗"}</button>
+    <button type="button" className={i===2?"btn lime":"btn light"} disabled={busy!==""||p.id!=="free"} onClick={()=>void choosePlan(p.id)}>{busy===p.id?"Otvaram…":p.id==="free"?"Započni besplatno ↗":"Uskoro dostupno"}</button>
    </article>)}
   </section>
   <section className="section"><div className="band"><div><div className="eyebrow" style={{color:"#d8f36a"}}>Bez sitnih slova</div><h2>Prvo izgradi posao. Paket odaberi kad ti zatreba.</h2><p>Besplatni paket aktivira se pri registraciji izvođača. Plaćeni paket aktivira se nakon potvrde uspješnog plaćanja.</p></div><Link className="btn lime" href="/prijava?role=contractor">Otvori RENOVA račun ↗</Link></div></section>
