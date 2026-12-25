@@ -209,11 +209,11 @@ export async function POST(request: Request) {
           const perUnitMin = Math.min(...selectedBenchmarks.map((row: any) => Number(row.price_min_eur)));
           const perUnitMax = Math.max(...selectedBenchmarks.map((row: any) => Number(row.price_max_eur)));
           costMin = round(perUnitMin * quantity);
-          costMax = round(perUnitMax * quantity);
+          costMax = selectedBenchmarks.some((row: any) => row.price_is_floor === true) ? null : round(perUnitMax * quantity);
           selectedBenchmarks.forEach((row: any) => sourceMap.set(row.id, {
             id: row.id, category: row.category, item_name: row.item_name, unit: row.unit,
             region: row.region, source_name: row.source_name, source_url: row.source_url,
-            observed_on: row.observed_on, confidence: row.confidence, sample_count: row.sample_count,
+            observed_on: row.observed_on, confidence: row.confidence, sample_count: row.sample_count, price_is_floor: row.price_is_floor,
           }));
         } else hasUnknownCost = true;
         const safeTask = {
