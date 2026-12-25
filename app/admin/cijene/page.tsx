@@ -26,11 +26,7 @@ export default function AdminCijene(){
    db.from("market_price_rollups").select("city,category,item_name,unit,sample_count,p25_eur,median_eur,p75_eur,latest_quote_created_at").order("city").order("category")
   ]);
   if(s.error)throw s.error;if(c.error)throw c.error;if(l.error)throw l.error;if(r.error)throw r.error;
-  const [actualResult,external,externalItems]=await Promise.all([
-   db.from("project_actual_outcomes").select("id,city,property_type,area_m2,accepted_quote_total_eur,final_total_eur,actual_start_date,actual_end_date,include_in_benchmarks,created_at").order("created_at",{ascending:false}).limit(100),
-   db.from("market_external_quote_contributions").select("id,city,property_type,area_m2,total_eur,consented_at,status,review_note,created_at").order("created_at",{ascending:false}).limit(100),
-   db.from("market_external_quote_contribution_lines").select("id,contribution_id,category,item_name,unit,quantity,unit_price_eur,line_total_eur,vat_rate_percent,price_includes_vat").limit(1000)
-  ]).then(([actual,contrib,items])=>[actual,contrib,items] as const);
+  const actualResult=await db.from("project_actual_outcomes").select("id,city,property_type,area_m2,accepted_quote_total_eur,final_total_eur,actual_start_date,actual_end_date,include_in_benchmarks,created_at").order("created_at",{ascending:false}).limit(100);
   const outcomeSchemaMissing=!!actualResult.error&&["42P01","PGRST205","PGRST200"].includes(actualResult.error.code||"");
   if(actualResult.error&&!outcomeSchemaMissing)throw actualResult.error;
   setActualOutcomeFeatureAvailable(!outcomeSchemaMissing);setActualOutcomes((actualResult.data||[]) as ActualOutcome[]);
