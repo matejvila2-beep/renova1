@@ -1,0 +1,25 @@
+"use client";
+import {useEffect,useState} from "react";
+import {createClient} from "@/lib/supabase/client";
+
+type SavedQuote={id:string;file_name:string;total_eur:number;notes:string|null;created_at:string;file_path:string};
+export default function ExternalQuotePanel({projectId,clientId,budgetEur}:{projectId:string;clientId:string;budgetEur:number|null}){
+ const [file,setFile]=useState<File|null>(null);const [total,setTotal]=useState("");const [notes,setNotes]=useState("");const [rows,setRows]=useState<SavedQuote[]>([]);const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");const [error,setError]=useState("");
+ async function load(){const db=createClient();const {data,error}=await db.from("external_quotes").select("id,file_name,total_eur,notes,created_at,file_path").eq("project_id",projectId).order("created_at",{ascending:false});if(error)throw error;setRows((data||[]) as SavedQuote[]);}
+ useEffect(()=>{load().catch(e=>setError(e.message));},[projectId]);
+ async function submit(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");setMessage("");try{
+  const amount=Number(total.replace(",", "."));if(!file)throw new Error("Dodaj PDF ili fotografiju ponude.");if(!["application/pdf","image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Podržani su PDF, JPG, PNG i WebP.");if(file.size<1||file.size>15*1024*1024)throw new Error("Datoteka mora biti manja od 15 MB.");if(!Number.isFinite(amount)||amount<=0||amount>100000000)throw new Error("Unesi valjan ukupan iznos ponude.");
+  const db=createClient();const path=clientId+"/"+projectId+"/"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");const {error:uploadError}=await db.storage.from("external-quotes").upload(path,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;
+  const {error:insertError}=await db.from("external_quotes").insert({project_id:projectId,client_id:clientId,file_path:path,file_name:file.name.slice(0,255),mime_type:file.type,total_eur:amount,notes:notes.trim()||null,assessment:"pending"});
+  if(insertError){await db.storage.from("external-quotes").remove([path]);throw insertError;}
+  setFile(null);setTotal("");setNotes("");setMessage("Ponuda je spremljena. Usporedi iznos s budžetom i provjeri stavke prije odluke.");await load();
+ }catch(e){setError(e instanceof Error?e.message:"Ne mogu spremiti ponudu.");}finally{setBusy(false);}}
+ async function openFile(path:string){const db=createClient();const {data,error}=await db.storage.from("external-quotes").createSignedUrl(path,300);if(error){setError(error.message);return;}window.open(data.signedUrl,"_blank","noopener,noreferrer");}
+ const money=(n:number)=>new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR"}).format(n);
+ return <section className="section"><h2>Ponude koje si dobio izvan RENOVE</h2><p className="muted">Skeniraj ili učitaj PDF/fotografiju ponude izvođača, čak i ako nije poslana kroz RENOVA-u. Unesi ukupni iznos pa ćemo ga usporediti s budžetom projekta. Za stvarnu procjenu kvalitete potrebno je provjeriti i opseg radova, količine, materijale, PDV, rokove i jamstvo.</p>
+  <div className="panel"><form className="form" onSubmit={submit}><div className="field"><label>PDF ili fotografija ponude (do 15 MB)</label><input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" onChange={e=>setFile(e.target.files?.[0]||null)} required/><small className="muted">{file?.name||"PDF, JPG, PNG ili WebP"}</small></div><div className="field"><label>Ukupna cijena ponude (€)</label><input type="number" min="0.01" max="100000000" step="0.01" value={total} onChange={e=>setTotal(e.target.value)} required/></div><div className="field"><label>Napomena (neobavezno)</label><textarea rows={3} maxLength={2000} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Npr. uključuje materijal, odvoz šute, PDV…"/></div><button disabled={busy}>{busy?"Spremam ponudu…":"Spremi i usporedi iznos"}</button></form>{message&&<div className="notice" role="status">{message}</div>}{error&&<div className="notice error" role="alert">{error}</div>}
+  {budgetEur&&<div className="notice" style={{marginTop:16}}>Budžet projekta: <strong>{money(budgetEur)}</strong>. Usporedi ukupnu ponudu s budžetom, ali niža cijena sama po sebi ne znači bolju ponudu.</div>}
+  </div>
+  {rows.length>0&&<div className="list" style={{marginTop:16}}>{rows.map(row=>{const amount=Number(row.total_eur);const delta=budgetEur?amount-budgetEur:null;return <article className="panel" key={row.id}><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><strong>{row.file_name}</strong><strong>{money(amount)}</strong></div><p className="muted">{new Date(row.created_at).toLocaleDateString("hr-HR")} · {delta===null?"Budžet nije zadan":delta>0?money(delta)+" iznad budžeta":money(Math.abs(delta))+" ispod budžeta"}</p>{row.notes&&<p>{row.notes}</p>}<button type="button" className="light" onClick={()=>openFile(row.file_path)}>Otvori ponudu</button></article>})}</div>}
+ </section>;
+}
