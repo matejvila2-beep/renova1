@@ -92,7 +92,9 @@ export async function POST(request: Request) {
       }
     }
 
+    let refundAttempt = Math.max(1, Number(payment.refund_attempt || 0));
     if (!retryPending) {
+      refundAttempt += 1;
       const now = new Date().toISOString();
       const { data: locked, error: lockError } = await context.db
         .from("project_milestone_payments")
@@ -101,6 +103,7 @@ export async function POST(request: Request) {
           refund_requested_at: now,
           refund_requested_by: context.user.id,
           refund_reason: reason,
+          refund_attempt: refundAttempt,
           updated_at: now,
           last_error: null,
         })
