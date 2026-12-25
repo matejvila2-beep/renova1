@@ -1,5 +1,7 @@
 name: RENOVA Billing SQL
 on:
+  push:
+    branches: [internal-renova-pro-localhost-smoke]
   pull_request:
     paths:
       - 'app/api/billing/**'
@@ -47,7 +49,7 @@ jobs:
           PGPASSWORD: local-ci-only
         run: bash tests/billing/stripe-concurrency.sh
   local-auth:
-    if: github.head_ref == 'preview/renova-pro-integrated'
+    if: github.head_ref == 'preview/renova-pro-integrated' || github.ref_name == 'internal-renova-pro-localhost-smoke'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -90,5 +92,5 @@ jobs:
           export RENOVA_TEST_ENTITLEMENT="$root/supabase/migrations/20261226013000_renova_pro_entitlement.sql"
           export RENOVA_TEST_TEMPLATES="$root/supabase/migrations/20261226014000_contractor_quote_templates.sql"
           npm run build
-          npm run start -- --hostname 127.0.0.1 --port 3100 > "$RUNNER_TEMP/renova-next.log" 2>&1 &
+          npm run start -- --hostname localhost --port 3100 > "$RUNNER_TEMP/renova-next.log" 2>&1 &
           node tests/renova-pro-auth-smoke.mjs
