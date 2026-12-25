@@ -11,7 +11,7 @@ import {
 
 export const runtime = "nodejs";
 
-const activeStatuses = ["creating", "pending", "processing", "paid", "disputed", "refunded", "partially_refunded"];
+const activeStatuses = ["creating", "pending", "processing", "paid", "disputed", "refund_pending", "refunded", "partially_refunded"];
 
 export async function POST(request: Request) {
   if (process.env.RENOVA_MARKETPLACE_PAYMENTS_ENABLED !== "true" || !stripeConnectEnabled()) {
