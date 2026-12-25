@@ -61,6 +61,9 @@ export async function POST(request: Request) {
     ];
     const connectChargeEventTypes = [
       "charge.refunded",
+      "refund.created",
+      "refund.updated",
+      "refund.failed",
       "charge.dispute.created",
       "charge.dispute.closed",
     ];
