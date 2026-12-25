@@ -53,6 +53,16 @@ export async function POST(request: Request) {
   if (projectError) throw projectError;
   if (!project || project.client_id !== user.id) return NextResponse.json({ error: "Projekt nije dostupan." }, { status: 403 });
 
+  const { data: existingEntitlement } = await admin.from("external_quote_analysis_purchases")
+    .select("id,status").eq("client_id", user.id).eq("external_quote_id", quote.id)
+    .in("status", ["paid", "processing", "completed", "analysis_failed"])
+    .order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (existingEntitlement) {
+    return NextResponse.json({ error: existingEntitlement.status === "completed"
+      ? "Detaljna analiza za ovu ponudu već je kupljena i dostupna u projektu."
+      : "Za ovu ponudu već postoji plaćena analiza. Otvori projekt i dovrši izvještaj bez nove naplate." }, { status: 409 });
+  }
+
   const recentCutoff = new Date(Date.now() - 20 * 60 * 1000).toISOString();
   const { data: recent } = await admin.from("external_quote_analysis_purchases")
     .select("id,stripe_checkout_session_id,status,created_at")
