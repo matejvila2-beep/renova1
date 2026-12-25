@@ -107,7 +107,8 @@ Vrati ISKLJUČIVO valjani JSON bez markdowna u ovom obliku:
  "questions_to_contractor":["konkretno pitanje"],
  "budget_comparison":"usporedba s budžetom ako postoji, inače napiši da nije zadan",
  "confidence":"high|medium|low",
- "confidence_note":"što je bilo teško pročitati ili nedostaje"
+ "confidence_note":"što je bilo teško pročitati ili nedostaje",
+ "value_score":{"score":0,"label":"nedovoljno podataka|slaba transparentnost|potrebna dodatna provjera|dobro razrađena ponuda","components":[{"name":"Potpunost opisa radova","score":0,"max":25,"reason":""},{"name":"Materijali i specifikacije","score":0,"max":20,"reason":""},{"name":"Cijena, PDV i dodatni troškovi","score":0,"max":20,"reason":""},{"name":"Rokovi i organizacija","score":0,"max":15,"reason":""},{"name":"Jamstvo i uvjeti","score":0,"max":10,"reason":""},{"name":"Jasnoća i rizici","score":0,"max":10,"reason":""}],"local_price_comparison":"not_assessed|below_reference|within_reference|above_reference","local_price_note":"objasni ima li dovoljno usporedivih lokalnih podataka; ne izmišljaj referentne cijene"}
 }
 
 Pravila:
@@ -115,7 +116,8 @@ Pravila:
 - Ako vrijednost nije jasno čitljiva, stavi null i objasni u confidence_note.
 - Provjeri zbroj stavki samo ako su sve brojke čitljive; označi razliku, nemoj je samostalno ispravljati.
 - Uoči moguće nedostajuće troškove (priprema, odvoz šute, zaštita, dostava, završni radovi), ali ih označi kao pitanja, ne kao činjenice.
-- Nemoj zaključivati da je ponuda dobra ili loša samo zato što je jeftina/skupa.
+- value_score je ocjena transparentnosti i razrađenosti ponude, a NE dokaz da je ukupna cijena tržišno povoljna. Boduj samo ono što je jasno vidljivo u dokumentu. Zbroj komponenti mora biti 100 maksimalnih bodova, score mora biti zbroj dodijeljenih bodova (0–100). Nedostajuće informacije smanjuju bodove; ne pretpostavljaj da su uključene.
+- local_price_comparison mora biti not_assessed jer u ovom pozivu nema provjerenih usporedivih lokalnih tržišnih cijena. Jasno reci da se tržišna primjerenost cijene ne može potvrditi samo iz dokumenta.
 - Analiza je orijentacijska i ne predstavlja stručni nadzor ni pravno/porezno mišljenje.
 - Najviše 20 stavki, 12 upozorenja i 12 pitanja.`;
 
@@ -141,7 +143,9 @@ Pravila:
     const analysis = jsonFromText(outputText);
     const allowedConfidence = ["high", "medium", "low"];
     if (!analysis || !Array.isArray(analysis.extracted_lines) || !Array.isArray(analysis.risk_flags) ||
-        !Array.isArray(analysis.questions_to_contractor) || !allowedConfidence.includes(analysis.confidence)) {
+        !Array.isArray(analysis.questions_to_contractor) || !allowedConfidence.includes(analysis.confidence) || !analysis.value_score ||
+        !Number.isFinite(analysis.value_score.score) || analysis.value_score.score < 0 || analysis.value_score.score > 100 ||
+        !Array.isArray(analysis.value_score.components) || analysis.value_score.components.length !== 6) {
       throw new Error("AI analiza nije u očekivanom formatu.");
     }
 
