@@ -2,6 +2,7 @@
 import Link from "next/link";
 import {useEffect,useState} from "react";
 import {createClient} from "@/lib/supabase/client";
+import StripeConnectCard from "./stripe-connect-card";
 
 type PortfolioProject={id:string;title:string;work_type:string;city:string;description:string;area_m2:number|null;completed_on:string|null;materials:string[];budget_label:string|null;photo_paths:string[];is_published:boolean};
 type VerificationRequest={id:string;legal_business_name:string;registration_url:string|null;contact_phone:string;message:string;status:"pending"|"approved"|"rejected";admin_note:string|null;created_at:string};
@@ -76,7 +77,7 @@ export default function IzvodacProfil(){
   }
   finally{setSaving(false);}
  }
- return <main className="page"><div className="wrap"><nav className="nav"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><Link href="/dashboard">← Moje renovacije</Link></nav><header className="pagehead"><div className="eyebrow">Predstavi svoj posao</div><h1>Profil izvođača</h1><p className="muted">Matični grad prikazujemo prvi. Dodaj sve gradove u kojima tvoja tvrtka pruža usluge — možeš ih kasnije promijeniti.</p></header><div className="panel">{emailConfirmed&&<div className="notice" role="status" style={{marginBottom:18}}>E-mail adresa uspješno je potvrđena. Dovrši svoj profil kako bi te klijenti mogli pronaći.</div>}{busy?<p className="muted">Učitavam profil…</p>:<form className="form" onSubmit={save}>
+ return <main className="page"><div className="wrap"><nav className="nav"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><Link href="/dashboard">← Moje renovacije</Link></nav><header className="pagehead"><div className="eyebrow">Predstavi svoj posao</div><h1>Profil izvođača</h1><p className="muted">Matični grad prikazujemo prvi. Dodaj sve gradove u kojima tvoja tvrtka pruža usluge — možeš ih kasnije promijeniti.</p></header><StripeConnectCard/><div className="panel">{emailConfirmed&&<div className="notice" role="status" style={{marginBottom:18}}>E-mail adresa uspješno je potvrđena. Dovrši svoj profil kako bi te klijenti mogli pronaći.</div>}{busy?<p className="muted">Učitavam profil…</p>:<form className="form" onSubmit={save}>
   <div className="field"><label>Matični grad</label><input required maxLength={100} value={city} onChange={e=>setCity(e.target.value)} placeholder="Npr. Osijek"/></div>
   <div className="field"><label>Ostali gradovi i područja rada (odvoji zarezima)</label><input value={areas} onChange={e=>setAreas(e.target.value)} placeholder="Npr. Đakovo, Vukovar, Vinkovci"/><small className="muted">Matični grad automatski se dodaje na prvo mjesto. Možeš navesti do 30 gradova i područja.</small></div>
   <div className="field"><label>Naziv obrta ili tvrtke</label><input required minLength={2} maxLength={120} value={company} onChange={e=>setCompany(e.target.value)} placeholder="Npr. Adaptacije Vila"/></div>
