@@ -5,6 +5,7 @@ import {createClient} from "@/lib/supabase/client";
 type Quote={id:string;contractor_id:string;total_eur:number;company_name?:string};
 type Milestone={id:string;title:string;amount_eur:number;due_date:string|null;sort_order:number;status:"planned"|"in_progress"|"submitted"|"approved"|"changes_requested";completion_note:string|null;review_note:string|null;submitted_at:string|null;reviewed_at:string|null};
 type Draft={title:string;amount:string;due_date:string};
+type Dispute={id:string;milestone_id:string;reason:string;status:"open"|"responded"|"resolved";contractor_response:string|null;resolution_note:string|null;created_at:string};
 const money=(value:number)=>value.toLocaleString("hr-HR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
 const statusLabel:Record<Milestone["status"],string>={planned:"Planirano",in_progress:"U tijeku",submitted:"Čeka potvrdu klijenta",approved:"Potvrđeno",changes_requested:"Potrebne dorade"};
 
@@ -15,12 +16,18 @@ export default function ProjectPaymentPlan({projectId,quote,isClient,userId}:{pr
  const [review,setReview]=useState<Record<string,string>>({});
  const [busy,setBusy]=useState(false);
  const [notice,setNotice]=useState("");
+ const [disputes,setDisputes]=useState<Dispute[]>([]);
+ const [disputeReason,setDisputeReason]=useState<Record<string,string>>({});
+ const [disputeResponse,setDisputeResponse]=useState<Record<string,string>>({});
  const total=Number(quote.total_eur||0);
  const draftTotal=useMemo(()=>drafts.reduce((sum,row)=>sum+(Number(row.amount)||0),0),[drafts]);
  async function load(){
   const {data,error}=await createClient().from("project_payment_milestones").select("*").eq("quote_id",quote.id).eq("project_id",projectId).order("sort_order",{ascending:true});
   if(error)throw error;
   setRows((data||[]) as Milestone[]);
+  const {data:disputeData,error:disputeError}=await createClient().from("project_milestone_disputes").select("*").eq("project_id",projectId).order("created_at",{ascending:false});
+  if(disputeError)throw disputeError;
+  setDisputes((disputeData||[]) as Dispute[]);
  }
  useEffect(()=>{load().catch(error=>setNotice(error.message||"Ne mogu učitati plan."));},[quote.id]);
  function setDraft(index:number,field:keyof Draft,value:string){setDrafts(current=>current.map((row,i)=>i===index?{...row,[field]:value}:row));}
@@ -50,6 +57,26 @@ export default function ProjectPaymentPlan({projectId,quote,isClient,userId}:{pr
    const {error}=await createClient().from("project_payment_milestones").update({status:"submitted",completion_note:note,submitted_at:new Date().toISOString()}).eq("id",item.id);
    if(error)throw error;await load();setNotice("Faza je poslana klijentu na pregled.");
   }catch(error){setNotice(error instanceof Error?error.message:"Ne mogu poslati fazu na pregled.");}
+  finally{setBusy(false);}
+ }
+ async function openDispute(item:Milestone){
+  setBusy(true);setNotice("");
+  try{
+   const reason=disputeReason[item.id]?.trim()||"";
+   if(reason.length<10)throw new Error("Opiši problem s najmanje 10 znakova.");
+   const {error}=await createClient().from("project_milestone_disputes").insert({milestone_id:item.id,project_id:projectId,opened_by:userId,reason});
+   if(error)throw error;await load();setDisputeReason(current=>({...current,[item.id]:""}));setNotice("Prijava neslaganja spremljena. Druga strana može odgovoriti.");
+  }catch(error){setNotice(error instanceof Error?error.message:"Ne mogu otvoriti prijavu.");}
+  finally{setBusy(false);}
+ }
+ async function respondDispute(dispute:Dispute){
+  setBusy(true);setNotice("");
+  try{
+   const response=disputeResponse[dispute.id]?.trim()||"";
+   if(response.length<5)throw new Error("Odgovor mora imati najmanje 5 znakova.");
+   const {error}=await createClient().from("project_milestone_disputes").update({status:"responded",contractor_response:response,responded_at:new Date().toISOString()}).eq("id",dispute.id);
+   if(error)throw error;await load();setNotice("Odgovor je spremljen i dostupan klijentu i administratoru.");
+  }catch(error){setNotice(error instanceof Error?error.message:"Ne mogu poslati odgovor.");}
   finally{setBusy(false);}
  }
  async function reviewMilestone(item:Milestone,approved:boolean){
@@ -92,6 +119,7 @@ export default function ProjectPaymentPlan({projectId,quote,isClient,userId}:{pr
       <h3 style={{margin:"7px 0"}}>{money(Number(item.amount_eur))}</h3>
       <small className="muted">{item.due_date?"Planirano: "+new Date(item.due_date+"T12:00:00").toLocaleDateString("hr-HR"):"Datum nije zadan"}</small>
       {item.completion_note&&<p style={{whiteSpace:"pre-wrap"}}><strong>Izvještaj izvođača:</strong><br/>{item.completion_note}</p>}
+      {isClient&&["submitted","approved","changes_requested"].includes(item.status)&&!disputes.some(d=>d.milestone_id===item.id&&d.status!=="resolved")&&<div className="form" style={{marginTop:12}}><div className="field"><label>Prijavi neslaganje (ako radovi ne odgovaraju dogovoru)</label><textarea rows={2} maxLength={2000} value={disputeReason[item.id]||""} onChange={event=>setDisputeReason(current=>({...current,[item.id]:event.target.value}))} placeholder="Opiši što nije izvedeno prema dogovoru…"/></div><button type="button" className="light" disabled={busy} onClick={()=>openDispute(item)}>Otvori prijavu neslaganja</button></div>}
       {item.review_note&&<p className="muted" style={{whiteSpace:"pre-wrap"}}><strong>Napomena klijenta:</strong> {item.review_note}</p>}
       {isClient&&item.status==="submitted"&&<div className="form" style={{marginTop:12}}><div className="field"><label>Napomena (obavezna ako tražiš doradu)</label><textarea rows={2} maxLength={1000} value={review[item.id]||""} onChange={event=>setReview(current=>({...current,[item.id]:event.target.value}))}/></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" disabled={busy} onClick={()=>reviewMilestone(item,true)}>Potvrdi fazu</button><button type="button" className="light" disabled={busy} onClick={()=>reviewMilestone(item,false)}>Zatraži doradu</button></div></div>}
       {!isClient&&userId===quote.contractor_id&&["planned","in_progress","changes_requested"].includes(item.status)&&<div className="form" style={{marginTop:12}}><div className="field"><label>Što je završeno u ovoj fazi?</label><textarea rows={2} maxLength={2000} value={completion[item.id]||""} onChange={event=>setCompletion(current=>({...current,[item.id]:event.target.value}))} placeholder="Opiši izvedene radove i što klijent treba pregledati…"/></div><button type="button" disabled={busy} onClick={()=>submitMilestone(item)}>Pošalji na potvrdu klijentu</button></div>}
