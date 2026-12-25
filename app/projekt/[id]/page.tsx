@@ -15,6 +15,7 @@ type Quote={id:string;contractor_id:string;total_eur:number;description:string|n
 type ContractorInterest={id:string;project_id:string;contractor_id:string;proposed_start_date:string|null;proposed_end_date:string|null;message:string|null;status:string;created_at:string;company_name?:string};
 type QuoteLineItem={id:string;quote_id:string;name:string;category:string;quantity:number;unit:string;unit_price_eur:number;vat_rate_percent:number;price_includes_vat:boolean;line_total_eur:number};
 type ProjectChangeOrder={id:string;project_id:string;contractor_id:string;client_id:string;title:string;reason:string;items:{name:string;quantity:number;unit:string;unit_price_eur:number;vat_rate_percent:number}[];total_delta_eur:number;additional_days:number|null;status:"pending"|"accepted"|"rejected";decision_note:string|null;created_at:string;decided_at:string|null};
+type ProjectScheduleChange={id:string;project_id:string;task_id:string;contractor_id:string;client_id:string;original_start:string|null;original_end:string|null;proposed_start:string;proposed_end:string;reason:string;status:"pending"|"accepted"|"rejected";decision_note:string|null;created_at:string;decided_at:string|null};
 type Photo={path:string;url:string;title:string;created_at:string};
 type WorkItem={key:string;name:string;quantity:string;unit:string;unitPrice:string;category:string;vatRate:string;priceIncludesVat:boolean};
 
@@ -57,6 +58,15 @@ export default function Projekt(){
  const [quoteBusy,setQuoteBusy]=useState(false);
  const [quoteDecisionBusy,setQuoteDecisionBusy]=useState(false);
  const [changeOrders,setChangeOrders]=useState<ProjectChangeOrder[]>([]);
+ const [scheduleChanges,setScheduleChanges]=useState<ProjectScheduleChange[]>([]);
+ const [scheduleTaskId,setScheduleTaskId]=useState("");
+ const [scheduleStart,setScheduleStart]=useState("");
+ const [scheduleEnd,setScheduleEnd]=useState("");
+ const [scheduleReason,setScheduleReason]=useState("");
+ const [scheduleBusy,setScheduleBusy]=useState(false);
+ const [scheduleDecisionNote,setScheduleDecisionNote]=useState("");
+ const [chatLive,setChatLive]=useState(false);
+
  const [changeTitle,setChangeTitle]=useState("");
  const [changeReason,setChangeReason]=useState("");
  const [changeItemName,setChangeItemName]=useState("");
@@ -174,12 +184,28 @@ export default function Projekt(){
    const {data,error}=await db.storage.from("project-photos").createSignedUrl(item.receipt_path,3600);
    return {...item,receipt_url:error?null:data.signedUrl};
   }));
+  const scheduleChangeResult=await db.from("project_schedule_change_requests").select("*").eq("project_id",id).order("created_at",{ascending:false});
+  const scheduleChangeSchemaMissing=!!scheduleChangeResult.error&&["42P01","PGRST205","PGRST200"].includes(scheduleChangeResult.error.code||"");
+  if(scheduleChangeResult.error&&!scheduleChangeSchemaMissing)throw scheduleChangeResult.error;
+  setScheduleChanges((scheduleChangeResult.data||[]) as ProjectScheduleChange[]);
   setProject(p.data);setProfile(me.data);setReview(rv.data);setQuotes(enrichedQuotes);setQuoteLineItems((lineRows||[]) as QuoteLineItem[]);setUpdates(u.data||[]);setTasks((taskRows||[]) as ProjectTask[]);setMessages(m.data||[]);setExpenses(expensesWithUrls);
   const paths=(u.data||[]).flatMap((item:ProjectUpdate)=> (item.photo_paths||[]).map(path=>({path,title:item.title,created_at:item.created_at})));
   const signed=await Promise.all(paths.map(async (photo:any)=>{const {data,error}=await db.storage.from("project-photos").createSignedUrl(photo.path,3600);return error?null:{...photo,url:data.signedUrl};}));
   setPhotos(signed.filter(Boolean) as Photo[]);
  }
  useEffect(()=>{if(new URLSearchParams(window.location.search).get("plan")==="greska")setError("Projekt je kreiran, ali početni raspored nije spremljen. Možeš ručno dodati zadatke u projektu.");load().catch(e=>setError(e.message));},[id]);
+ useEffect(()=>{
+  if(!(profile?.role==="client"||isProjectMember))return;
+  const db=createClient();
+  const channel=db.channel("project-chat-"+id)
+   .on("postgres_changes",{event:"INSERT",schema:"public",table:"project_messages",filter:"project_id=eq."+id},payload=>{
+    const incoming=payload.new as ProjectMessage;
+    setMessages(current=>current.some(item=>item.id===incoming.id)?current:[...current,incoming].sort((a,b)=>a.created_at.localeCompare(b.created_at)));
+   })
+   .subscribe(status=>setChatLive(status==="SUBSCRIBED"));
+  return ()=>{setChatLive(false);void db.removeChannel(channel);};
+ },[id,profile?.role,isProjectMember]);
+
 
  const lineItems=useMemo(()=>items.map(item=>({...item,quantityNumber:Number(item.quantity),priceNumber:Number(item.unitPrice),vatRateNumber:Number(item.vatRate)})),[items]);
  const roundMoney=(value:number)=>Math.round((value+Number.EPSILON)*100)/100;
@@ -465,6 +491,30 @@ export default function Projekt(){
    const {error}=await db.from("project_messages").insert({project_id:id,sender_id:user.id,body:msg.trim()});if(error)throw error;setMsg("");await load();
   }catch(e){setError(e instanceof Error?e.message:"Greška pri slanju poruke.");}
  }
+ async function submitScheduleChange(e:React.FormEvent){
+  e.preventDefault();setError("");setSuccess("");setScheduleBusy(true);
+  try{
+   const db=createClient();
+   const {data,error}=await db.rpc("submit_project_schedule_change",{p_project_id:id,p_task_id:scheduleTaskId,p_proposed_start:scheduleStart,p_proposed_end:scheduleEnd,p_reason:scheduleReason.trim()});
+   if(error)throw error;
+   setScheduleTaskId("");setScheduleStart("");setScheduleEnd("");setScheduleReason("");
+   setSuccess("Prijedlog novog termina poslan je klijentu. Dogovoreni rok se ne mijenja dok ga klijent ne prihvati.");
+   await load();
+  }catch(e){setError(e instanceof Error?e.message:"Ne mogu poslati prijedlog promjene termina.");}
+  finally{setScheduleBusy(false);}
+ }
+ async function decideScheduleChange(requestId:string,decision:"accepted"|"rejected"){
+  setError("");setSuccess("");setScheduleBusy(true);
+  try{
+   const db=createClient();
+   const {error}=await db.rpc("decide_project_schedule_change",{p_request_id:requestId,p_decision:decision,p_note:scheduleDecisionNote.trim()||null});
+   if(error)throw error;
+   setScheduleDecisionNote("");
+   setSuccess(decision==="accepted"?"Novi termin je prihvaćen i raspored faze je ažuriran.":"Prijedlog termina je odbijen; postojeći rok ostaje na snazi.");
+   await load();
+  }catch(e){setError(e instanceof Error?e.message:"Ne mogu spremiti odluku o terminu.");}
+  finally{setScheduleBusy(false);}
+ }
  async function postUpdate(e:React.FormEvent){
   e.preventDefault();setError("");setSuccess("");setUploading(true);
   const db=createClient();const uploaded:string[]=[];
@@ -713,6 +763,26 @@ export default function Projekt(){
   {client&&project.status==="completed"&&acceptedQuote&&<section className="section"><h2>Stvarni trošak i trajanje renovacije</h2><div className="panel">
    {!actualOutcomeAvailable?<><strong>Bilježenje stvarnih rezultata uskoro</strong><p className="muted">Ovaj modul čeka aktivaciju nove baze podataka. Trenutačno možeš koristiti projekt i recenziju bez promjena.</p></>:actualOutcome?<><p className="muted">Podatak je unio klijent nakon potvrde završetka projekta. Iznosi i datumi su prijavljeni podaci, nisu neovisno revidirani.</p><div className="grid2"><div><small className="muted">Konačni trošak</small><h3>{formatEUR(Number(actualOutcome.final_total_eur))}</h3></div><div><small className="muted">Trajanje radova</small><h3>{Math.max(1,Math.round((new Date(actualOutcome.actual_end_date+"T12:00:00").getTime()-new Date(actualOutcome.actual_start_date+"T12:00:00").getTime())/86400000)+1)} dana</h3></div><div><small className="muted">Prihvaćena ponuda</small><strong>{formatEUR(Number(actualOutcome.accepted_quote_total_eur))}</strong></div><div><small className="muted">Razlika prema ponudi</small><strong style={{color:Number(actualOutcome.final_total_eur)>Number(actualOutcome.accepted_quote_total_eur)?"#9a4b20":"#28734a"}}>{((Number(actualOutcome.final_total_eur)/Number(actualOutcome.accepted_quote_total_eur)-1)*100).toLocaleString("hr-HR",{maximumFractionDigits:1})}%</strong></div></div><p className="muted" style={{marginTop:12}}>{actualOutcome.include_in_benchmarks?"Dobrovoljno si pristao/la na uključivanje u anonimizirane statistike. Podatak će se koristiti tek kad se skupi najmanje pet projekata u usporedivoj skupini.":"Podatak je spremljen samo za tvoj projekt i ne ulazi u javne statistike."}</p></>:<><p className="muted">Pomogni RENOVI naučiti koliko renovacije stvarno koštaju i traju. Unesi stvarne datume radova i konačni trošak nakon svih dodatnih radova. Podaci se čuvaju privatno za ovaj projekt, osim ako zasebno ne pristaneš na anonimiziranu statistiku.</p><form className="form" onSubmit={submitActualOutcome}><div className="grid2"><div className="field"><label>Stvarni početak radova</label><input type="date" required value={actualStartDate} onChange={e=>setActualStartDate(e.target.value)}/></div><div className="field"><label>Stvarni završetak radova</label><input type="date" required min={actualStartDate||undefined} value={actualEndDate} onChange={e=>setActualEndDate(e.target.value)}/></div></div><div className="field"><label>Konačni ukupni trošak (€)</label><input type="number" required min="0.01" max="100000000" step="0.01" value={actualFinalTotal} onChange={e=>setActualFinalTotal(e.target.value)} placeholder="Uključi radove, materijal i dodatne troškove"/><small className="muted">Unesi konačni iznos koji si stvarno platio/la, uključujući PDV i dodatne radove.</small></div><label style={{display:"flex",alignItems:"flex-start",gap:10,lineHeight:1.5,fontWeight:500}}><input type="checkbox" checked={actualShareConsent} onChange={e=>setActualShareConsent(e.target.checked)} style={{width:18,height:18,marginTop:2,flexShrink:0}}/><span>Dobrovoljno pristajem da RENOVA ove podatke koristi u anonimiziranim statistikama troška i trajanja po gradu, vrsti nekretnine i kvadraturi. Javni prikaz nastaje tek iz skupine od najmanje pet projekata. Ne objavljuju se moje ime, adresa ni pojedinačni projekt.</span></label><button type="submit" disabled={actualOutcomeBusy}>{actualOutcomeBusy?"Spremam…":"Spremi stvarne rezultate projekta"}</button></form></>}
   </div></section>}
-  <section className="section"><h2>Razgovor</h2><div className="panel"><div className="list">{messages.map(m=><article className="item" key={m.id} style={{alignItems:"flex-start",background:m.sender_id===profile?.id?"#f1f5ed":"#fff",borderColor:m.sender_id===profile?.id?"#dce8d3":"var(--line)"}}><div style={{width:"100%",minWidth:0}}><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:7}}><strong>{m.sender_id===profile?.id?"Ti":profile?.role==="contractor"?"Klijent":"Izvođač"}</strong><small className="muted">{new Date(m.created_at).toLocaleString("hr-HR")}</small></div><p style={{margin:0,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{m.body}</p></div></article>)}</div>{(client||isProjectMember)?<form className="form" style={{marginTop:18}} onSubmit={postMessage}><div className="field"><label>Poruka</label><textarea required maxLength={5000} value={msg} onChange={e=>setMsg(e.target.value)}/></div><button>Pošalji poruku</button></form>:<p className="muted" style={{marginTop:14}}>Razgovor se otvara nakon što klijent prihvati tvoj iskaz interesa ili ponudu.</p>}</div></section>
+  <section className="section"><div className="sectionhead"><div><h2>Dogovor oko rokova</h2><p className="muted">Izvođač predlaže, klijent potvrđuje. Postojeći raspored ostaje na snazi dok klijent ne prihvati promjenu.</p></div></div>
+   <div className="panel">
+    {scheduleChanges.length===0&&<p className="muted">Još nema prijedloga promjene termina.</p>}
+    <div className="list">{scheduleChanges.map(request=>{const task=tasks.find(item=>item.id===request.task_id);return <article className="item" key={request.id} style={{alignItems:"flex-start"}}><div style={{width:"100%",minWidth:0}}>
+     <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap"}}><strong>{task?.title||"Faza projekta"}</strong><span className={"pill"+(request.status==="accepted"?"":"")}>{request.status==="pending"?"Čeka odluku":request.status==="accepted"?"Prihvaćeno":"Odbijeno"}</span></div>
+     <p className="muted" style={{margin:"7px 0"}}>Dosadašnji rok: {request.original_start?new Date(request.original_start+"T12:00:00").toLocaleDateString("hr-HR"):"nije određen"} – {request.original_end?new Date(request.original_end+"T12:00:00").toLocaleDateString("hr-HR"):"nije određen"}</p>
+     <p style={{margin:"4px 0",fontWeight:700}}>Predloženo: {new Date(request.proposed_start+"T12:00:00").toLocaleDateString("hr-HR")} – {new Date(request.proposed_end+"T12:00:00").toLocaleDateString("hr-HR")}</p>
+     <p style={{margin:"7px 0",whiteSpace:"pre-wrap"}}>{request.reason}</p>
+     {request.decision_note&&<small className="muted">Napomena klijenta: {request.decision_note}</small>}
+     {client&&request.status==="pending"&&<div className="form" style={{marginTop:12}}><div className="field"><label>Napomena uz odluku (neobavezno)</label><input maxLength={1000} value={scheduleDecisionNote} onChange={e=>setScheduleDecisionNote(e.target.value)}/></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" disabled={scheduleBusy} onClick={()=>decideScheduleChange(request.id,"accepted")}>Prihvati novi termin</button><button type="button" className="light" disabled={scheduleBusy} onClick={()=>decideScheduleChange(request.id,"rejected")}>Odbij prijedlog</button></div></div>}
+     <small className="muted">Poslano {new Date(request.created_at).toLocaleString("hr-HR")}{request.decided_at?" · odluka "+new Date(request.decided_at).toLocaleString("hr-HR"):""}</small>
+    </div></article>})}</div>
+    {profile?.role==="contractor"&&acceptedQuote?.contractor_id===profile?.id&&project.status!=="completed"&&<form className="form" style={{marginTop:18,paddingTop:16,borderTop:"1px solid var(--line)"}} onSubmit={submitScheduleChange}>
+     <h3>Predloži novi termin faze</h3><div className="field"><label>Faza radova</label><select required value={scheduleTaskId} onChange={e=>setScheduleTaskId(e.target.value)}><option value="">Odaberi nedovršenu fazu</option>{tasks.filter(task=>!task.is_completed).map(task=><option key={task.id} value={task.id}>{task.title} · {task.phase}</option>)}</select></div>
+     <div className="grid2"><div className="field"><label>Novi početak</label><input required type="date" value={scheduleStart} onChange={e=>setScheduleStart(e.target.value)}/></div><div className="field"><label>Novi završetak</label><input required type="date" min={scheduleStart||undefined} value={scheduleEnd} onChange={e=>setScheduleEnd(e.target.value)}/></div></div>
+     <div className="field"><label>Zašto se termin mijenja?</label><textarea required minLength={5} maxLength={1200} value={scheduleReason} onChange={e=>setScheduleReason(e.target.value)} placeholder="Npr. čekanje isporuke materijala, dodatni radovi ili vremenski uvjeti."/></div>
+     <button type="submit" disabled={scheduleBusy||!scheduleTaskId||!scheduleStart||!scheduleEnd||scheduleEnd<scheduleStart}>{scheduleBusy?"Šaljem…":"Pošalji prijedlog klijentu"}</button>
+    </form>}
+   </div>
+  </section>
+  <section className="section"><div className="sectionhead"><div><h2>Razgovor i dogovori</h2><p className="muted">Sve poruke i dogovori ostaju zabilježeni uz ovaj projekt.</p></div><span className={"chat-live-indicator"+(chatLive?" is-live":"")}>{chatLive?"UŽIVO":"PORUKE"}</span></div><div className="panel"><div className="list">{messages.map(m=><article className="item" key={m.id} style={{alignItems:"flex-start",background:m.sender_id===profile?.id?"#f1f5ed":"#fff",borderColor:m.sender_id===profile?.id?"#dce8d3":"var(--line)"}}><div style={{width:"100%",minWidth:0}}><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:7}}><strong>{m.sender_id===profile?.id?"Ti":profile?.role==="contractor"?"Klijent":"Izvođač"}</strong><small className="muted">{new Date(m.created_at).toLocaleString("hr-HR")}</small></div><p style={{margin:0,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{m.body}</p></div></article>)}</div>{(client||isProjectMember)?<form className="form" style={{marginTop:18}} onSubmit={postMessage}><div className="field"><label>Poruka</label><textarea required maxLength={5000} value={msg} onChange={e=>setMsg(e.target.value)}/></div><button>Pošalji poruku</button></form>:<p className="muted" style={{marginTop:14}}>Razgovor se otvara nakon što klijent prihvati tvoj iskaz interesa ili ponudu.</p>}<small className="muted" style={{display:"block",marginTop:10}}>Dogovarajte cijene, opseg radova i rokove ovdje kako bi dogovor ostao vezan uz projekt. Za promjenu ugovorenog opsega koristite zaseban prijedlog dodatnih radova.</small></div></section>
  </div></main>;
 }
