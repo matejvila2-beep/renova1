@@ -91,7 +91,7 @@ begin
   from public.projects p where p.id=new.project_id;
 
   if new.completion_requested_at is not null then
-    if tg_op='INSERT' or old.completion_requested_at is distinct from new.completion_requested_at then
+    if old.completion_requested_at is distinct from new.completion_requested_at then
       perform private.create_renova_notification(
         v_client_id,new.project_id,'task_completion_requested',
         'Izvođač je prijavio završetak faze',
@@ -100,7 +100,7 @@ begin
     end if;
   end if;
 
-  if new.is_completed is true and (tg_op='INSERT' or old.is_completed is distinct from new.is_completed) then
+  if new.is_completed is true and old.is_completed is distinct from new.is_completed then
     select q.contractor_id into v_contractor_id from public.quotes q
     where q.project_id=new.project_id and q.status='accepted'
     order by q.created_at desc limit 1;
@@ -116,7 +116,7 @@ $$;
 
 drop trigger if exists notify_task_milestones on public.project_tasks;
 create trigger notify_task_milestones
-after insert or update of completion_requested_at,is_completed on public.project_tasks
+after update of completion_requested_at,is_completed on public.project_tasks
 for each row execute function private.notify_task_milestones();
 
 create or replace function private.notify_project_budget_overrun()
