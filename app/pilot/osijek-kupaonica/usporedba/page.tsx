@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { blankQuote, QUOTE_ITEMS, summarize, toCents, type Quote, type QuoteRow, type RowKey, type ScopeStatus, type VatBasis } from "@/lib/osijek-quote-compare";
+import { blankQuote, prepareQuoteQuestions, QUOTE_ITEMS, summarize, toCents, type Quote, type QuoteRow, type RowKey, type ScopeStatus, type VatBasis } from "@/lib/osijek-quote-compare";
 
 const format = new Intl.NumberFormat("hr-HR", { style: "currency", currency: "EUR" });
 function sample(side: "A" | "B"): Quote {
@@ -36,12 +36,19 @@ export default function CompareBathroomQuotes() {
   const [b,setB]=useState<Quote>(blankQuote);
   const [isDemo,setIsDemo]=useState(false);
   const s=summarize(a,b);
+  const [copy,setCopy]=useState("");
+  const drafts=[{side:"A",draft:prepareQuoteQuestions(a)},{side:"B",draft:prepareQuoteQuestions(b)}];
 
   function update(side:"A"|"B",key:RowKey,row:QuoteRow) {
+    setCopy("");
     (side==="A"?setA:setB)((q)=>({...q,rows:{...q.rows,[key]:row}}));
   }
-  function loadSample(){setA(sample("A"));setB(sample("B"));setIsDemo(true);}
-  function reset(){setA(blankQuote());setB(blankQuote());setIsDemo(false);}
+  function loadSample(){setA(sample("A"));setB(sample("B"));setIsDemo(true);setCopy("");}
+  function reset(){setA(blankQuote());setB(blankQuote());setIsDemo(false);setCopy("");}
+  async function copyDraft(side:string,message:string){
+    try { await navigator.clipboard.writeText(message);setCopy("Pitanja za ponudu "+side+" su kopirana."); }
+    catch { setCopy("Kopiranje nije dostupno. Možeš označiti i kopirati tekst poruke."); }
+  }
 
   return <main className="page quote-compare">
     <div className="wrap">
@@ -66,7 +73,7 @@ export default function CompareBathroomQuotes() {
       <section className="quote-vat" aria-labelledby="basis-title">
         <h2 id="basis-title">Je li PDV uključen u iznose?</h2>
         <div>{(["A","B"] as const).map(side=><label key={side} className="quote-label">Osnova cijene · ponuda {side}
-          <select value={(side==="A"?a:b).vat} onChange={(e)=>{const vat=e.target.value as VatBasis;(side==="A"?setA:setB)(q=>({...q,vat}));}}>
+          <select value={(side==="A"?a:b).vat} onChange={(e)=>{setCopy("");const vat=e.target.value as VatBasis;(side==="A"?setA:setB)(q=>({...q,vat}));}}>
             <option value="">Nije jasno</option><option value="included">Iznosi s PDV-om</option><option value="excluded">Iznosi bez PDV-a</option>
           </select>
         </label>)}</div>
@@ -77,6 +84,20 @@ export default function CompareBathroomQuotes() {
           <RowFields side="A" name={label} row={a.rows[key]} change={(row)=>update("A",key,row)} />
           <RowFields side="B" name={label} row={b.rows[key]} change={(row)=>update("B",key,row)} />
         </section>)}
+      </section>
+      <section className="quote-questions" aria-labelledby="questions-title">
+        <p className="quote-kicker">SLJEDEĆI KORAK</p>
+        <h2 id="questions-title">Što pitati svakog izvođača?</h2>
+        <p>RENOVA iz tvog unosa sastavi dvije odvojene poruke. Pregledaj i kopiraj samo onu koja ti treba. Ništa se ne šalje automatski.</p>
+        {isDemo && <p className="quote-example">Još gledaš izmišljeni primjer. Za pitanja o svojim ponudama prvo očisti primjer i unesi vlastite stavke.</p>}
+        <div className="quote-question-grid">
+          {drafts.map(({side,draft})=>draft ? <details key={side} className="quote-question">
+            <summary><strong>Pitanja za ponudu {side}</strong><span>{draft.questions.length} pitanja</span></summary>
+            <pre>{draft.message}</pre>
+            <button type="button" className="btn light" onClick={()=>void copyDraft(side,draft.message)}>Kopiraj pitanja za ponudu {side}</button>
+          </details> : <div key={side} className="quote-question"><strong>Ponuda {side}</strong><p>Označi barem jednu stavku ili način iskazivanja PDV-a za pripremu pitanja.</p></div>)}
+        </div>
+        <p className="quote-copy-note" role="status">{copy}</p>
       </section>
       <section className="quote-finish">
         <h2>Što još provjeriti?</h2><p>Dogovori je li materijal uključen, kada radovi počinju, koliko traju, što pokriva jamstvo i kako se odobravaju dodatni radovi.</p>
@@ -103,6 +124,20 @@ export default function CompareBathroomQuotes() {
       .quote-compare select,.quote-compare input{width:100%;min-width:0;min-height:44px;font-size:16px}
       .quote-compare .quote-error,.quote-compare .quote-missing{color:#773831;line-height:1.4}.quote-compare input[aria-invalid=true]{border-color:#a3433c}
       .quote-compare .quote-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+      .quote-compare .quote-questions{margin-top:24px;padding:clamp(16px,4vw,36px);background:#193d2d;color:white;border-radius:20px}
+      .quote-compare .quote-questions h2{color:white;margin:.25em 0}
+      .quote-compare .quote-questions>p:not(.quote-kicker){color:#e2eee6;line-height:1.55}
+      .quote-compare .quote-questions .quote-example{background:#365b46;border-radius:9px;padding:8px 11px}
+      .quote-compare .quote-question-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+      .quote-compare .quote-question{color:#254938;background:#f4f7f1;border-radius:12px;padding:12px;min-width:0}
+      .quote-compare .quote-question summary{min-height:44px;cursor:pointer;padding:9px 0}
+      .quote-compare .quote-question summary span{display:inline-block;margin-left:7px;font-size:.81rem}
+      .quote-compare .quote-question summary:focus-visible{outline:2px solid #34764d;outline-offset:3px}
+      .quote-compare .quote-question pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.55}
+      .quote-compare .quote-question button{min-height:44px;white-space:normal;width:100%;margin-bottom:3px}
+      .quote-compare .quote-copy-note{margin:8px 0 0}
+      .quote-compare .quote-copy-note:empty{display:none}
+      @media(max-width:680px){.quote-compare .quote-question-grid{grid-template-columns:minmax(0,1fr)}}
       .quote-compare .quote-finish{margin-top:22px;padding:20px;background:#f3f6f0;border-radius:15px}
       @media(max-width:720px){.quote-compare .quote-row{grid-template-columns:repeat(2,minmax(0,1fr))}.quote-compare .quote-row h2{grid-column:1/-1}}
     `}</style>
