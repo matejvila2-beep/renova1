@@ -1,0 +1,12 @@
+begin;
+select plan(8);
+select ok(to_regclass('public.notifications') is not null,'notifications table exists');
+select ok(exists(select 1 from pg_publication p join pg_publication_rel pr on pr.prpubid=p.oid join pg_class c on c.oid=pr.prrelid join pg_namespace n on n.oid=c.relnamespace where p.pubname='supabase_realtime' and n.nspname='public' and c.relname='notifications'),'notifications are included in Supabase Realtime');
+select ok(exists(select 1 from pg_trigger where tgrelid='public.project_messages'::regclass and tgname='notify_project_message' and not tgisinternal),'new project messages trigger notifications');
+select ok(exists(select 1 from pg_trigger where tgrelid='public.contractor_interests'::regclass and tgname='notify_client_contractor_interest' and not tgisinternal),'new contractor interests notify clients');
+select ok(exists(select 1 from pg_trigger where tgrelid='public.contractor_interests'::regclass and tgname='notify_contractor_interest_decision' and not tgisinternal),'interest decisions notify contractors');
+select ok((select relrowsecurity from pg_class where oid='public.notifications'::regclass),'notifications retain RLS');
+select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='notifications' and cmd='SELECT' and qual ilike '%auth.uid()%'),'users can read only their own notifications');
+select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='notifications' and cmd='UPDATE' and qual ilike '%auth.uid()%' and with_check ilike '%auth.uid()%'),'users can only mark their own notifications read');
+select * from finish();
+rollback;
