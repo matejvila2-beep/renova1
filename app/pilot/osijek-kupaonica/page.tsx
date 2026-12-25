@@ -32,6 +32,7 @@ export default function BathroomPilot() {
 
   return <main className="page pilot">
     <div className="wrap">
+      <a className="pilot-skip" href="#slozi-upit">Preskoči na pripremu upita</a>
       <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><Link href="/inspiracija">Inspiracija ↗</Link></nav>
       <header className="pilot-hero">
         <p className="pilot-kicker">RENOVA PILOT · OSIJEK</p>
@@ -41,7 +42,7 @@ export default function BathroomPilot() {
       </header>
       <p className="pilot-notice"><strong>Probni prikaz.</strong> Ovdje možeš složiti i kopirati opis. Ništa se ne šalje izvođačima i ne obećavamo ponudu ili termin.</p>
 
-      <div className="pilot-grid" id="slozi-upit">
+      <div className="pilot-grid" id="slozi-upit" tabIndex={-1} aria-label="Priprema opisa renovacije">
         <section className="pilot-panel" aria-labelledby="pilot-form-title">
           <p className="pilot-step">01 / TVOJA KUPAONICA</p>
           <h2 id="pilot-form-title">Što želiš napraviti?</h2>
@@ -85,6 +86,10 @@ export default function BathroomPilot() {
     </div>
     <style jsx>{`
       .pilot{padding-bottom:50px}
+      .pilot-skip{position:absolute;top:8px;left:8px;z-index:20;padding:10px 13px;border-radius:8px;background:#fff;color:#173d2e;transform:translateY(-200%)}
+      .pilot-skip:focus{transform:translateY(0)}
+      .pilot a:focus-visible,.pilot button:focus-visible,.pilot input:focus-visible,.pilot select:focus-visible,.pilot summary:focus-visible,.pilot-grid:focus-visible{outline:2px solid #34764d;outline-offset:3px}
+      .pilot-hero a:focus-visible,.pilot-hero-actions :global(a:focus-visible){outline-color:#dbf78b}
       .pilot-hero{margin:clamp(20px,5vw,58px) 0 16px;padding:clamp(22px,6vw,65px);border-radius:26px;background:#173d2e;color:#fff}
       .pilot-kicker,.pilot-step{font-size:.72rem;letter-spacing:.13em;font-weight:800;margin:0 0 8px}
       .pilot-kicker{color:#dbf78b}.pilot-step{color:#3a684c}
@@ -103,6 +108,7 @@ export default function BathroomPilot() {
       .pilot-extras{display:grid;gap:5px;margin:0;padding:0;border:0;min-width:0}.pilot-extras legend{margin-bottom:6px}
       .pilot-extras label{display:flex;align-items:center;gap:9px;min-height:44px;padding:4px 8px;background:#f4f7f2;border-radius:9px}
       .pilot-extras input{width:18px;height:18px;flex-shrink:0;accent-color:#24513d}
+      .pilot-extras label:focus-within{outline:2px solid #34764d;outline-offset:2px}
       pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.55;background:#fff;border:1px solid #dfe8df;border-radius:12px;padding:13px}
       .pilot-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
       .pilot-status{color:#295c42;margin:6px 0}.pilot-disabled{color:#7b322d}
