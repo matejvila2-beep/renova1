@@ -40,7 +40,7 @@ export async function POST(request: Request) {
 
     const { data: payment, error: paymentError } = await context.db
       .from("project_milestone_payments")
-      .select("id,milestone_id,project_id,amount_eur,status,payment_intent_id,stripe_refund_id,refund_requested_by,refund_reason")
+      .select("id,milestone_id,project_id,amount_eur,status,payment_intent_id,stripe_refund_id,refund_requested_by,refund_reason,refund_attempt")
       .eq("id", paymentId).maybeSingle();
     if (paymentError) throw paymentError;
     if (!payment) return NextResponse.json({ error: "Uplata nije pronađena." }, { status: 404 });
@@ -127,7 +127,7 @@ export async function POST(request: Request) {
         "/v1/refunds",
         stripeKey,
         form,
-        "renova-full-refund-" + payment.id,
+        "renova-full-refund-" + payment.id + "-" + refundAttempt,
       );
       const refundStatus = String(refund?.status || "");
       if (refundStatus === "failed" || refundStatus === "canceled") {
