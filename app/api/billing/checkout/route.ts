@@ -7,7 +7,9 @@ const unavailable = () => NextResponse.json({ error: "Naplata još nije dostupna
 const apiVersion = "2026-12-16.endive";
 
 export async function GET(request: Request) {
-  return NextResponse.json({ testCheckout: Boolean(getBillingPilot(request)) }, { headers: { "Cache-Control": "no-store" } });
+  type BillingMode = "disabled" | "test" | "live";
+  const mode: BillingMode = getBillingPilot(request) ? "test" : "disabled";
+  return NextResponse.json({ mode, testCheckout: mode === "test" }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request) {
