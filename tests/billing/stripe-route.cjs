@@ -1,4 +1,4 @@
-const assert = require("node:assert/strict"); const {stripTypeScriptTypes}=require("node:module"); const {createHmac,timingSafeEqual}=require("node:crypto");
+const assert = require("node:assert/strict"); const {stripTypeScriptTypes}=require("node:module"); const Stripe=require("stripe");
 const {readFileSync}=require("node:fs");
 const configSrc=readFileSync("lib/renova-billing-pilot.ts","utf8");
 const webSrc=readFileSync("app/api/webhooks/stripe/pro/route.ts","utf8");
@@ -14,9 +14,15 @@ const response=(body,opts)=>new Response(JSON.stringify(body),{status:opts?.stat
 const db=(url,key)=>{assert.equal(key,"fixture-server"); return {rpc:async (name,args)=>{calls.push({name,args});return {error:null};}}};
 const mockFetch=async url=>{apiCalls.push(url);return response(sub);};
 const src=stripTypeScriptTypes(webSrc).replace(/^import .*$/gm,"").replace(/^export /gm,"");
-const post=new Function("NextResponse","createHmac","timingSafeEqual","createClient","getBillingPilot","fetch",src+"\nreturn POST;")({json:response},createHmac,timingSafeEqual,db,cfg,mockFetch);
+const post=new Function("NextResponse","Stripe","createClient","getBillingPilot","fetch",src+"\nreturn POST;")({json:response},Stripe,db,cfg,mockFetch);
 const event=(type,object,mode=false)=>({id:"evt_test",type,livemode:mode,data:{object}});
-const call=async (data,opts={})=>{ const payload=JSON.stringify(data);const t=opts.stale?1:Math.floor(Date.now()/1000); const mac=createHmac("sha256",env.STRIPE_WEBHOOK_SECRET).update(t+"."+payload).digest("hex");return post(new Request(target,{method:"POST",body:payload,headers:{"stripe-signature":`t=${t},v1=${opts.invalid?"bad":mac}`}})); };
+const testWebhooks=new Stripe(env.STRIPE_SECRET_KEY).webhooks;
+const call=async (data,opts={})=>{
+ const payload=JSON.stringify(data);
+ const t=opts.stale?1:Math.floor(Date.now()/1000);
+ const signature=opts.invalid?"bad":testWebhooks.generateTestHeaderString({payload,secret:env.STRIPE_WEBHOOK_SECRET,timestamp:t});
+ return post(new Request(target,{method:"POST",body:opts.tampered?payload+" ":payload,headers:{"stripe-signature":signature}}));
+};
 async function checkoutTests(){
  const checkoutSrc=stripTypeScriptTypes(readFileSync("app/api/billing/checkout/route.ts","utf8")).replace(/^import .*$/gm,"").replace(/^export /gm,"");
  let role="contractor", validPrice=true; let reserved=0; const requests=[];
@@ -45,6 +51,8 @@ async function checkoutTests(){
 const i=event("invoice.paid",{parent:{subscription_details:{subscription:"sub_test"}}});
 assert.equal((await call(i,{invalid:true})).status,400);
 assert.equal((await call(i,{stale:true})).status,400);
+assert.equal((await call(i,{tampered:true})).status,400);
+assert.equal((await post(new Request(target,{method:"POST",body:"{}",headers:{"stripe-signature":"fixture","content-length":"1048577"}}))).status,413);
 assert.equal((await call({...i,livemode:true})).status,400);
 assert.equal((await call(event("checkout.session.completed",{subscription:"sub_test",mode:"subscription",payment_status:"unpaid"}))).status,200);
 assert.equal(calls.length,0); assert.equal(apiCalls.length,0);

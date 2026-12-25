@@ -1,24 +1,11 @@
 import { NextResponse } from "next/server";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
 import { getBillingPilot } from "@/lib/renova-billing-pilot";
 
 export const runtime = "nodejs";
 
-function verifyStripeSignature(payload: string, header: string, secret: string) {
-  const parts = header.split(",").map((part) => part.split("=", 2));
-  const timestamp = parts.find(([key]) => key === "t")?.[1];
-  const signatures = parts.filter(([key]) => key === "v1").map(([, value]) => value);
-  if (!timestamp || !/^\d+$/.test(timestamp) || !Number.isSafeInteger(Number(timestamp)) || signatures.length === 0 || Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
-  const expected = createHmac("sha256", secret).update(`${timestamp}.${payload}`, "utf8").digest("hex");
-  return signatures.some((signature) => {
-    try {
-      const a = Buffer.from(expected, "hex");
-      const b = Buffer.from(signature, "hex");
-      return a.length === b.length && timingSafeEqual(a, b);
-    } catch { return false; }
-  });
-}
+const maxWebhookBytes = 1_048_576;
 
 async function stripeGet(path: string, key: string) {
   const response = await fetch("https://api.stripe.com" + path, {
@@ -34,21 +21,34 @@ async function stripeGet(path: string, key: string) {
 export async function POST(request: Request) {
   const pilot = getBillingPilot(request);
   if (!pilot) return NextResponse.json({ error: "Webhook nije konfiguriran." }, { status: 503 });
-  const rawBody = await request.text();
-  const signature = request.headers.get("stripe-signature") || "";
+  const signature = request.headers.get("stripe-signature");
   const { webhookSecret, key: stripeKey, supabaseUrl, serviceKey } = pilot;
-  if (!verifyStripeSignature(rawBody, signature, webhookSecret)) {
-    return NextResponse.json({ error: "Neispravan Stripe potpis." }, { status: 400 });
+  if (!signature) return NextResponse.json({ error: "Nedostaje Stripe potpis." }, { status: 400 });
+  if (Number(request.headers.get("content-length")) > maxWebhookBytes) return NextResponse.json({ error: "Stripe zahtjev je prevelik." }, { status: 413 });
+
+  let event: Stripe.Event;
+  try {
+    const rawBody = Buffer.from(await request.arrayBuffer());
+    if (rawBody.byteLength > maxWebhookBytes) return NextResponse.json({ error: "Stripe zahtjev je prevelik." }, { status: 413 });
+    event = new Stripe(stripeKey, { apiVersion: "2026-12-16.endive" }).webhooks.constructEvent(rawBody, signature, webhookSecret, 300);
+  } catch {
+    return NextResponse.json({ error: "Neispravan Stripe potpis ili sadržaj zahtjeva." }, { status: 400 });
   }
 
   try {
-    const event = JSON.parse(rawBody);
     if (event?.livemode !== false || typeof event?.id !== "string" || typeof event?.type !== "string") {
       return NextResponse.json({ error: "Očekivan je testni Stripe događaj." }, { status: 400 });
     }
     const handled = ["checkout.session.completed","checkout.session.async_payment_succeeded","customer.subscription.created","customer.subscription.updated","customer.subscription.deleted","invoice.paid","invoice.payment_failed"];
     if (!handled.includes(event.type)) return NextResponse.json({ received: true, ignored: true });
-    const object = event?.data?.object || {};
+    const object = (event.data?.object ?? {}) as {
+      id?: string;
+      mode?: string;
+      payment_status?: string;
+      subscription?: string | { id?: string };
+      parent?: { subscription_details?: { subscription?: string } };
+      lines?: { data?: { parent?: { subscription_item_details?: { subscription?: string } } }[] };
+    };
     let subscriptionId: string | null = null;
     if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
       if (object.mode !== "subscription" || object.payment_status !== "paid") return NextResponse.json({ received: true, ignored: true });

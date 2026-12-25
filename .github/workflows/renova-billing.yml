@@ -28,6 +28,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Install pinned Stripe SDK for webhook verification
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Verify signed webhook route and isolation with mocked providers
         run: node tests/billing/stripe-route.cjs
       - name: Validate payment display and redirect destinations
@@ -86,9 +88,9 @@ jobs:
           export RENOVA_TEST_DB="$(docker ps --filter name=supabase_db_renova-pro-auth-smoke --format '{{.Names}}')"
           [[ "$RENOVA_TEST_DB" == supabase_db_renova-pro-auth-smoke ]]
           cd "$root"
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
           export RENOVA_TEST_ENTITLEMENT="$root/supabase/migrations/20261226013000_renova_pro_entitlement.sql"
           export RENOVA_TEST_TEMPLATES="$root/supabase/migrations/20261226014000_contractor_quote_templates.sql"
           npm run build
-          npm run start -- --hostname 127.0.0.1 --port 3100 > "$RUNNER_TEMP/renova-next.log" 2>&1 &
+          npm run start -- --hostname localhost --port 3100 > "$RUNNER_TEMP/renova-next.log" 2>&1 &
           node tests/renova-pro-auth-smoke.mjs
