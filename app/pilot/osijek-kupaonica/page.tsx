@@ -37,7 +37,7 @@ export default function BathroomPilot() {
         <p className="pilot-kicker">RENOVA PILOT · OSIJEK</p>
         <h1>Planiraš obnovu kupaonice u Osijeku?</h1>
         <p>Složi opis radova tako da ponude možeš usporediti po istim stavkama. Kreni bez računa i bez obveze.</p>
-        <a className="btn lime" href="#slozi-upit">Složi opis renovacije <span aria-hidden="true">↓</span></a>
+        <div className="pilot-hero-actions"><a className="btn lime" href="#slozi-upit">Složi opis renovacije <span aria-hidden="true">↓</span></a><Link className="btn light" href="/pilot/osijek-kupaonica/usporedba">Već imam ponude ↗</Link></div>
       </header>
       <p className="pilot-notice"><strong>Probni prikaz.</strong> Ovdje možeš složiti i kopirati opis. Ništa se ne šalje izvođačima i ne obećavamo ponudu ili termin.</p>
 
@@ -90,6 +90,8 @@ export default function BathroomPilot() {
       .pilot-kicker{color:#dbf78b}.pilot-step{color:#3a684c}
       .pilot-hero h1{color:#fff;font-size:clamp(2rem,7vw,4.4rem);line-height:1.04;letter-spacing:-.05em;max-width:16ch;margin:.2em 0}
       .pilot-hero p:not(.pilot-kicker){color:#dfebe2;max-width:53ch;line-height:1.55}
+      .pilot-hero-actions{display:flex;flex-wrap:wrap;gap:8px}
+      .pilot-hero-actions :global(.btn){min-height:44px;white-space:normal;text-align:center}
       .pilot-hero a,.pilot-actions :global(.btn){min-height:44px;white-space:normal;text-align:center}
       .pilot-notice{background:#edf3e6;color:#244b36;padding:13px 15px;border-radius:12px;line-height:1.55}
       .pilot-grid{display:grid;grid-template-columns:1fr 1.12fr;gap:14px;scroll-margin-top:16px}
