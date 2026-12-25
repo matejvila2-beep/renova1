@@ -8,6 +8,7 @@ create table if not exists public.market_external_quote_contributions (
   area_m2 numeric(10,2) check (area_m2 is null or area_m2 > 0),
   total_eur numeric(12,2) not null check (total_eur > 0),
   consented_at timestamptz not null,
+  consent_version text not null default '2026-12-25-v1',
   status text not null default 'pending' check (status in ('pending','approved','rejected')),
   reviewed_by uuid references public.profiles(id) on delete set null,
   reviewed_at timestamptz,
@@ -86,11 +87,11 @@ with per_offer as (
     l.category,
     lower(regexp_replace(trim(l.item_name), '\\s+', ' ', 'g')) as item_name,
     l.unit,
-    percentile_cont(0.5) within group (
-      order by case
+    percentile_cont(0.5::double precision) within group (
+      order by (case
         when l.price_includes_vat then l.unit_price_eur / (1 + l.vat_rate_percent / 100)
         else l.unit_price_eur
-      end
+      end)::double precision
     ) as net_unit_price,
     max(c.created_at) as created_at
   from public.market_external_quote_contributions c
@@ -109,9 +110,9 @@ select
   unit,
   'net'::text as price_basis,
   count(*)::integer as sample_count,
-  round(percentile_cont(0.25) within group (order by net_unit_price)::numeric,2) as p25_eur,
-  round(percentile_cont(0.50) within group (order by net_unit_price)::numeric,2) as median_eur,
-  round(percentile_cont(0.75) within group (order by net_unit_price)::numeric,2) as p75_eur,
+  round(percentile_cont(0.25::double precision) within group (order by net_unit_price::double precision)::numeric,2) as p25_eur,
+  round(percentile_cont(0.50::double precision) within group (order by net_unit_price::double precision)::numeric,2) as median_eur,
+  round(percentile_cont(0.75::double precision) within group (order by net_unit_price::double precision)::numeric,2) as p75_eur,
   max(created_at) as latest_quote_created_at
 from per_offer
 group by city,category,item_name,unit
