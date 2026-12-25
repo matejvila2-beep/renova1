@@ -1,4 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="16" fill="#234b3b"/>
-  <path d="M17 48V16h17c9 0 14 4 14 12 0 6-3 10-9 12l10 8H37l-9-8h-1v8H17zm10-17h7c3 0 5-1 5-4s-2-4-5-4h-7v8z" fill="#d8f36a"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 434 472" fill="none">
+<defs><linearGradient id="renova" x1="30" y1="440" x2="390" y2="35" gradientUnits="userSpaceOnUse"><stop stop-color="#087CB5"/><stop offset=".48" stop-color="#079F9F"/><stop offset="1" stop-color="#27B879"/></linearGradient></defs>
+<rect width="434" height="472" rx="72" fill="#fff"/>
+<path d="M22 116 217 8 412 116Q424 123 424 137V447Q424 464 407 464H226Q215 464 215 453V438Q215 426 228 426H389V143L217 48 45 143V447Q45 464 28 464H22Q8 464 8 448V137Q8 123 22 116Z" fill="url(#renova)"/>
+<path d="M79 272V183H161C211 183 239 207 239 247C239 277 223 299 194 308L249 382H202L154 315H121V382H79V272ZM121 220V278H157C182 278 196 267 196 249C196 230 182 220 157 220H121Z" fill="url(#renova)"/>
+<path d="M176 98H204V126H176zM216 98H244V126H216zM176 138H204V166H176zM216 138H244V166H216z" fill="url(#renova)"/>
 </svg>
