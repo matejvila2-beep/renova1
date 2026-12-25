@@ -20,7 +20,7 @@ begin
     raise exception 'Za ovu radnju moraš biti prijavljen/a.';
   end if;
 
-  if (select private.current_profile_role()) <> 'contractor'::public.user_role then
+  if (select private.current_profile_role()) is distinct from 'contractor'::public.user_role then
     raise exception 'Samo izvođač može prijaviti dovršetak zadatka.';
   end if;
 
