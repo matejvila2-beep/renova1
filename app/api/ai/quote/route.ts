@@ -32,12 +32,31 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "AI sastavljanje ponuda dostupno je samo prijavljenim izvođačima." }, { status: 403 });
     }
 
-    const payload = await request.json();
+    const { data: quotaAllowed, error: quotaError } = await supabase.rpc("consume_renova_ai_quota", {
+      p_feature: "quote",
+      p_daily_limit: 20,
+    });
+    if (quotaError) {
+      console.error("RENOVA AI quote quota check failed", quotaError.message);
+      return NextResponse.json({ error: "AI pomoćnik trenutačno nije dostupan. Pokušaj ponovno." }, { status: 503 });
+    }
+    if (!quotaAllowed) {
+      return NextResponse.json({ error: "Dosegnuo si dnevno ograničenje od 20 AI sastavljanja ponuda. Pokušaj ponovno sutra." }, { status: 429 });
+    }
+
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > 64 * 1024) {
+      return NextResponse.json({ error: "Podaci ponude su preveliki." }, { status: 413 });
+    }
+    const payload = await request.json().catch(() => null);
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      return NextResponse.json({ error: "Podaci ponude nisu valjani." }, { status: 400 });
+    }
     const project = payload?.project || {};
     const contractor = payload?.contractor || {};
     const items = payload?.items;
     if (!Array.isArray(items) || items.length < 1 || items.length > 12) {
-      return NextResponse.json({ error: "Dodaj od 1 do 30 stavki radova." }, { status: 400 });
+      return NextResponse.json({ error: "Dodaj od 1 do 12 stavki radova." }, { status: 400 });
     }
     const cleanItems: WorkItem[] = [];
     for (const raw of items) {
