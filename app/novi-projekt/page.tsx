@@ -68,7 +68,14 @@ export default function NoviProjekt(){
  const [starterScope,setStarterScope]=useState<string[]>([]);
  const [authState,setAuthState]=useState<"checking"|"guest"|"ready"|"error">("checking");
  const [loginHref,setLoginHref]=useState("/prijava?role=client&next=%2Fnovi-projekt");
- function projectLoginHref(){return "/prijava?role=client&next="+encodeURIComponent("/novi-projekt"+window.location.search);}
+ function projectLoginHref(){
+  const target=new URL(window.location.href);
+  const scope=validStarterScopes(target.searchParams.get("scope"),target.searchParams.get("room")||"Stan").map(([key])=>key);
+  const surface=validStarterArea(target.searchParams.get("surface"));
+  if(scope.length)target.searchParams.set("scope",scope.join(","));else target.searchParams.delete("scope");
+  if(surface)target.searchParams.set("surface",surface);else target.searchParams.delete("surface");
+  return "/prijava?role=client&next="+encodeURIComponent("/novi-projekt"+target.search);
+ }
  function cleanCityName(value:string){return value.trim().replace(/\s+/g," ").normalize("NFC").slice(0,100);}
  function cityKey(value:string){return cleanCityName(value).toLocaleLowerCase("hr").normalize("NFD").replace(/\p{Diacritic}/gu,"").replace(/đ/g,"d");}
  function chooseStarterCity(value:string){
