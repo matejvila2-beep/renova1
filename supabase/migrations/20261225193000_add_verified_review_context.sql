@@ -62,11 +62,6 @@ begin
   return new;
 end;
 $$;
-drop trigger if exists prevent_review_evidence_changes on public.contractor_reviews;
-create trigger prevent_review_evidence_changes
-before update on public.contractor_reviews
-for each row execute function private.prevent_review_evidence_changes();
-
 -- Backfill safe project context for existing reviews without exposing project titles or client data.
 update public.contractor_reviews r
 set project_city = left(coalesce(p.city, ''), 100),
@@ -75,3 +70,10 @@ set project_city = left(coalesce(p.city, ''), 100),
 from public.projects p
 where p.id = r.project_id
   and (r.project_city is null or r.project_type is null or r.completion_confirmed_at is null);
+
+-- Install immutability after the one-time context backfill above.
+drop trigger if exists prevent_review_evidence_changes on public.contractor_reviews;
+create trigger prevent_review_evidence_changes
+before update on public.contractor_reviews
+for each row execute function private.prevent_review_evidence_changes();
+
