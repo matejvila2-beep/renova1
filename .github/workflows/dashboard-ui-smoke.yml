@@ -1,0 +1,80 @@
+name: RENOVA Dashboard UI Smoke
+on:
+  push:
+    branches: [internal-renova-dashboard-ui-smoke]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2543af68b74ee53068929f196da29cc00dc0ec73
+          path: .free-project-fixture
+          sparse-checkout: tests/free-project/schema.sql
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
+        with:
+          version: 2.108.0
+      - name: Run real browser against isolated Supabase
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          stack="$RUNNER_TEMP/renova-dashboard-ui"
+          mkdir -p "$stack"
+          trap '(cd "$stack" && supabase stop --no-backup >/dev/null 2>&1 || true)' EXIT
+          cd "$stack"
+          supabase init >/dev/null
+          if ! supabase start --exclude studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/dashboard-supabase.log" 2>&1; then
+            echo "Disposable Supabase could not start."
+            docker ps -a --format '{{.Names}} {{.Status}}'
+            exit 1
+          fi
+          supabase status -o env > "$RUNNER_TEMP/dashboard-local.env"
+          set -a
+          source "$RUNNER_TEMP/dashboard-local.env"
+          set +a
+          rm "$RUNNER_TEMP/dashboard-local.env"
+          [[ "$API_URL" == http://127.0.0.1:* ]]
+          cd "$root"
+          db=supabase_db_renova-dashboard-ui
+          {
+            cat .free-project-fixture/tests/free-project/schema.sql
+            cat supabase/migrations/20261225135732_fix_contractor_inquiry_membership.sql
+            cat supabase/migrations/20261225140556_submit_contractor_quote_atomically.sql
+            cat supabase/migrations/20261225140925_use_invoker_for_quote_submission.sql
+            cat <<'SQL'
+          -- Test-only minimal table projections requested by the dashboard, not production migrations.
+          create table public.contractor_interests (contractor_id uuid not null, project_id uuid not null, status text not null, updated_at timestamptz not null default now(), primary key (contractor_id, project_id));
+          alter table public.contractor_interests enable row level security;
+          grant select on public.contractor_interests to authenticated;
+          grant all on public.contractor_interests to service_role;
+          create policy smoke_read_own_interests on public.contractor_interests for select to authenticated using (contractor_id = auth.uid());
+          create table public.project_messages (id uuid primary key default gen_random_uuid(), project_id uuid not null, sender_id uuid not null, body text not null, created_at timestamptz not null default now());
+          alter table public.project_messages enable row level security;
+          grant select on public.project_messages to authenticated;
+          notify pgrst, 'reload schema';
+          SQL
+          } | docker exec -i "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1
+          npm install --no-audit --no-fund --no-save @playwright/test@1.51.1
+          npx playwright install --with-deps chromium
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
+          export NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000 APP_URL=http://127.0.0.1:3000
+          npm run build
+          npm run start -- --hostname 127.0.0.1 > "$RUNNER_TEMP/dashboard-next.log" 2>&1 &
+          for _ in {1..30}; do
+            if curl -fsS "$APP_URL/prijava" >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          curl -fsS "$APP_URL/prijava" >/dev/null
+          node tests/dashboard-ui/smoke.mjs
