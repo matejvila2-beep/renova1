@@ -254,6 +254,14 @@ export async function POST(request: Request) {
           duration_confidence: norm?.confidence || "low",
           duration_source: norm?.source || "ai_assumption",
           duration_sample_count: Number(norm?.sample_count || 0),
+          actual_phase_reference: actualNorm ? {
+            cost_per_unit_p25: Number(actualNorm.actual_cost_per_unit_p25),
+            cost_per_unit_median: Number(actualNorm.actual_cost_per_unit_median),
+            cost_per_unit_p75: Number(actualNorm.actual_cost_per_unit_p75),
+            sample_count: Number(actualNorm.sample_count),
+            source: "client_reported_completed_projects",
+            caveat: "Historical client-reported costs; VAT and exact scope may differ. Shown separately and not mixed into current benchmark estimate.",
+          } : null,
         };
         safeTasks.push(safeTask);
         const bucket = sequenceBuckets.get(taskSequence) || { workMin: 0, workMax: 0, waitMin: 0, waitMax: 0 };
