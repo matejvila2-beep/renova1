@@ -11,5 +11,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${siteUrl}/izvodaci`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
     { url: `${siteUrl}/ai`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
     { url: `${siteUrl}/pretplata`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${siteUrl}/o-nama`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
   ];
 }
