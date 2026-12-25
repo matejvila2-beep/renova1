@@ -134,7 +134,7 @@ export default function Home() {
               <Link className="btn" href={signedIn ? "/dashboard" : "/prijava?role=contractor"}>{signedIn ? "Otvori pregled" : "Izradi besplatan profil"} ↗</Link>
               <Link className="contractor-invite-link" href="/izvodaci">Pogledaj RENOVA izvođače →</Link>
             </div>
-            <p className="contractor-invite-link">Pro je u pripremi: predlošci ponuda i podsjetnici za dogovor. Osnovni upiti i ponude ostaju besplatni.</p>
+            <p className="contractor-invite-link">Osnovni upiti i ponude ostaju besplatni. <Link href="/pretplata" style={{textDecoration:"underline",textUnderlineOffset:3}}>Paketi i primjer Pro predloška ↗</Link></p>
           </div>
           <ol className="contractor-invite-points chronological-contractor">
             <li><span aria-hidden="true">01</span><strong>Dovrši profil</strong><small>Dodaj usluge, gradove i fotografije izvedenih radova.</small></li>

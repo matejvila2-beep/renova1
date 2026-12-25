@@ -1,84 +1,103 @@
 "use client";
-import Link from "next/link";
-import {useEffect,useRef,useState} from "react";
-import {createClient} from "@/lib/supabase/client";
 
-const plans = [
- {id:"free",name:"FREE",monthly:0,annual:0,description:"Za izvođače koji tek ulaze u RENOVA-u.",features:["Javni profil izvođača","Primanje upita za projekte","Slanje osnovnih ponuda","Osnovna komunikacija s klijentima"]},
- {id:"start",name:"START",monthly:4.99,annual:49.90,description:"Za male obrte koji žele raditi jednostavnije.",features:["Sve iz FREE paketa","RENOVA AI pomoćnik za ponude","AI vizualizacije prostora","Više fotografija radova","Osnovna statistika profila"]},
- {id:"pro",name:"PRO",monthly:9.99,annual:99.90,description:"Za aktivne izvođače koji žele više upita.",features:["Sve iz START paketa","AI vizualizacije prostora","Istaknut profil u imeniku","Napredna statistika","Napredni AI alati"]},
- {id:"business",name:"BUSINESS",monthly:19.99,annual:199.90,description:"Za tvrtke i timove koji rastu.",features:["Sve iz PRO paketa","AI vizualizacije prostora","Prioritetna vidljivost","Više članova tima","Napredna poslovna analitika"]}
-];
-const euro=(n:number)=>n.toLocaleString("hr-HR",{minimumFractionDigits:2,maximumFractionDigits:2});
-const paidKeys=["start_month","start_year","pro_month","pro_year","business_month","business_year"];
-export default function Pretplata(){
- const [yearly,setYearly]=useState(false);
- const [busy,setBusy]=useState("");
- const [notice,setNotice]=useState("");
- const [isLoggedIn,setIsLoggedIn]=useState(false);
- const autoStarted=useRef(false);
- useEffect(()=>{
-  const db=createClient();
-  void db.auth.getSession().then(({data})=>setIsLoggedIn(!!data.session));
-  const {data:{subscription}}=db.auth.onAuthStateChange((_event,session)=>setIsLoggedIn(!!session));
-  const q=new URLSearchParams(window.location.search);
-  if(q.get("checkout")==="success") setNotice("Plaćanje je završeno. Paket će biti aktivan čim RENOVA potvrdi Stripe webhook.");
-  if(q.get("checkout")==="cancel") setNotice("Plaćanje je otkazano. Nije izvršena naplata.");
-  const selected=q.get("select");
-  if(selected&&paidKeys.includes(selected)&&!autoStarted.current){
-   autoStarted.current=true;
-   const [plan,interval]=selected.split("_");
-   void choosePlan(plan,interval as "month"|"year");
-  }
-  return ()=>subscription.unsubscribe();
- },[]);
- async function choosePlan(planId:string,intervalOverride?:"month"|"year"){
-  const interval=intervalOverride||(yearly?"year":"month");
-  if(planId==="free"){
-   try{
-    const db=createClient();
-    const {data:{session}}=await db.auth.getSession();
-    if(!session){window.location.href="/prijava?role=contractor&next=%2Fdashboard";return;}
-    const {data:{user}}=await db.auth.getUser();
-    const {data:profile,error}=await db.from("profiles").select("role").eq("id",user?.id||"").maybeSingle();
-    if(error)throw error;
-    if(profile?.role!=="contractor"){setNotice("Besplatni izvođački paket dostupan je računima registriranima kao izvođač.");return;}
-    window.location.href="/dashboard";
-   }catch(e){setNotice(e instanceof Error?e.message:"Ne mogu aktivirati besplatni paket.");}
-   return;
-  }
-  setBusy(planId);setNotice("");
-  try{
-   const db=createClient();
-   const {data:{session}}=await db.auth.getSession();
-   const priceKey=planId+"_"+interval;
-   if(!session){window.location.href="/prijava?role=contractor&next="+encodeURIComponent("/pretplata?select="+priceKey);return;}
-   const {data:{user}}=await db.auth.getUser();
-   const {data:profile,error:profileError}=await db.from("profiles").select("role").eq("id",user?.id||"").maybeSingle();
-   if(profileError)throw profileError;
-   if(profile?.role!=="contractor")throw new Error("Plaćeni paketi dostupni su samo izvođačima. Prijavi se s izvođačkim računom.");
-   const response=await fetch("/api/billing/checkout",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({priceKey})});
-   const result=await response.json().catch(()=>({}));
-   if(!response.ok||!result.url)throw new Error(result.error||"Nije moguće otvoriti Stripe naplatu.");
-   window.location.href=result.url;
-  }catch(e){setNotice(e instanceof Error?e.message:"Dogodila se greška pri pokretanju naplate.");}
-  finally{setBusy("");}
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+type Audience = "client" | "contractor";
+
+const freeFeatures = {
+ contractor: ["Javni profil s uslugama i područjem rada", "Pregled upita i ručno sastavljanje ponuda", "Poruke i praćenje dogovorenih poslova"],
+ client: ["Priprema projekta i slanje upita", "Pregled izvođača i pristiglih ponuda", "Poruke i praćenje radova"],
+};
+
+export default function Pretplata() {
+ const [audience, setAudience] = useState<Audience>("contractor");
+ const [materials, setMaterials] = useState(false);
+
+ useEffect(() => {
+  const sync = () => setAudience(new URLSearchParams(location.search).get("audience") === "client" ? "client" : "contractor");
+  sync();
+  window.addEventListener("popstate", sync);
+  return () => window.removeEventListener("popstate", sync);
+ }, []);
+
+ function changeAudience(value: Audience) {
+  setAudience(value);
+  history.replaceState(history.state, "", value === "client" ? "/pretplata?audience=client" : "/pretplata");
  }
- return <main className="page"><div className="wrap">
-  <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><div className="navlinks">{isLoggedIn?<Link className="btn light" href="/dashboard">Moj račun</Link>:<Link className="btn light" href="/prijava">Prijava</Link>}</div></nav>
-  <header className="pagehead" style={{textAlign:"center",maxWidth:760,margin:"48px auto 28px"}}><div className="eyebrow">Jednostavno i pristupačno</div><h1>Rast poslovanja bez velikih troškova.</h1><p className="muted">Odaberi paket koji odgovara tvom obrtu. Klijenti RENOVA-u koriste potpuno besplatno.</p>
-   <div style={{display:"inline-flex",gap:8,alignItems:"center",padding:6,border:"1px solid var(--line,#ddd)",borderRadius:999,marginTop:16}}>
-    <button type="button" className={!yearly?"btn":"btn light"} onClick={()=>setYearly(false)}>Mjesečno</button><button type="button" className={yearly?"btn":"btn light"} onClick={()=>setYearly(true)}>Godišnje · 2 mj. gratis</button>
+
+ const contractor = audience === "contractor";
+ return (
+  <main className="page"><div className="wrap">
+   <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><Link href="/dashboard">Moj račun</Link></nav>
+   <header className="pricing-hero">
+    <p className="kicker">RENOVA / PAKETI</p>
+    <h1>Što dobivaš s RENOVA-om?</h1>
+    <p>Za osnovne upite i ponude ne trebaš pretplatu ni karticu.</p>
+   </header>
+   <div className="audience" role="group" aria-label="Prikaži pakete za">
+    <button type="button" aria-pressed={contractor} onClick={() => changeAudience("contractor")}>Izvodim radove</button>
+    <button type="button" aria-pressed={!contractor} onClick={() => changeAudience("client")}>Renoviram dom</button>
    </div>
-  </header>
-  {notice&&<div className="notice" role="status" style={{maxWidth:850,margin:"0 auto 20px"}}>{notice}</div>}
-  <section className="cards" style={{alignItems:"stretch"}}>
-   {plans.map((p,i)=><article className="card" key={p.id} style={{display:"flex",flexDirection:"column",border:i===2?"2px solid #b8d64b":undefined}}>
-    <div className="num">{p.name}</div><h2 style={{fontSize:34,margin:"12px 0 4px"}}>{yearly?(p.annual===0?"0 €":euro(p.annual)+" €"):(p.monthly===0?"0 €":euro(p.monthly)+" €")} </h2><p className="muted" style={{marginTop:0}}>{yearly?(p.annual===0?"zauvijek besplatno":"godišnje · "+euro(p.annual/12)+" €/mj. u prosjeku"):"mjesečno"}</p><p>{p.description}</p><ul style={{paddingLeft:20,lineHeight:1.9,flex:1}}>{p.features.map(f=><li key={f}>{f}</li>)}</ul>
-    <button type="button" className={i===2?"btn lime":"btn light"} disabled={busy!==""||p.id!=="free"} onClick={()=>void choosePlan(p.id)}>{busy===p.id?"Otvaram…":p.id==="free"?"Započni besplatno ↗":"Uskoro dostupno"}</button>
-   </article>)}
-  </section>
-  <section className="section"><div className="band"><div><div className="eyebrow" style={{color:"#d8f36a"}}>Bez sitnih slova</div><h2>Prvo izgradi posao. Paket odaberi kad ti zatreba.</h2><p>Besplatni paket aktivira se pri registraciji izvođača. Plaćeni paket aktivira se nakon potvrde uspješnog plaćanja.</p></div><Link className="btn lime" href="/prijava?role=contractor">Otvori RENOVA račun ↗</Link></div></section>
-  <p className="muted" style={{fontSize:13,textAlign:"center",marginTop:24}}>Plaćeni paketi i online naplata još nisu aktivirani. Prikazane cijene služe kao informacija o planiranim paketima; odabir plaćenog paketa trenutačno ne pokreće naplatu.</p>
- </div></main>;
+   <section className="price-grid" aria-label={contractor ? "Paketi za izvođače" : "RENOVA za klijente"}>
+    <article className="tier">
+     <p className="kicker">DOSTUPNO SADA</p>
+     <h2>Besplatno <span className="price">0 €</span></h2>
+     <p>{contractor ? "Dovoljno za profil, prvi upit i prvu ponudu." : "Isplaniraj zahvat i prati dogovore na jednom mjestu."}</p>
+     <ul>{freeFeatures[audience].map(feature => <li key={feature}>{feature}</li>)}</ul>
+     <Link className="btn light" href={contractor ? "/prijava?role=contractor" : "/novi-projekt"}>{contractor ? "Izradi besplatan profil" : "Započni svoj projekt"}</Link>
+    </article>
+    {contractor && <article className="tier pro">
+     <p className="kicker">PRO U PRIPREMI · KUPOVNJA NIJE OTVORENA</p>
+     <h2>Ponude bez prepisivanja</h2>
+     <p>Često šalješ slične ponude? Spremi stavke kao svoj predložak. Za sljedeći posao promijeni količine, cijene i uvjete umjesto da počinješ ispočetka.</p>
+     <ul><li>Privatni predlošci za radove koje ponavljaš</li><li>Kopija predloška kao početak nove ponude, bez mijenjanja izvornika</li><li>Ti provjeravaš i šalješ ponudu. Ništa se ne šalje samo.</li></ul>
+     <a className="btn lime" href="#primjer-predloska">Pogledaj primjer predloška</a>
+    </article>}
+   </section>
+   {contractor && <section id="primjer-predloska" className="demo" aria-labelledby="example-title">
+    <div><p className="kicker">INTERAKTIVNI PRIMJER · NE SPREMA SE</p><h2 id="example-title">Jedan predložak, dvije varijante ponude</h2><p className="muted">Na primjeru vidi što se mijenja kad klijent nabavlja pločice ili kad ih nudiš ti. Ovo nije stvarna ponuda ni procjena cijene.</p></div>
+    <div className="sample">
+     <label className="option"><input type="checkbox" checked={materials} onChange={event => setMaterials(event.target.checked)} /> Uključi i nabavu pločica</label>
+     <div aria-live="polite">
+      <h3>Keramika u kupaonici · primjer</h3>
+      <ul><li>Priprema podloge i postavljanje pločica</li><li>Fugiranje i završno čišćenje</li><li>{materials ? "Nabava pločica prema dogovorenom modelu" : "Pločice nabavlja klijent"}</li></ul>
+     </div>
+    </div>
+   </section>}
+   <section className="faq" aria-labelledby="plan-faq">
+    <h2 id="plan-faq">Česta pitanja</h2>
+    <details><summary>Treba li mi pretplata za upit ili običnu ponudu?</summary><p>Ne. Klijenti mogu poslati upit, a izvođači sastaviti i poslati ponudu ručno bez pretplate.</p></details>
+    {contractor && <>
+     <details><summary>Dobivam li više upita ako uzmem Pro?</summary><p>Ne. Pro je alat za pripremu ponuda, a ne kupnja upita, boljeg mjesta u imeniku ili zajamčenog posla.</p></details>
+     <details><summary>Kada mogu kupiti Pro?</summary><p>Paket još nije u prodaji. Cijena, obnova i način otkazivanja bit će vidljivi prije plaćanja.</p></details>
+    </>}
+    <details><summary>Jesu li radovi uključeni u cijenu RENOVA-e?</summary><p>Ne. Opseg, cijenu i uvjete radova dogovaraš izravno s drugom stranom.</p></details>
+   </section>
+  </div>
+   <style jsx>{`
+    .pricing-hero{margin:clamp(20px,5vw,56px) 0 18px;padding:clamp(20px,5vw,54px);background:#173d2e;border-radius:22px;color:#f8fff8}
+    .pricing-hero h1{color:inherit;font-size:clamp(1.95rem,6vw,4rem);line-height:1.04;letter-spacing:-.04em;margin:.22em 0}
+    .pricing-hero p:last-child{margin-bottom:0}
+    .kicker{color:#315d42;font-size:.73rem;font-weight:800;letter-spacing:.1em;margin:0}
+    .pricing-hero .kicker,.pro .kicker{color:#dbf78b}
+    .audience{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-width:440px;margin-bottom:16px}
+    .audience button{min-height:44px;background:white;color:#214931;border:1px solid #809b88;box-shadow:none;padding:6px;white-space:normal}
+    .audience button[aria-pressed=true]{background:#214931;color:#fff}
+    .audience button:focus-visible,summary:focus-visible,.option input:focus-visible{outline:2px solid #237043;outline-offset:3px}
+    .price-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px}
+    .tier{border:1px solid #dfe8df;border-radius:20px;background:white;padding:clamp(17px,4vw,36px);display:flex;flex-direction:column;align-items:flex-start}
+    .tier h2{color:inherit;margin:8px 0 0}.tier ul,.sample ul{line-height:1.55;padding-left:1.2em}.tier li+li,.sample li+li{margin-top:5px}
+    .tier :global(.btn){min-height:44px;margin-top:auto;white-space:normal;text-align:center}
+    .pro{background:#234d39;color:white;border-color:#234d39}
+    .price{white-space:nowrap;font-size:.8em;margin-left:.35em}
+    .demo{scroll-margin-top:24px;padding:clamp(16px,4vw,32px);background:#edf5eb;border-radius:20px;margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+    .demo h2{margin:.4em 0}.sample{background:white;border:1px solid #dfe8df;border-radius:14px;padding:14px}
+    .sample h3{margin:10px 0 0}.sample ul{margin:.5em 0 0}.option{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;cursor:pointer}
+    .option input{width:20px;height:20px;flex:none;accent-color:#234d39}
+    .faq{margin:26px 0 48px}.faq details{border-bottom:1px solid #dce5dc;padding:8px 0}.faq summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}
+    .faq details p{margin:4px 0 12px}
+   `}</style>
+  </main>
+ );
 }
