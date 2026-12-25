@@ -17,16 +17,22 @@ export async function POST(request: Request) {
     if (process.env.STRIPE_BILLING_ENABLED !== "true") {
       return NextResponse.json({ error: "Online naplata još nije aktivirana. RENOVA pretplate su u pripremi." }, { status: 503 });
     }
-    const stripeKey = process.env.STRIPE_SECRET_KEY || process.env.STRIPE_SECRET_KEY2;
+    const stripeKeyRaw = process.env.STRIPE_SECRET_KEY || process.env.STRIPE_SECRET_KEY2;
+    // Vercel env values may be pasted with surrounding whitespace or quotes.
+    const stripeKey = stripeKeyRaw?.trim().replace(/^["']|["']$/g, "");
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!stripeKey) {
       console.error("RENOVA billing config: Stripe secret key is missing");
       return NextResponse.json({ error: "Nedostaje Stripe Secret Key u produkcijskim postavkama." }, { status: 503 });
     }
-    if (!stripeKey.startsWith("sk_test_")) {
-      console.error("RENOVA billing config: Stripe key is not a test key");
-      return NextResponse.json({ error: "Stripe ključ nije testni ključ (mora počinjati s sk_test_)." }, { status: 503 });
+    if (!stripeKey.startsWith("sk_test_") && !stripeKey.startsWith("rk_test_")) {
+      const keyKind = stripeKey.startsWith("pk_test_") ? "publishable test" :
+        stripeKey.startsWith("sk_live_") || stripeKey.startsWith("rk_live_") ? "live" : "neprepoznat";
+      console.error("RENOVA billing config: unsupported Stripe key type", { keyKind });
+      return NextResponse.json({ error: keyKind === "publishable test"
+        ? "Unesen je javni Stripe ključ (pk_test_). Potreban je tajni testni ključ (sk_test_ ili rk_test_)."
+        : "Uneseni Stripe ključ nije prepoznat kao testni tajni ključ (sk_test_ ili rk_test_)." }, { status: 503 });
     }
     if (!supabaseUrl || !publishableKey) {
       console.error("RENOVA billing config: Supabase public configuration is missing", {
