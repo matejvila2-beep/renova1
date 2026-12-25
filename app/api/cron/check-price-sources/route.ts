@@ -17,6 +17,7 @@ const ALLOWED_SOURCE_HOSTS = new Set([
   "majstori.majstoralata.hr",
   "najmajstor.hr",
   "www.trebam.hr",
+  "www.1440mm.hr",
 ]);
 
 export async function GET(request: Request) {
