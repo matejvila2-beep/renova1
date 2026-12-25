@@ -327,7 +327,7 @@ export default function Projekt(){
    setError(e instanceof Error?e.message:"Greška pri objavi ažuriranja.");
   }finally{setUploading(false);}
  }
- if(!project)return <main className="page"><div className="wrap"><Link href="/dashboard">← Nadzorna ploča</Link><p>{error||"Učitavam projekt…"}</p></div></main>;
+ if(!project)return <main className="page"><div className="wrap"><Link href="/dashboard">← Moje renovacije</Link><p>{error||"Učitavam projekt…"}</p></div></main>;
  const client=profile?.role==="client";
  const comparableQuotes=quotes.filter(q=>q.status==="sent"||q.status==="accepted");
  const sortedQuotes=[...comparableQuotes].sort((a,b)=>Number(a.total_eur)-Number(b.total_eur));
@@ -335,7 +335,7 @@ export default function Projekt(){
  const averageQuote=comparableQuotes.length?comparableQuotes.reduce((sum,q)=>sum+Number(q.total_eur),0)/comparableQuotes.length:0;
  const plannedCosts=tasks.reduce((sum,task)=>sum+Number(task.estimated_cost_eur||0),0);
  return <main className="page"><div className="wrap">
-  <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><Link href="/dashboard">← Nadzorna ploča</Link></nav>
+  <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><Link href="/dashboard">← Moje renovacije</Link></nav>
   <header className="pagehead"><div className="eyebrow">{project.city} · {project.property_type}</div><h1>{project.title}</h1><p className="muted">{project.area_m2} m² · {project.status} · {project.progress_percent}% dovršeno</p><div className="progress"><span style={{width:project.progress_percent+"%"}}/></div></header>
   {error&&<div className="notice error" style={{marginBottom:14}}>{error}</div>}{success&&<div className="notice" style={{marginBottom:14}}>{success}</div>}
   <section className="section"><div className="sectionhead"><div><h2>Napredak projekta</h2><p className="muted">Postotak se automatski računa prema težini dovršenih zadataka.</p></div><strong style={{fontSize:28}}>{project.progress_percent||0}%</strong></div>
