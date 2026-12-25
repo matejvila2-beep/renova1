@@ -29,3 +29,6 @@ grant all on public.external_quote_analysis_purchases to service_role;
 create policy "Clients read their own paid quote analyses"
  on public.external_quote_analysis_purchases for select to authenticated
  using(client_id=(select auth.uid()));
+create policy "Admins read all paid quote analyses"
+ on public.external_quote_analysis_purchases for select to authenticated
+ using((select private.current_profile_role())='admin'::user_role);
