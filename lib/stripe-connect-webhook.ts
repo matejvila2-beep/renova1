@@ -67,6 +67,22 @@ export async function processStripeConnectEvent(event: any): Promise<{ duplicate
         }).eq("id", paymentId).not("status", "in", "(disputed,refunded,partially_refunded)");
         if (error) throw error;
       }
+    } else if (event.type === "refund.created" || event.type === "refund.updated" || event.type === "refund.failed") {
+      const paymentIntentId = typeof object.payment_intent === "string" ? object.payment_intent : object.payment_intent?.id;
+      if (paymentIntentId) {
+        const refundStatus = String(object.status || "");
+        const nextStatus = refundStatus === "succeeded" ? "refunded"
+          : refundStatus === "failed" || refundStatus === "canceled" ? "paid"
+          : "refund_pending";
+        const { error } = await db.from("project_milestone_payments").update({
+          status: nextStatus,
+          stripe_refund_id: nextStatus === "paid" ? null : object.id || null,
+          refunded_at: nextStatus === "refunded" ? now : null,
+          last_error: nextStatus === "paid" ? String(object.failure_reason || "Stripe refund failed").slice(0, 500) : null,
+          updated_at: now,
+        }).eq("payment_intent_id", paymentIntentId).in("status", ["paid", "refund_pending", "refunded"]);
+        if (error) throw error;
+      }
     } else if (event.type === "charge.refunded") {
       const paymentIntentId = typeof object.payment_intent === "string" ? object.payment_intent : object.payment_intent?.id;
       if (paymentIntentId) {
