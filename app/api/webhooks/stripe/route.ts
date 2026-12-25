@@ -50,6 +50,47 @@ export async function POST(request: Request) {
   try {
     const event = JSON.parse(rawBody);
     const object = event?.data?.object || {};
+    const oneOffProduct = object?.metadata?.renova_product === "external_quote_analysis";
+    if (oneOffProduct) {
+      const purchaseId = String(object?.metadata?.purchase_id || "");
+      const quoteId = String(object?.metadata?.quote_id || "");
+      const clientId = String(object?.metadata?.user_id || "");
+      const eventType = String(event?.type || "");
+      if (!/^[0-9a-f-]{36}$/i.test(purchaseId) || !/^[0-9a-f-]{36}$/i.test(quoteId)
+        || !/^[0-9a-f-]{36}$/i.test(clientId) || object?.client_reference_id !== clientId) {
+        return NextResponse.json({ error: "Jednokratna kupnja nema valjane RENOVA podatke." }, { status: 400 });
+      }
+      const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SERVICE_ROLE_KEY;
+      if (!serviceKey) return NextResponse.json({ error: "Webhook baza nije konfigurirana." }, { status: 503 });
+      const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { data: purchase, error: purchaseError } = await admin.from("external_quote_analysis_purchases")
+        .select("id,client_id,external_quote_id,amount_eur,status")
+        .eq("id", purchaseId).eq("client_id", clientId).eq("external_quote_id", quoteId).maybeSingle();
+      if (purchaseError) throw purchaseError;
+      if (!purchase) return NextResponse.json({ error: "Kupnja nije pronađena." }, { status: 404 });
+      if (eventType === "checkout.session.completed" || eventType === "checkout.session.async_payment_succeeded") {
+        if (object?.payment_status === "paid") {
+          if (Number(object?.amount_total) !== 299 || String(object?.currency || "").toLowerCase() !== "eur") {
+            return NextResponse.json({ error: "Iznos jednokratne RENOVA kupnje ne odgovara očekivanoj cijeni." }, { status: 400 });
+          }
+          if (purchase.status === "pending") {
+            const paymentIntent = typeof object.payment_intent === "string" ? object.payment_intent : object.payment_intent?.id || null;
+            const { error } = await admin.from("external_quote_analysis_purchases").update({
+              status: "paid", stripe_payment_intent_id: paymentIntent, stripe_event_id: String(event.id),
+              paid_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+            }).eq("id", purchaseId).eq("status", "pending");
+            if (error) throw error;
+          }
+        }
+      } else if (eventType === "checkout.session.async_payment_failed" || eventType === "checkout.session.expired") {
+        const { error } = await admin.from("external_quote_analysis_purchases").update({
+          status: eventType === "checkout.session.expired" ? "expired" : "failed",
+          stripe_event_id: String(event.id), updated_at: new Date().toISOString(),
+        }).eq("id", purchaseId).eq("status", "pending");
+        if (error) throw error;
+      }
+      return NextResponse.json({ received: true });
+    }
     const hasRenovaPaymentId = typeof object?.metadata?.renova_payment_id === "string"
       && object.metadata.renova_payment_id.length > 0;
     const connectPaymentEventTypes = [
