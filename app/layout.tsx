@@ -14,9 +14,6 @@ export const metadata: Metadata = {
     "Osmisli prostor, isplaniraj troškove renovacije i pronađi izvođače na jednom mjestu. RENOVA povezuje ideje, planiranje i majstore.",
   applicationName: "RENOVA",
   category: "home improvement",
-  alternates: {
-    canonical: "/",
-  },
   openGraph: {
     type: "website",
     locale: "hr_HR",
