@@ -111,7 +111,7 @@ export async function POST(request: Request) {
     }
 
     const [{ data: benchmarks, error: benchmarkError }, { data: guides, error: guideError }, { data: existingEstimate }] = await Promise.all([
-      admin.from("price_benchmarks").select("id,category,item_name,unit,region,price_min_eur,price_max_eur,scope,source_name,source_url,source_type,observed_on,valid_until,confidence,sample_count,price_is_floor").eq("is_active", true).or("valid_until.is.null,valid_until.gte." + new Date().toISOString().slice(0, 10)).order("observed_on", { ascending: false }).limit(500),
+      admin.from("price_benchmarks").select("id,category,item_name,unit,region,price_min_eur,price_max_eur,scope,source_name,source_url,source_type,observed_on,valid_until,confidence,sample_count,price_is_floor").eq("is_active", true).gte("observed_on", new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10)).or("valid_until.is.null,valid_until.gte." + new Date().toISOString().slice(0, 10)).order("observed_on", { ascending: false }).limit(500),
       admin.from("renovation_duration_guides").select("category,unit,region,units_per_workday_min,units_per_workday_max,setup_days_min,setup_days_max,sequence_group,waiting_days_min,waiting_days_max,methodology,confidence,sample_count").eq("is_active", true).limit(200),
       admin.from("project_estimates").select("id").eq("project_id", projectId).maybeSingle(),
     ]);
