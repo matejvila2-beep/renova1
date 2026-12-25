@@ -14,6 +14,7 @@ const spaces = [
 export default function Home() {
   const [signedIn, setSignedIn] = useState(false);
   const [activeSpace, setActiveSpace] = useState(0);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const supabase = createClient();
@@ -30,14 +31,15 @@ export default function Home() {
       <div className="wrap">
         <nav className="nav">
           <Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link>
-          <div className="navlinks">
-            <Link href="/inspiracija">Inspiracija</Link>
-            <a href="#kako">Kako funkcionira</a>
-            <Link href="/kalkulator">Kalkulator</Link>
-            <Link href="/izvodaci">Izvođači</Link>
-            <Link href="/ai">AI Studio</Link>
-            <Link href="/pretplata">Paketi</Link>
-            <Link className="btn" href={accountHref}>{accountLabel}</Link>
+          <button className="mobile-menu-toggle" type="button" aria-label={mobileMenuOpen ? "Zatvori izbornik" : "Otvori izbornik"} aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((open) => !open)}><span /> <span /> <span /></button>
+          <div className={mobileMenuOpen ? "navlinks menu-open" : "navlinks"}>
+            <Link href="/inspiracija" onClick={() => setMobileMenuOpen(false)}>Inspiracija</Link>
+            <a href="#kako" onClick={() => setMobileMenuOpen(false)}>Kako funkcionira</a>
+            <Link href="/kalkulator" onClick={() => setMobileMenuOpen(false)}>Kalkulator</Link>
+            <Link href="/izvodaci" onClick={() => setMobileMenuOpen(false)}>Izvođači</Link>
+            <Link href="/ai" onClick={() => setMobileMenuOpen(false)}>AI Studio</Link>
+            <Link href="/pretplata" onClick={() => setMobileMenuOpen(false)}>Paketi</Link>
+            <Link onClick={() => setMobileMenuOpen(false)} className="btn" href={accountHref}>{accountLabel}</Link>
           </div>
         </nav>
       </div>
@@ -106,7 +108,7 @@ export default function Home() {
       </div>
 
       <style jsx>{`
-        .home-modern{overflow:hidden}.cinema-hero{position:relative;min-height:min(760px,calc(100svh - 90px));height: min(760px, calc(100svh - 90px));min-height:620px;background:#1a2e24;isolation:isolate;color:#fff;overflow:hidden}
+        .home-modern{overflow:hidden}.mobile-menu-toggle{display:none}.cinema-hero{position:relative;min-height:min(760px,calc(100svh - 90px));height: min(760px, calc(100svh - 90px));min-height:620px;background:#1a2e24;isolation:isolate;color:#fff;overflow:hidden}
         .cinema-video,.cinema-shade{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.cinema-video{z-index:-2;animation:cinema-zoom 24s ease-in-out infinite alternate}.cinema-shade{z-index:-1;background:linear-gradient(90deg,rgba(9,24,17,.78),rgba(9,24,17,.35) 58%,rgba(9,24,17,.12)),linear-gradient(0deg,rgba(8,20,14,.45),transparent 40%)}
         .cinema-content{width:min(1200px,calc(100% - 56px));margin:auto;padding-top:clamp(110px,17vh,190px);position:relative;z-index:1}.cinema-kicker{display:flex;align-items:center;gap:11px;font-size:11px;font-weight:800;letter-spacing:2.4px;color:#e3efda}.cinema-kicker span{width:8px;height:8px;background:#d9f36b;border-radius:50%;box-shadow:0 0 0 5px #d9f36b30}
         .cinema-content h1{font:800 clamp(48px,7vw,88px)/.99 Manrope;letter-spacing:-4.5px;max-width:900px;margin:26px 0}.cinema-content h1 em{font-style:normal;color:#d9f36b}.cinema-content p{font-size:clamp(16px,1.5vw,19px);line-height:1.75;color:#edf1e9;max-width:570px}.cinema-actions{display:flex;align-items:center;gap:28px;flex-wrap:wrap;margin-top:30px}.cinema-actions .btn{padding:16px 23px}.cinema-link{font-weight:700;color:white}.cinema-link span{color:#d9f36b;margin-left:7px}.cinema-bottom{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);width:min(1200px,calc(100% - 56px));display:flex;justify-content:space-between;font-size:10px;font-weight:800;letter-spacing:2px;color:#e6ece5}.scroll-cue b{color:#d9f36b;font-size:17px;margin-left:9px}
@@ -117,7 +119,7 @@ export default function Home() {
         .home-cta{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;gap:30px;padding:clamp(30px,5vw,62px);border-radius:28px;background:linear-gradient(120deg,#183d2e,#244c39 70%,#31543a);color:white;margin-bottom:65px}.home-cta .eyebrow{color:#d9f36b}.home-cta h2{font:800 clamp(34px,4.4vw,54px)/1.04 Manrope;letter-spacing:-2px;margin:17px 0}.home-cta p{color:#d7e1d8;line-height:1.7}.home-cta .btn{position:relative;z-index:1;white-space:nowrap}.cta-orbit{position:absolute;width:360px;height:360px;border:1px solid #d9f36b25;border-radius:50%;right:5%;top:-180px;box-shadow:0 0 0 35px #d9f36b08,0 0 0 70px #d9f36b06;animation:orbit-float 10s ease-in-out infinite alternate;pointer-events:none}
         .home-footer{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:0 0 35px;color:#78857c;font-size:12px}.home-footer .logo{color:#173f30}.home-footer>a:last-child{font-weight:700;color:#456b3d}
         @keyframes cinema-zoom{from{transform:scale(1)}to{transform:scale(1.09)}}@keyframes orbit-float{from{transform:translateY(-8px)}to{transform:translateY(25px)}}
-        @media(max-width:760px){.cinema-hero{height:680px;min-height:600px}.cinema-content{width:calc(100% - 36px);padding-top:145px}.cinema-content h1{font-size:clamp(43px,11vw,62px);letter-spacing:-2.5px}.cinema-shade{background:linear-gradient(90deg,rgba(9,24,17,.78),rgba(9,24,17,.42)),linear-gradient(0deg,rgba(8,20,14,.55),transparent 55%)}.cinema-bottom{width:calc(100% - 36px);font-size:8px;letter-spacing:1px}.inspiration-section{padding:70px 0 55px}.inspiration-heading{display:block}.inspiration-heading h2,.journey-section>h2{font-size:39px}.inspiration-heading>p{margin-top:18px}.section-index{display:none}.space-tabs{grid-template-columns:repeat(2,1fr)}.space-tab{border-bottom:1px solid #dfe6dc}.space-tab:nth-child(2){border-right:0}.space-tab:nth-child(3),.space-tab:nth-child(4){border-bottom:0}.space-feature{grid-template-columns:1fr;gap:24px}.space-visual{height:310px}.journey-section{padding:50px 0 70px}.journey-grid{grid-template-columns:1fr}.journey-card{padding:23px}.journey-card p{min-height:0}.home-cta{display:block;padding:30px 24px;margin-bottom:42px}.home-cta .btn{margin-top:15px}.home-footer{flex-wrap:wrap}.home-footer>span{order:3;width:100%}}
+        @media(max-width:760px){.mobile-menu-toggle{display:flex;width:44px;height:44px;min-height:44px;padding:10px;flex-direction:column;justify-content:center;gap:5px;border:1px solid #dfe6dc;border-radius:12px;background:#fff;box-shadow:none}.mobile-menu-toggle span{display:block;width:19px;height:2px;background:#234b3b;border-radius:2px}.home-modern .nav{position:relative;z-index:10}.home-modern .navlinks{display:none;position:absolute;top:calc(100% - 2px);left:0;right:0;width:100%;padding:12px;background:#fff;border:1px solid #e1e8df;border-radius:16px;box-shadow:0 18px 40px rgba(24,52,39,.14);flex-direction:column;align-items:stretch;gap:4px;overflow:visible}.home-modern .navlinks.menu-open{display:flex}.home-modern .navlinks a{padding:11px 12px;border-radius:9px}.home-modern .navlinks a:hover{background:#f1f5ed}.home-modern .navlinks .btn{margin-top:5px;justify-content:center}.cinema-hero{height:680px;min-height:600px}.cinema-content{width:calc(100% - 36px);padding-top:145px}.cinema-content h1{font-size:clamp(43px,11vw,62px);letter-spacing:-2.5px}.cinema-shade{background:linear-gradient(90deg,rgba(9,24,17,.78),rgba(9,24,17,.42)),linear-gradient(0deg,rgba(8,20,14,.55),transparent 55%)}.cinema-bottom{width:calc(100% - 36px);font-size:8px;letter-spacing:1px}.inspiration-section{padding:70px 0 55px}.inspiration-heading{display:block}.inspiration-heading h2,.journey-section>h2{font-size:39px}.inspiration-heading>p{margin-top:18px}.section-index{display:none}.space-tabs{grid-template-columns:repeat(2,1fr)}.space-tab{border-bottom:1px solid #dfe6dc}.space-tab:nth-child(2){border-right:0}.space-tab:nth-child(3),.space-tab:nth-child(4){border-bottom:0}.space-feature{grid-template-columns:1fr;gap:24px}.space-visual{height:310px}.journey-section{padding:50px 0 70px}.journey-grid{grid-template-columns:1fr}.journey-card{padding:23px}.journey-card p{min-height:0}.home-cta{display:block;padding:30px 24px;margin-bottom:42px}.home-cta .btn{margin-top:15px}.home-footer{flex-wrap:wrap}.home-footer>span{order:3;width:100%}}
         @media(prefers-reduced-motion:reduce){.cinema-video,.cta-orbit{animation:none}.journey-card,.space-visual-image{transition:none}.cinema-video{display:none}}
       `}</style>
     </main>
