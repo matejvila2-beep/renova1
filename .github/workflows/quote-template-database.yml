@@ -1,0 +1,55 @@
+name: Quote template database tests
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/20261226013000_renova_pro_entitlement.sql'
+      - 'supabase/migrations/20261226014000_contractor_quote_templates.sql'
+      - 'supabase/tests/contractor_quote_templates_test.sql'
+      - '.github/workflows/quote-template-database.yml'
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 546f61ecad1d657d0273206ca8c28397856e0065
+          path: .entitlement-base
+      - name: Run pgTAP against disposable PostgreSQL
+        run: |
+          set -euo pipefail
+          docker run -d --name renova-quote-test -e POSTGRES_PASSWORD=temporary postgres:17-bookworm
+          trap 'docker rm -f renova-quote-test' EXIT
+          docker exec renova-quote-test bash -ec 'apt-get update -qq && apt-get install -y --no-install-recommends postgresql-17-pgtap libtap-parser-sourcehandler-pgtap-perl'
+          until docker exec renova-quote-test pg_isready -U postgres; do sleep 1; done
+          docker exec -i renova-quote-test psql -v ON_ERROR_STOP=1 -U postgres <<'SQL'
+          create role anon;
+          create role authenticated;
+          create schema auth;
+          create schema extensions;
+          create function auth.uid() returns uuid language sql stable as $$
+            select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+          $$;
+          grant usage on schema auth, extensions to anon, authenticated;
+          create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb);
+          create table public.profiles (id uuid primary key references auth.users, role text not null);
+          create function auth.seed_profile() returns trigger language plpgsql as $$
+          begin
+            insert into public.profiles(id,role) values (new.id,new.raw_user_meta_data->>'role');
+            return new;
+          end
+          $$;
+          create trigger seed_profile after insert on auth.users for each row execute function auth.seed_profile();
+          create table public.contractor_subscriptions (
+            contractor_id uuid references public.profiles, plan text, billing_interval text, status text,
+            stripe_subscription_id text, current_period_end timestamptz
+          );
+          SQL
+          guard=supabase/migrations/20261226013000_renova_pro_entitlement.sql
+          if [ ! -f "$guard" ]; then guard=".entitlement-base/$guard"; fi
+          docker exec -i renova-quote-test psql -v ON_ERROR_STOP=1 -U postgres < "$guard"
+          docker exec -i renova-quote-test psql -v ON_ERROR_STOP=1 -U postgres < supabase/migrations/20261226014000_contractor_quote_templates.sql
+          docker cp supabase/tests/contractor_quote_templates_test.sql renova-quote-test:/tmp/templates.pgtap.sql
+          docker exec --user postgres renova-quote-test pg_prove --dbname postgres /tmp/templates.pgtap.sql
