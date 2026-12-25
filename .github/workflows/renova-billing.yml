@@ -49,7 +49,6 @@ jobs:
           PGPASSWORD: local-ci-only
         run: bash tests/billing/stripe-concurrency.sh
   local-auth:
-    if: github.head_ref == 'preview/renova-pro-integrated' || github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
