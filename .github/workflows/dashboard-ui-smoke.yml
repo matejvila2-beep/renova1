@@ -16,6 +16,8 @@ jobs:
         with:
           ref: 2543af68b74ee53068929f196da29cc00dc0ec73
           path: .free-project-fixture
+          sparse-checkout: tests/free-project/schema.sql
+          sparse-checkout-cone-mode: false
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
