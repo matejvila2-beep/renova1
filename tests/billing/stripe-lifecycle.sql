@@ -30,7 +30,7 @@ end $$;
 reset role;
 insert into renova_private.billing_entitlement_environment (livemode) values (false);
 set local role service_role;
-do $
+do $$
 declare u uuid := '00000000-0000-0000-0000-000000000001'; a uuid; b uuid; x bigint; y bigint;
 begin
  select attempt_id,expires_epoch into a,x from public.reserve_renova_pro_checkout(u,false);
@@ -47,8 +47,8 @@ begin
  exception when raise_exception then
   if sqlerrm <> 'Billing checkout is unavailable' then raise; end if;
  end;
-end $;
-do $
+end $$;
+do $$
 declare u uuid := '00000000-0000-0000-0000-000000000001'; base timestamptz := now();
 begin
  if not public.record_renova_pro_subscription('evt_1','invoice.paid','sub_a',u,'active','cus_a',base,base+interval '30 days',false,false,base-interval '4 seconds') then raise exception 'valid payment discarded'; end if;
