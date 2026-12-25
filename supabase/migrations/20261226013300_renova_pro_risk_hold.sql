@@ -58,7 +58,7 @@ as $$
          select 1 from renova_private.billing_pro_risk_holds h
           where h.livemode=s.stripe_livemode and h.contractor_id=s.contractor_id
             and h.stripe_customer_id=s.stripe_customer_id and h.stripe_subscription_id=s.stripe_subscription_id
-            and h.period_start=s.current_period_start and h.period_end=s.current_period_end
+            and h.period_start<s.current_period_end and h.period_end>s.current_period_start
        )
   );
 $$;
