@@ -1,0 +1,55 @@
+begin;
+
+select plan(12);
+
+select has_table('public', 'contractor_stripe_accounts', 'contractor Stripe account table exists');
+select has_table('public', 'project_milestone_payments', 'milestone payment table exists');
+select has_table('public', 'stripe_connect_webhook_events', 'Connect webhook event table exists');
+
+select ok(
+  (select relrowsecurity from pg_class where oid = 'public.contractor_stripe_accounts'::regclass),
+  'contractor Stripe accounts have RLS enabled'
+);
+select ok(
+  (select relrowsecurity from pg_class where oid = 'public.project_milestone_payments'::regclass),
+  'milestone payments have RLS enabled'
+);
+select ok(
+  (select relrowsecurity from pg_class where oid = 'public.stripe_connect_webhook_events'::regclass),
+  'Connect webhook events have RLS enabled'
+);
+
+select ok(
+  not has_table_privilege('anon', 'public.contractor_stripe_accounts', 'SELECT'),
+  'anonymous users cannot read connected account IDs'
+);
+select ok(
+  has_table_privilege('authenticated', 'public.contractor_stripe_accounts', 'SELECT')
+  and not has_table_privilege('authenticated', 'public.contractor_stripe_accounts', 'INSERT')
+  and not has_table_privilege('authenticated', 'public.contractor_stripe_accounts', 'UPDATE')
+  and not has_table_privilege('authenticated', 'public.contractor_stripe_accounts', 'DELETE'),
+  'authenticated users can read but cannot change connected account records'
+);
+select ok(
+  not has_table_privilege('anon', 'public.project_milestone_payments', 'SELECT'),
+  'anonymous users cannot read milestone payment records'
+);
+select ok(
+  has_table_privilege('authenticated', 'public.project_milestone_payments', 'SELECT')
+  and not has_table_privilege('authenticated', 'public.project_milestone_payments', 'INSERT')
+  and not has_table_privilege('authenticated', 'public.project_milestone_payments', 'UPDATE')
+  and not has_table_privilege('authenticated', 'public.project_milestone_payments', 'DELETE'),
+  'authenticated users can read but cannot change payment records'
+);
+select ok(
+  not has_table_privilege('anon', 'public.stripe_connect_webhook_events', 'SELECT')
+  and not has_table_privilege('authenticated', 'public.stripe_connect_webhook_events', 'SELECT'),
+  'webhook event records are not exposed to client roles'
+);
+select ok(
+  has_table_privilege('service_role', 'public.stripe_connect_webhook_events', 'SELECT,INSERT,UPDATE,DELETE'),
+  'server service role can process webhook events'
+);
+
+select * from finish();
+rollback;
