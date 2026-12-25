@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import AnalyticsTracker from "./analytics-tracker";
+import AnalyticsConsent from "./analytics-consent";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://renova-dom.eu";
 
@@ -16,5 +17,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="hr"><body><AnalyticsTracker />{children}</body></html>;
+  return <html lang="hr"><body><AnalyticsTracker />{children}<AnalyticsConsent /></body></html>;
 }
