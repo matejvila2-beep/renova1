@@ -111,7 +111,7 @@ export default function Projekt(){
  const totalNet=roundMoney(pricedItems.reduce((sum,item)=>sum+item.net,0));
  const totalVat=roundMoney(pricedItems.reduce((sum,item)=>sum+item.vat,0));
  const total=roundMoney(pricedItems.reduce((sum,item)=>sum+item.gross,0));
- const validItems=lineItems.filter(item=>item.name.trim()&&item.unit.trim()&&item.quantityNumber>0&&item.priceNumber>=0&&item.unitPrice!=="");
+ const validItems=lineItems.filter(item=>item.name.trim().length>=2&&item.name.trim().length<=70&&item.unit.trim().length>0&&item.unit.trim().length<=8&&Number.isFinite(item.quantityNumber)&&item.quantityNumber>0&&item.quantityNumber<=1000000&&Number.isFinite(item.priceNumber)&&item.priceNumber>=0&&item.priceNumber<=100000000&&["25","13","5","0"].includes(item.vatRate)&&item.unitPrice!=="");
  function updateItem(key:string,field:keyof WorkItem,value:string){setItems(current=>current.map(item=>item.key===key?{...item,[field]:value}:item));}
  function formatEUR(value:number){return value.toLocaleString("hr-HR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";}
  function exportQuotePdf(q:Quote){
