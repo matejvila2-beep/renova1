@@ -19,7 +19,8 @@ export default function AdminCijene(){
    db.from("price_sources").select("id,source_name,source_url,active,last_checked_at,last_http_status,changed_since_last_check,last_error").order("source_name"),
    db.from("market_quote_contributions").select("id,city,property_type,area_m2,total_eur,accepted_at").order("accepted_at",{ascending:false}).limit(100),
    db.from("quote_line_items").select("id,name,category,quantity,unit,unit_price_eur,vat_rate_percent,price_includes_vat,line_total_eur,quote:quotes!inner(status,project:projects!inner(city))").eq("quote.status","accepted").order("created_at",{ascending:false}).limit(250),
-   db.from("market_price_rollups").select("city,category,item_name,unit,sample_count,p25_eur,median_eur,p75_eur,latest_quote_created_at").order("city").order("category")
+   db.from("market_price_rollups").select("city,category,item_name,unit,sample_count,p25_eur,median_eur,p75_eur,latest_quote_created_at").order("city").order("category"),
+   db.from("price_benchmarks").select("id,region,observed_on,confidence,is_active")
   ]);
   if(s.error)throw s.error;if(c.error)throw c.error;if(l.error)throw l.error;if(r.error)throw r.error;if(b.error)throw b.error;setSources(s.data||[]);setContributions(c.data||[]);setLineSamples((l.data||[]) as unknown as LineSample[]);setRollups((r.data||[]) as Rollup[]);setBenchmarks((b.data||[]) as BenchmarkHealth[]);
  }
