@@ -10,5 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${siteUrl}/kalkulator`, lastModified: now, changeFrequency: "monthly", priority: 0.9 },
     { url: `${siteUrl}/izvodaci`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
     { url: `${siteUrl}/o-nama`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${siteUrl}/privatnost`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${siteUrl}/uvjeti`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
   ];
 }

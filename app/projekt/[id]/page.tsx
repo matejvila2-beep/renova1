@@ -63,6 +63,13 @@ export default function Projekt(){
  const [reviewComment,setReviewComment]=useState("");
  const [reviewBusy,setReviewBusy]=useState(false);
  const [completionConfirmed,setCompletionConfirmed]=useState(false);
+ const [actualOutcome,setActualOutcome]=useState<any>(null);
+ const [actualOutcomeAvailable,setActualOutcomeAvailable]=useState(true);
+ const [actualStartDate,setActualStartDate]=useState("");
+ const [actualEndDate,setActualEndDate]=useState("");
+ const [actualFinalTotal,setActualFinalTotal]=useState("");
+ const [actualShareConsent,setActualShareConsent]=useState(false);
+ const [actualOutcomeBusy,setActualOutcomeBusy]=useState(false);
 
  async function load(){
   const db=createClient();
@@ -94,6 +101,10 @@ export default function Projekt(){
    : {data:[] as QuoteLineItem[],error:null};
   if(lineItemsLoadError)throw lineItemsLoadError;
   if(ex.error)throw ex.error;if(member.error)throw member.error;if(rv.error)throw rv.error;
+  const outcomeResult=await db.from("project_actual_outcomes").select("*").eq("project_id",id).maybeSingle();
+  const outcomeSchemaMissing=!!outcomeResult.error&&["42P01","PGRST205","PGRST200"].includes(outcomeResult.error.code||"");
+  if(outcomeResult.error&&!outcomeSchemaMissing)throw outcomeResult.error;
+  setActualOutcomeAvailable(!outcomeSchemaMissing);setActualOutcome(outcomeResult.data||null);
   const {data:interestRows,error:interestError}=await db.from("contractor_interests").select("*").eq("project_id",id).order("created_at",{ascending:false});
   if(interestError)throw interestError;
   const interestContractorIds=(interestRows||[]).map((item:any)=>item.contractor_id);
@@ -203,6 +214,31 @@ export default function Projekt(){
   setError("");setSuccess("");
   try{const db=createClient();const {error}=await db.from("quotes").update({status}).eq("id",qid);if(error)throw error;setSuccess(status==="accepted"?"Ponuda je prihvaćena.":"Ponuda je odbijena.");await load();}
   catch(e){setError(e instanceof Error?e.message:"Greška pri odluci.");}
+ }
+ async function submitActualOutcome(e:React.FormEvent){
+  e.preventDefault();setError("");setSuccess("");
+  if(!actualStartDate||!actualEndDate){setError("Unesi stvarni datum početka i završetka radova.");return;}
+  if(actualEndDate<actualStartDate){setError("Stvarni završetak ne može biti prije početka.");return;}
+  const finalTotal=Number(actualFinalTotal);
+  if(!Number.isFinite(finalTotal)||finalTotal<=0||finalTotal>100000000){setError("Unesi valjan konačni trošak veći od 0 €.");return;}
+  setActualOutcomeBusy(true);
+  try{
+   const db=createClient();
+   const {data,error}=await db.from("project_actual_outcomes").insert({
+    project_id:id,
+    actual_start_date:actualStartDate,
+    actual_end_date:actualEndDate,
+    final_total_eur:Number(finalTotal.toFixed(2)),
+    include_in_benchmarks:actualShareConsent,
+    consented_at:actualShareConsent?new Date().toISOString():null,
+    consent_version:actualShareConsent?"2026-12-25-v1":null
+   }).select("*").single();
+   if(error)throw error;
+   setActualOutcome(data);
+   setSuccess(actualShareConsent?"Hvala! Stvarni trošak i trajanje spremljeni su, a anonimizirani podatak čeka uključivanje u statistiku nakon dovoljnog broja projekata.":"Stvarni trošak i trajanje spremljeni su privatno za ovaj projekt.");
+   await load();
+  }catch(e){setError(e instanceof Error?e.message:"Ne mogu spremiti stvarne podatke projekta.");}
+  finally{setActualOutcomeBusy(false);}
  }
  async function markProjectCompleted(){
   setError("");setSuccess("");
@@ -464,6 +500,9 @@ export default function Projekt(){
   {client&&quotes.length>0&&<section className="section"><h2>Usporedba ponuda izvođača</h2><p className="muted">Usporedi ukupne iznose ponuda poslanih kroz RENOVU. Najniža cijena nije automatski najbolja — provjeri opseg, stavke, materijale, PDV, rokove i jamstvo.</p><div className="panel" style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse"}}><thead><tr><th style={{textAlign:"left",padding:10}}>Izvođač</th><th style={{textAlign:"right",padding:10}}>Ukupno</th><th style={{textAlign:"left",padding:10}}>Status</th><th style={{textAlign:"left",padding:10}}>Detalji</th></tr></thead><tbody>{quotes.map(q=><tr key={q.id}><td style={{padding:10,borderTop:"1px solid var(--border,#ddd)"}}>{q.company_name}</td><td style={{padding:10,textAlign:"right",borderTop:"1px solid var(--border,#ddd)"}}><strong>{formatEUR(Number(q.total_eur))}</strong></td><td style={{padding:10,borderTop:"1px solid var(--border,#ddd)"}}>{q.status==="sent"?"Na čekanju":q.status==="accepted"?"Prihvaćena":q.status==="rejected"?"Odbijena":q.status}</td><td style={{padding:10,borderTop:"1px solid var(--border,#ddd)"}}>{q.description?.slice(0,180)||"Bez opisa"}</td></tr>)}</tbody></table></div></section>}
   {client&&quotes.some(q=>q.status==="accepted")&&<section className="section"><h2>Završetak posla i recenzija</h2><div className="panel">
    {project.status!=="completed"?<><p className="muted">Samo klijent koji je prihvatio ponudu može potvrditi završetak. Nakon potvrde recenzija će biti označena kao potvrđena RENOVA recenzija i povezana s vrstom radova i gradom projekta.</p><label style={{display:"flex",alignItems:"flex-start",gap:10,margin:"14px 0",lineHeight:1.5}}><input type="checkbox" checked={completionConfirmed} onChange={e=>setCompletionConfirmed(e.target.checked)} style={{width:18,height:18,marginTop:2,flexShrink:0}}/><span>Pregledao/la sam izvedene radove i potvrđujem da su dogovoreni radovi završeni.</span></label><button type="button" disabled={!completionConfirmed} onClick={markProjectCompleted}>Potvrdi završetak projekta</button></>:review?<><strong>Hvala na recenziji!</strong><p className="muted">Tvoja ocjena: {"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</p>{review.comment&&<p>{review.comment}</p>}</>:<form className="form" onSubmit={submitReview}><p>Kako si zadovoljan/na izvedenim radovima?</p><div className="field"><label>Ocjena</label><select value={reviewRating} onChange={e=>setReviewRating(e.target.value)}><option value="5">5 – Odlično</option><option value="4">4 – Vrlo dobro</option><option value="3">3 – Dobro</option><option value="2">2 – Loše</option><option value="1">1 – Vrlo loše</option></select></div><div className="field"><label>Recenzija (neobavezno)</label><textarea maxLength={1500} rows={4} value={reviewComment} onChange={e=>setReviewComment(e.target.value)} placeholder="Opiši iskustvo s izvođačem…"/></div><button disabled={reviewBusy}>{reviewBusy?"Objavljujem…":"Objavi recenziju"}</button></form>}
+  </div></section>}
+  {client&&project.status==="completed"&&acceptedQuote&&<section className="section"><h2>Stvarni trošak i trajanje renovacije</h2><div className="panel">
+   {!actualOutcomeAvailable?<><strong>Bilježenje stvarnih rezultata uskoro</strong><p className="muted">Ovaj modul čeka aktivaciju nove baze podataka. Trenutačno možeš koristiti projekt i recenziju bez promjena.</p></>:actualOutcome?<><p className="muted">Podatak je unio klijent nakon potvrde završetka projekta. Iznosi i datumi su prijavljeni podaci, nisu neovisno revidirani.</p><div className="grid2"><div><small className="muted">Konačni trošak</small><h3>{formatEUR(Number(actualOutcome.final_total_eur))}</h3></div><div><small className="muted">Trajanje radova</small><h3>{Math.max(1,Math.round((new Date(actualOutcome.actual_end_date+"T12:00:00").getTime()-new Date(actualOutcome.actual_start_date+"T12:00:00").getTime())/86400000)+1)} dana</h3></div><div><small className="muted">Prihvaćena ponuda</small><strong>{formatEUR(Number(actualOutcome.accepted_quote_total_eur))}</strong></div><div><small className="muted">Razlika prema ponudi</small><strong style={{color:Number(actualOutcome.final_total_eur)>Number(actualOutcome.accepted_quote_total_eur)?"#9a4b20":"#28734a"}}>{((Number(actualOutcome.final_total_eur)/Number(actualOutcome.accepted_quote_total_eur)-1)*100).toLocaleString("hr-HR",{maximumFractionDigits:1})}%</strong></div></div><p className="muted" style={{marginTop:12}}>{actualOutcome.include_in_benchmarks?"Dobrovoljno si pristao/la na uključivanje u anonimizirane statistike. Podatak će se koristiti tek kad se skupi najmanje pet projekata u usporedivoj skupini.":"Podatak je spremljen samo za tvoj projekt i ne ulazi u javne statistike."}</p></>:<><p className="muted">Pomogni RENOVI naučiti koliko renovacije stvarno koštaju i traju. Unesi stvarne datume radova i konačni trošak nakon svih dodatnih radova. Podaci se čuvaju privatno za ovaj projekt, osim ako zasebno ne pristaneš na anonimiziranu statistiku.</p><form className="form" onSubmit={submitActualOutcome}><div className="grid2"><div className="field"><label>Stvarni početak radova</label><input type="date" required value={actualStartDate} onChange={e=>setActualStartDate(e.target.value)}/></div><div className="field"><label>Stvarni završetak radova</label><input type="date" required min={actualStartDate||undefined} value={actualEndDate} onChange={e=>setActualEndDate(e.target.value)}/></div></div><div className="field"><label>Konačni ukupni trošak (€)</label><input type="number" required min="0.01" max="100000000" step="0.01" value={actualFinalTotal} onChange={e=>setActualFinalTotal(e.target.value)} placeholder="Uključi radove, materijal i dodatne troškove"/><small className="muted">Unesi konačni iznos koji si stvarno platio/la, uključujući PDV i dodatne radove.</small></div><label style={{display:"flex",alignItems:"flex-start",gap:10,lineHeight:1.5,fontWeight:500}}><input type="checkbox" checked={actualShareConsent} onChange={e=>setActualShareConsent(e.target.checked)} style={{width:18,height:18,marginTop:2,flexShrink:0}}/><span>Dobrovoljno pristajem da RENOVA ove podatke koristi u anonimiziranim statistikama troška i trajanja po gradu, vrsti nekretnine i kvadraturi. Javni prikaz nastaje tek iz skupine od najmanje pet projekata. Ne objavljuju se moje ime, adresa ni pojedinačni projekt.</span></label><button type="submit" disabled={actualOutcomeBusy}>{actualOutcomeBusy?"Spremam…":"Spremi stvarne rezultate projekta"}</button></form></>}
   </div></section>}
   <section className="section"><h2>Razgovor</h2><div className="panel"><div className="list">{messages.map(m=><article className="item" key={m.id} style={{alignItems:"flex-start",background:m.sender_id===profile?.id?"#f1f5ed":"#fff",borderColor:m.sender_id===profile?.id?"#dce8d3":"var(--line)"}}><div style={{width:"100%",minWidth:0}}><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:7}}><strong>{m.sender_id===profile?.id?"Ti":profile?.role==="contractor"?"Klijent":"Izvođač"}</strong><small className="muted">{new Date(m.created_at).toLocaleString("hr-HR")}</small></div><p style={{margin:0,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{m.body}</p></div></article>)}</div>{(client||isProjectMember)?<form className="form" style={{marginTop:18}} onSubmit={postMessage}><div className="field"><label>Poruka</label><textarea required maxLength={5000} value={msg} onChange={e=>setMsg(e.target.value)}/></div><button>Pošalji poruku</button></form>:<p className="muted" style={{marginTop:14}}>Razgovor se otvara nakon što klijent prihvati tvoj iskaz interesa ili ponudu.</p>}</div></section>
  </div></main>;
