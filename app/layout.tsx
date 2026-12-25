@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
-const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "renova-platform-eta.vercel.app";
+const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "renova-dom.eu";
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? `https://${productionHost}`;
 
 export const metadata: Metadata = {
