@@ -20,8 +20,19 @@ export async function POST(request: Request) {
     const stripeKey = process.env.STRIPE_SECRET_KEY || process.env.STRIPE_SECRET_KEY2;
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!stripeKey || !stripeKey.startsWith("sk_test_") || !supabaseUrl || !publishableKey) {
-      return NextResponse.json({ error: "Testna naplata nije potpuno konfigurirana." }, { status: 503 });
+    if (!stripeKey) {
+      console.error("RENOVA billing config: Stripe secret key is missing");
+      return NextResponse.json({ error: "Nedostaje Stripe Secret Key u produkcijskim postavkama." }, { status: 503 });
+    }
+    if (!stripeKey.startsWith("sk_test_")) {
+      console.error("RENOVA billing config: Stripe key is not a test key");
+      return NextResponse.json({ error: "Stripe ključ nije testni ključ (mora počinjati s sk_test_)." }, { status: 503 });
+    }
+    if (!supabaseUrl || !publishableKey) {
+      console.error("RENOVA billing config: Supabase public configuration is missing", {
+        hasUrl: Boolean(supabaseUrl), hasAnonKey: Boolean(publishableKey)
+      });
+      return NextResponse.json({ error: "Nedostaje javna Supabase konfiguracija u produkciji." }, { status: 503 });
     }
 
     const auth = request.headers.get("authorization") || "";
