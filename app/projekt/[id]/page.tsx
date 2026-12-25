@@ -10,7 +10,7 @@ type ProjectUpdate={id:string;title:string;body:string|null;photo_paths:string[]
 type ProjectTask={id:string;phase:string;title:string;weight:number;is_completed:boolean;completion_requested_at:string|null;completion_requested_by:string|null;created_by:string;created_at:string;planned_start:string|null;planned_end:string|null;estimated_cost_eur:number;actual_start:string|null;actual_end:string|null;actual_cost_eur:number|null;actual_notes:string|null};
 type ProjectEstimate={id:string;generation_method:string;model:string|null;estimated_cost_min_eur:number|null;estimated_cost_max_eur:number|null;estimated_work_days_min:number|null;estimated_work_days_max:number|null;estimated_calendar_days_min:number|null;estimated_calendar_days_max:number|null;confidence:string;assumptions:string[];exclusions:string[];phases:any[];price_sources:any[];generated_at:string};
 type ProjectExpense={id:string;category:string;title:string;vendor:string|null;amount_eur:number;expense_date:string;notes:string|null;created_by:string;receipt_path:string|null;receipt_url?:string|null};
-type ProjectMessage={id:string;sender_id:string;body:string;created_at:string};
+type ProjectMessage={id:string;sender_id:string;body:string;created_at:string;attachment_path:string|null;attachment_name:string|null;attachment_mime_type:string|null;attachment_size_bytes:number|null;attachment_url?:string|null};
 type Quote={id:string;contractor_id:string;total_eur:number;description:string|null;status:string;created_at?:string;company_name?:string};
 type ContractorInterest={id:string;project_id:string;contractor_id:string;proposed_start_date:string|null;proposed_end_date:string|null;message:string|null;status:string;created_at:string;company_name?:string};
 type QuoteLineItem={id:string;quote_id:string;name:string;category:string;quantity:number;unit:string;unit_price_eur:number;vat_rate_percent:number;price_includes_vat:boolean;line_total_eur:number};
@@ -81,6 +81,8 @@ export default function Projekt(){
  const [description,setDescription]=useState("");
  const [note,setNote]=useState("");
  const [msg,setMsg]=useState("");
+ const [chatFile,setChatFile]=useState<File|null>(null);
+ const [chatBusy,setChatBusy]=useState(false);
  const [files,setFiles]=useState<File[]>([]);
  const [uploading,setUploading]=useState(false);
  const [error,setError]=useState("");
@@ -190,7 +192,12 @@ export default function Projekt(){
   if(scheduleChangeResult.error&&!scheduleChangeSchemaMissing)throw scheduleChangeResult.error;
   setScheduleFeatureAvailable(!scheduleChangeSchemaMissing);
   setScheduleChanges((scheduleChangeResult.data||[]) as ProjectScheduleChange[]);
-  setProject(p.data);setProfile(me.data);setReview(rv.data);setQuotes(enrichedQuotes);setQuoteLineItems((lineRows||[]) as QuoteLineItem[]);setUpdates(u.data||[]);setTasks((taskRows||[]) as ProjectTask[]);setMessages(m.data||[]);setExpenses(expensesWithUrls);
+  const chatRows=await Promise.all((m.data||[]).map(async (row:any)=>{
+   if(!row.attachment_path)return {...row,attachment_url:null};
+   const {data}=await db.storage.from("project-chat").createSignedUrl(row.attachment_path,3600);
+   return {...row,attachment_url:data?.signedUrl||null};
+  }));
+  setProject(p.data);setProfile(me.data);setReview(rv.data);setQuotes(enrichedQuotes);setQuoteLineItems((lineRows||[]) as QuoteLineItem[]);setUpdates(u.data||[]);setTasks((taskRows||[]) as ProjectTask[]);setMessages(chatRows as ProjectMessage[]);setExpenses(expensesWithUrls);
   const paths=(u.data||[]).flatMap((item:ProjectUpdate)=> (item.photo_paths||[]).map(path=>({path,title:item.title,created_at:item.created_at})));
   const signed=await Promise.all(paths.map(async (photo:any)=>{const {data,error}=await db.storage.from("project-photos").createSignedUrl(photo.path,3600);return error?null:{...photo,url:data.signedUrl};}));
   setPhotos(signed.filter(Boolean) as Photo[]);
@@ -202,7 +209,12 @@ export default function Projekt(){
   const channel=db.channel("project-chat-"+id)
    .on("postgres_changes",{event:"INSERT",schema:"public",table:"project_messages",filter:"project_id=eq."+id},payload=>{
     const incoming=payload.new as ProjectMessage;
-    setMessages(current=>current.some(item=>item.id===incoming.id)?current:[...current,incoming].sort((a,b)=>a.created_at.localeCompare(b.created_at)));
+    const hydrate=async()=>{
+     let attachment_url:string|null=null;
+     if(incoming.attachment_path){const {data}=await db.storage.from("project-chat").createSignedUrl(incoming.attachment_path,3600);attachment_url=data?.signedUrl||null;}
+     setMessages(current=>current.some(item=>item.id===incoming.id)?current:[...current,{...incoming,attachment_url}].sort((a,b)=>a.created_at.localeCompare(b.created_at)));
+    };
+    void hydrate();
    })
    .subscribe(status=>setChatLive(status==="SUBSCRIBED"));
   return ()=>{setChatLive(false);void db.removeChannel(channel);};
@@ -489,9 +501,32 @@ export default function Projekt(){
  }
  async function postMessage(e:React.FormEvent){
   e.preventDefault();setError("");setSuccess("");
-  try{const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("Prijava je istekla.");
-   const {error}=await db.from("project_messages").insert({project_id:id,sender_id:user.id,body:msg.trim()});if(error)throw error;setMsg("");await load();
-  }catch(e){setError(e instanceof Error?e.message:"Greška pri slanju poruke.");}
+  if(!msg.trim()&&!chatFile){setError("Napiši poruku ili dodaj privitak.");return;}
+  setChatBusy(true);const db=createClient();let uploadedPath:string|null=null;
+  try{
+   const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("Prijava je istekla.");
+   if(chatFile){
+    const allowed=["image/jpeg","image/png","image/webp","image/heic","application/pdf","text/plain","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"];
+    if(!allowed.includes(chatFile.type))throw new Error("Podržani su JPG, PNG, WEBP, HEIC, PDF, TXT, DOCX i XLSX.");
+    if(chatFile.size>15*1024*1024)throw new Error("Privitak može imati najviše 15 MB.");
+    const safeName=chatFile.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-100)||"privitak";
+    uploadedPath=id+"/"+user.id+"/"+crypto.randomUUID()+"-"+safeName;
+    const {error:uploadError}=await db.storage.from("project-chat").upload(uploadedPath,chatFile,{contentType:chatFile.type,upsert:false});
+    if(uploadError)throw uploadError;
+   }
+   const {error}=await db.from("project_messages").insert({
+    project_id:id,sender_id:user.id,body:msg.trim(),
+    attachment_path:uploadedPath,attachment_name:chatFile?.name||null,
+    attachment_mime_type:chatFile?.type||null,attachment_size_bytes:chatFile?.size||null
+   });
+   if(error)throw error;
+   setMsg("");setChatFile(null);
+   const picker=document.getElementById("project-chat-file") as HTMLInputElement|null;if(picker)picker.value="";
+   await load();
+  }catch(e){
+   if(uploadedPath)await db.storage.from("project-chat").remove([uploadedPath]);
+   setError(e instanceof Error?e.message:"Greška pri slanju poruke.");
+  }finally{setChatBusy(false);}
  }
  async function submitScheduleChange(e:React.FormEvent){
   e.preventDefault();setError("");setSuccess("");setScheduleBusy(true);
@@ -785,6 +820,6 @@ export default function Projekt(){
     </form>}
    </div>}
   </section>
-  <section className="section"><div className="sectionhead"><div><h2>Razgovor i dogovori</h2><p className="muted">Sve poruke i dogovori ostaju zabilježeni uz ovaj projekt.</p></div><span className={"chat-live-indicator"+(chatLive?" is-live":"")}>{chatLive?"UŽIVO":"PORUKE"}</span></div><div className="panel"><div className="list">{messages.map(m=><article className="item" key={m.id} style={{alignItems:"flex-start",background:m.sender_id===profile?.id?"#f1f5ed":"#fff",borderColor:m.sender_id===profile?.id?"#dce8d3":"var(--line)"}}><div style={{width:"100%",minWidth:0}}><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:7}}><strong>{m.sender_id===profile?.id?"Ti":profile?.role==="contractor"?"Klijent":"Izvođač"}</strong><small className="muted">{new Date(m.created_at).toLocaleString("hr-HR")}</small></div><p style={{margin:0,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{m.body}</p></div></article>)}</div>{(client||isProjectMember)?<form className="form" style={{marginTop:18}} onSubmit={postMessage}><div className="field"><label>Poruka</label><textarea required maxLength={5000} value={msg} onChange={e=>setMsg(e.target.value)}/></div><button>Pošalji poruku</button></form>:<p className="muted" style={{marginTop:14}}>Razgovor se otvara nakon što klijent prihvati tvoj iskaz interesa ili ponudu.</p>}<small className="muted" style={{display:"block",marginTop:10}}>Dogovarajte cijene, opseg radova i rokove ovdje kako bi dogovor ostao vezan uz projekt. Za promjenu ugovorenog opsega koristite zaseban prijedlog dodatnih radova.</small></div></section>
+  <section className="section"><div className="sectionhead"><div><h2>Razgovor i dogovori</h2><p className="muted">Sve poruke i dogovori ostaju zabilježeni uz ovaj projekt.</p></div><span className={"chat-live-indicator"+(chatLive?" is-live":"")}>{chatLive?"UŽIVO":"PORUKE"}</span></div><div className="panel"><div className="chat-thread" aria-live="polite">{messages.length===0?<div className="chat-empty"><strong>Dogovorite sve na jednom mjestu.</strong><p className="muted">Pošaljite prvu poruku, fotografiju ili dokument vezan uz renovaciju.</p></div>:messages.map(m=><article className={"chat-message"+(m.sender_id===profile?.id?" is-mine":"")} key={m.id}><div className="chat-message-meta"><strong>{m.sender_id===profile?.id?"Ti":profile?.role==="contractor"?"Klijent":"Izvođač"}</strong><time dateTime={m.created_at}>{new Date(m.created_at).toLocaleString("hr-HR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</time></div>{m.body&&<p className="chat-message-body">{m.body}</p>}{m.attachment_path&&<div className="chat-attachment">{m.attachment_url?(m.attachment_mime_type?.startsWith("image/")?<a href={m.attachment_url} target="_blank" rel="noreferrer"><img src={m.attachment_url} alt={m.attachment_name||"Privitak iz razgovora"}/><span>{m.attachment_name}</span></a>:<a href={m.attachment_url} target="_blank" rel="noreferrer"><span className="chat-file-icon">↗</span><span>{m.attachment_name||"Otvori privitak"}</span><small>{m.attachment_size_bytes?(m.attachment_size_bytes/1024/1024).toFixed(2)+" MB":"Privitak"}</small></a>):<span className="muted">Privitak se trenutno ne može otvoriti.</span>}</div>}</article>)}</div>{(client||isProjectMember)?<form className="chat-composer" onSubmit={postMessage}><textarea aria-label="Poruka" maxLength={5000} value={msg} onChange={e=>setMsg(e.target.value)} placeholder="Napiši poruku… (Enter šalje, Shift + Enter novi red)" onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();if(!chatBusy&&(msg.trim()||chatFile))e.currentTarget.form?.requestSubmit();}}}/><div className="chat-composer-footer"><div className="chat-attach-control"><label htmlFor="project-chat-file">＋ Dodaj privitak</label><input id="project-chat-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf,text/plain,.docx,.xlsx" onChange={e=>setChatFile(e.target.files?.[0]||null)}/>{chatFile&&<span title={chatFile.name}>{chatFile.name} <button type="button" className="chat-remove-file" onClick={()=>{setChatFile(null);const picker=document.getElementById("project-chat-file") as HTMLInputElement|null;if(picker)picker.value="";}}>×</button></span>}</div><button type="submit" disabled={chatBusy||(!msg.trim()&&!chatFile)}>{chatBusy?"Šaljem…":"Pošalji ↑"}</button></div><small className="muted">Fotografije, PDF, Word, Excel ili TXT · do 15 MB · privatno dostupno samo sudionicima projekta.</small></form>:<p className="muted" style={{marginTop:14}}>Razgovor se otvara nakon što klijent prihvati tvoj iskaz interesa ili ponudu.</p><small className="muted" style={{display:"block",marginTop:10}}>Dogovarajte cijene, opseg radova i rokove ovdje kako bi dogovor ostao vezan uz projekt. Za promjenu ugovorenog opsega koristite zaseban prijedlog dodatnih radova.</small></div></section>
  </div></main>;
 }
