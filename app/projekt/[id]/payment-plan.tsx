@@ -6,7 +6,7 @@ type Quote={id:string;contractor_id:string;total_eur:number;company_name?:string
 type Milestone={id:string;title:string;amount_eur:number;due_date:string|null;sort_order:number;status:"planned"|"in_progress"|"submitted"|"approved"|"changes_requested";completion_note:string|null;review_note:string|null;submitted_at:string|null;reviewed_at:string|null};
 type Draft={title:string;amount:string;due_date:string};
 type Dispute={id:string;milestone_id:string;reason:string;status:"open"|"responded"|"resolved";contractor_response:string|null;resolution_note:string|null;created_at:string};
-type Payment={id:string;milestone_id:string;status:"creating"|"pending"|"processing"|"paid"|"failed"|"expired"|"refunded"|"partially_refunded"|"disputed";amount_eur:number;attempt_number:number};
+type Payment={id:string;milestone_id:string;status:"creating"|"pending"|"processing"|"paid"|"failed"|"expired"|"refund_pending"|"refunded"|"partially_refunded"|"disputed";amount_eur:number;attempt_number:number};
 const money=(value:number)=>value.toLocaleString("hr-HR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
 const statusLabel:Record<Milestone["status"],string>={planned:"Planirano",in_progress:"U tijeku",submitted:"Čeka potvrdu klijenta",approved:"Potvrđeno",changes_requested:"Potrebne dorade"};
 
