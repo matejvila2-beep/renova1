@@ -18,6 +18,7 @@ grant select,insert,update on public.contractor_subscriptions to service_role;
 grant select,insert on public.stripe_webhook_events to service_role;
 \ir ../../supabase/migrations/20261226013000_renova_pro_entitlement.sql
 \ir ../../supabase/migrations/20261226013100_renova_pro_webhook_lifecycle.sql
+\ir ../../supabase/migrations/20261226013200_renova_pro_checkout_attempt.sql
 insert into public.profiles values ('00000000-0000-0000-0000-000000000001','contractor'),('00000000-0000-0000-0000-000000000002','client');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
@@ -29,10 +30,34 @@ end $$;
 reset role;
 insert into renova_private.billing_entitlement_environment (livemode) values (false);
 set local role service_role;
-do $$
+do $
+declare u uuid := '00000000-0000-0000-0000-000000000001'; a uuid; b uuid; x bigint; y bigint;
+begin
+ select attempt_id,expires_epoch into a,x from public.reserve_renova_pro_checkout(u,false);
+ select attempt_id,expires_epoch into b,y from public.reserve_renova_pro_checkout(u,false);
+ if a is null or a is distinct from b or x is distinct from y or x < extract(epoch from now())+1800 then
+    raise exception 'checkout retry did not reuse reservation'; end if;
+ update renova_private.billing_checkout_attempt set expires_at=now()-interval '1 second' where contractor_id=u;
+ select attempt_id into b from public.reserve_renova_pro_checkout(u,false);
+ if b is null or a is not distinct from b then raise exception 'expired checkout did not rotate'; end if;
+ if has_function_privilege('authenticated','public.reserve_renova_pro_checkout(uuid,boolean)','execute') then raise exception 'client reserve allowed'; end if;
+ begin
+  perform public.reserve_renova_pro_checkout(u,true);
+  raise exception 'expected rejection for wrong checkout mode';
+ exception when raise_exception then
+  if sqlerrm <> 'Billing checkout is unavailable' then raise; end if;
+ end;
+end $;
+do $
 declare u uuid := '00000000-0000-0000-0000-000000000001'; base timestamptz := now();
 begin
  if not public.record_renova_pro_subscription('evt_1','invoice.paid','sub_a',u,'active','cus_a',base,base+interval '30 days',false,false,base-interval '4 seconds') then raise exception 'valid payment discarded'; end if;
+ begin
+  perform public.reserve_renova_pro_checkout(u,false);
+  raise exception 'expected rejection of already-paid checkout';
+ exception when raise_exception then
+  if sqlerrm <> 'A subscription or payment is already pending' then raise; end if;
+ end;
  if public.record_renova_pro_subscription('evt_1','invoice.paid','sub_a',u,'active','cus_a',base,base+interval '30 days',false,false,base-interval '3 seconds') then raise exception 'replay changed entitlement'; end if;
  if public.record_renova_pro_subscription('evt_2','customer.subscription.updated','sub_a',u,'past_due','cus_a',base,base+interval '30 days',false,false,base-interval '6 seconds') then raise exception 'outdated snapshot changed entitlement'; end if;
  if public.record_renova_pro_subscription('evt_3','invoice.paid','sub_b',u,'active','cus_a',base,base+interval '30 days',false,false,base-interval '3 seconds') then raise exception 'second subscription replaced active subscription'; end if;
