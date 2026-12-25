@@ -4,6 +4,11 @@ import {createClient} from "@/lib/supabase/client";
 
 type TemplateItem={name:string;quantity:string;unit:string;unitPrice:string;category:string;vatRate:string;priceIncludesVat:boolean};
 type TemplateSummary={id:string;title:string};
+function isTemplateItem(value:unknown):value is TemplateItem{
+ if(value===null||typeof value!=="object")return false;
+ const row=value as Record<string,unknown>;
+ return ["name","quantity","unit","unitPrice","category","vatRate"].every(key=>typeof row[key]==="string")&&typeof row.priceIncludesVat==="boolean";
+}
 
 export default function ContractorQuoteTemplates({draft,canSave,append}:{draft:TemplateItem[];canSave:boolean;append:(items:TemplateItem[])=>void}){
  const [access,setAccess]=useState(false);
@@ -42,7 +47,7 @@ export default function ContractorQuoteTemplates({draft,canSave,append}:{draft:T
   setBusy(true);setMessage("");
   try{
    const {data,error}=await createClient().from("contractor_quote_templates").select("items").eq("id",selected).maybeSingle();
-   if(error||!data||!Array.isArray(data.items))throw Error();
+   if(error||!data||!Array.isArray(data.items)||!data.items.every(isTemplateItem))throw Error();
    const existingCount=draft.length===1&&!draft[0].name.trim()&&!draft[0].unitPrice?0:draft.length;
    if(existingCount+data.items.length>12){
     setMessage("Ponuda može imati najviše 12 stavki. Prvo ukloni stavke koje ti ne trebaju.");return;
