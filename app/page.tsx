@@ -32,12 +32,16 @@ export default function Home() {
         <nav className="nav">
           <Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link>
           <button className="mobile-menu-toggle" type="button" aria-label={mobileMenuOpen ? "Zatvori izbornik" : "Otvori izbornik"} aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((open) => !open)}><span /> <span /> <span /></button>
-          <div className={mobileMenuOpen ? "navlinks menu-open" : "navlinks"}>
-            <Link href="/inspiracija" onClick={() => setMobileMenuOpen(false)}>Inspiracija</Link>
-            <a href="#kako" onClick={() => setMobileMenuOpen(false)}>Kako funkcionira</a>
-            <Link href="/kalkulator" onClick={() => setMobileMenuOpen(false)}>Kalkulator</Link>
-            <Link href="/izvodaci" onClick={() => setMobileMenuOpen(false)}>Izvođači</Link>
-            <Link onClick={() => setMobileMenuOpen(false)} className="btn" href={accountHref}>{accountLabel}</Link>
+          <div className={mobileMenuOpen ? "navlinks menu-open" : "navlinks"} aria-label="Glavna navigacija">
+            <div className="mobile-menu-heading">
+              <span className="mobile-menu-eyebrow">DOBRO DOŠAO U RENOVU</span>
+              <strong>Što želiš danas?</strong>
+            </div>
+            <Link className="mobile-nav-item" style={{backgroundColor:"#f7f9f6",color:"#214536",border:"1px solid #e5ebe5",borderRadius:14,boxShadow:"none",textDecoration:"none"}} href="/inspiracija" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small>01</small><strong>Inspiracija</strong></span><span className="mobile-nav-arrow" aria-hidden="true">↗</span></Link>
+            <a className="mobile-nav-item" style={{backgroundColor:"#f7f9f6",color:"#214536",border:"1px solid #e5ebe5",borderRadius:14,boxShadow:"none",textDecoration:"none"}} href="#kako" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small>02</small><strong>Kako funkcionira</strong></span><span className="mobile-nav-arrow" aria-hidden="true">↗</span></a>
+            <Link className="mobile-nav-item" style={{backgroundColor:"#f7f9f6",color:"#214536",border:"1px solid #e5ebe5",borderRadius:14,boxShadow:"none",textDecoration:"none"}} href="/kalkulator" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small>03</small><strong>Kalkulator</strong></span><span className="mobile-nav-arrow" aria-hidden="true">↗</span></Link>
+            <Link className="mobile-nav-item" style={{backgroundColor:"#f7f9f6",color:"#214536",border:"1px solid #e5ebe5",borderRadius:14,boxShadow:"none",textDecoration:"none"}} href="/izvodaci" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small>04</small><strong>Izvođači</strong></span><span className="mobile-nav-arrow" aria-hidden="true">↗</span></Link>
+            <Link onClick={() => setMobileMenuOpen(false)} className="btn mobile-menu-account" href={accountHref}>{accountLabel}<span aria-hidden="true">→</span></Link>
           </div>
         </nav>
       </div>
@@ -137,60 +141,59 @@ export default function Home() {
         @keyframes cinema-zoom{from{transform:scale(1)}to{transform:scale(1.09)}}@keyframes orbit-float{from{transform:translateY(-8px)}to{transform:translateY(25px)}}
         @media(max-width:760px){.contractor-invite{grid-template-columns:1fr;padding:25px 20px;margin-bottom:42px}.contractor-invite-actions{align-items:flex-start;flex-direction:column;gap:13px}.mobile-menu-toggle{display:flex;width:44px;height:44px;min-height:44px;padding:10px;flex-direction:column;justify-content:center;gap:5px;border:1px solid #dfe6dc;border-radius:12px;background:#fff;box-shadow:none}.mobile-menu-toggle span{display:block;width:19px;height:2px;background:#234b3b;border-radius:2px}.home-modern .nav{position:relative;z-index:10}.home-modern .navlinks{display:none;position:absolute;top:calc(100% - 2px);left:0;right:0;width:100%;padding:12px;background:#fff;border:1px solid #e1e8df;border-radius:16px;box-shadow:0 18px 40px rgba(24,52,39,.14);flex-direction:column;align-items:stretch;gap:4px;overflow:visible}.home-modern .navlinks.menu-open{display:flex}.home-modern .navlinks a{padding:11px 12px;border-radius:9px}.home-modern .navlinks a:hover{background:#f1f5ed}.home-modern .navlinks .btn{margin-top:5px;justify-content:center}.cinema-hero{height:680px;min-height:600px}.cinema-content{width:calc(100% - 36px);padding-top:145px}.cinema-content h1{font-size:clamp(43px,11vw,62px);letter-spacing:-2.5px}.cinema-shade{background:linear-gradient(90deg,rgba(9,24,17,.78),rgba(9,24,17,.42)),linear-gradient(0deg,rgba(8,20,14,.55),transparent 55%)}.cinema-bottom{width:calc(100% - 36px);font-size:8px;letter-spacing:1px}.inspiration-section{padding:70px 0 55px}.inspiration-heading{display:block}.inspiration-heading h2,.journey-section>h2{font-size:39px}.inspiration-heading>p{margin-top:18px}.section-index{display:none}.space-tabs{grid-template-columns:repeat(2,1fr)}.space-tab{border-bottom:1px solid #dfe6dc}.space-tab:nth-child(2){border-right:0}.space-tab:nth-child(3),.space-tab:nth-child(4){border-bottom:0}.space-feature{grid-template-columns:1fr;gap:24px}.space-visual{height:310px}.journey-section{padding:50px 0 70px}.journey-grid{grid-template-columns:1fr}.journey-card{padding:23px}.journey-card p{min-height:0}.home-cta{display:block;padding:30px 24px;margin-bottom:42px}.home-cta .btn{margin-top:15px}.home-footer{flex-wrap:wrap}.home-footer>span{order:3;width:100%}}
 
-        /* Production mobile navigation: uniform cards, including iOS Safari touch states */
+
+        /* Final mobile navigation: structured list with identical, tap-proof items */
         @media(max-width:760px){
-          .home-modern .nav{position:relative;z-index:30}
+          .home-modern .nav{position:relative;z-index:50}
           .home-modern .navlinks.menu-open{
-            position:absolute;top:calc(100% + 10px);left:50%;right:auto;
-            transform:translateX(-50%);width:calc(100vw - 32px);max-width:420px;
-            box-sizing:border-box;display:flex;flex-direction:column;
-            align-items:stretch;justify-content:flex-start;gap:8px;
-            padding:14px;background:#fff!important;opacity:1!important;
-            border:1px solid #e6ece4;border-radius:20px;
-            box-shadow:0 18px 48px rgba(16,45,33,.2);
+            position:absolute;top:calc(100% + 12px);left:0;right:0;
+            width:100%;max-width:none;box-sizing:border-box;
+            display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+            gap:9px;padding:17px;background:#fff!important;opacity:1!important;
+            border:1px solid #e7ece6;border-radius:22px;
+            box-shadow:0 20px 50px rgba(18,43,31,.18);
             overflow:hidden;isolation:isolate;
           }
-          .home-modern .navlinks.menu-open>a:not(.btn),
-          .home-modern .navlinks.menu-open>a:not(.btn):link,
-          .home-modern .navlinks.menu-open>a:not(.btn):visited,
-          .home-modern .navlinks.menu-open>a:not(.btn):hover,
-          .home-modern .navlinks.menu-open>a:not(.btn):active,
-          .home-modern .navlinks.menu-open>a:not(.btn):focus,
-          .home-modern .navlinks.menu-open>a:not(.btn):focus-visible{
-            appearance:none;-webkit-appearance:none;
-            display:flex!important;align-items:center;justify-content:flex-start;
-            width:100%;height:50px;min-height:50px;max-height:50px;flex:0 0 50px;
+          .home-modern .mobile-menu-heading{display:flex;flex-direction:column;gap:5px;padding:2px 3px 7px}
+          .home-modern .mobile-menu-eyebrow{font-size:9px;letter-spacing:1.6px;font-weight:800;color:#829187}
+          .home-modern .mobile-menu-heading strong{font-size:20px;letter-spacing:-.5px;color:#183d2e}
+          .home-modern .navlinks.menu-open>a.mobile-nav-item,
+          .home-modern .navlinks.menu-open>a.mobile-nav-item:link,
+          .home-modern .navlinks.menu-open>a.mobile-nav-item:visited,
+          .home-modern .navlinks.menu-open>a.mobile-nav-item:hover,
+          .home-modern .navlinks.menu-open>a.mobile-nav-item:active,
+          .home-modern .navlinks.menu-open>a.mobile-nav-item:focus{
+            display:flex!important;align-items:center;justify-content:space-between;
+            width:100%;min-height:62px;height:62px;max-height:62px;flex:0 0 62px;
             box-sizing:border-box;margin:0;padding:0 15px;
-            background:#f7f9f5!important;color:#29483b!important;
-            border:1px solid #e8eee6!important;border-radius:12px!important;
+            background:#f7f9f6!important;color:#214536!important;
+            border:1px solid #e5ebe5!important;border-radius:14px!important;
             box-shadow:none!important;filter:none!important;transform:none!important;
             opacity:1!important;text-decoration:none!important;
-            font-size:15px;font-weight:650;line-height:1.2;
             transition:none!important;
           }
-          .home-modern .navlinks.menu-open>a:not(.btn)::after{
-            content:"›";margin-left:auto;color:#82978a;font-size:22px;font-weight:400;
-          }
-          .home-modern .navlinks.menu-open>a.btn,
-          .home-modern .navlinks.menu-open>a.btn:link,
-          .home-modern .navlinks.menu-open>a.btn:visited,
-          .home-modern .navlinks.menu-open>a.btn:hover,
-          .home-modern .navlinks.menu-open>a.btn:active,
-          .home-modern .navlinks.menu-open>a.btn:focus{
-            display:flex!important;align-items:center;justify-content:center;
-            width:100%;height:50px;min-height:50px;max-height:50px;flex:0 0 50px;
-            box-sizing:border-box;margin:3px 0 0;padding:0 14px;
+          .home-modern .mobile-nav-item-copy{display:flex;align-items:center;gap:13px;min-width:0}
+          .home-modern .mobile-nav-item-copy small{display:grid;place-items:center;width:27px;height:27px;
+            border-radius:9px;background:#e9efe8;color:#718578;font-size:10px;font-weight:800}
+          .home-modern .mobile-nav-item-copy strong{font-size:15px;font-weight:700;color:#214536}
+          .home-modern .mobile-nav-arrow{font-size:19px;color:#819388}
+          .home-modern .navlinks.menu-open>a.mobile-menu-account,
+          .home-modern .navlinks.menu-open>a.mobile-menu-account:hover,
+          .home-modern .navlinks.menu-open>a.mobile-menu-account:active,
+          .home-modern .navlinks.menu-open>a.mobile-menu-account:focus{
+            display:flex!important;align-items:center;justify-content:space-between;
+            width:100%;min-height:54px;height:54px;max-height:54px;flex:0 0 54px;
+            box-sizing:border-box;margin:4px 0 0;padding:0 17px;
             background:#123f30!important;color:#fff!important;
-            border:0!important;border-radius:14px!important;
-            box-shadow:0 5px 12px rgba(18,63,48,.15)!important;
+            border:0!important;border-radius:15px!important;
+            box-shadow:0 7px 16px rgba(18,63,48,.16)!important;
             opacity:1!important;transform:none!important;text-decoration:none!important;
-            font-size:15px;font-weight:700;transition:none!important;
+            font-size:15px;font-weight:750;transition:none!important;
           }
-          .home-modern .navlinks.menu-open>a:focus-visible{
-            outline:2px solid #83a995;outline-offset:2px;
-          }
+          .home-modern .mobile-menu-account span{font-size:19px}
+          .home-modern .navlinks.menu-open>a:focus-visible{outline:2px solid #83a995;outline-offset:2px}
         }
-        @media(prefers-reduced-motion:reduce){.cinema-video,.cta-orbit{animation:none}.journey-card,.space-visual-image{transition:none}.cinema-video{display:none}}
+
       `}</style>
     </main>
   );
