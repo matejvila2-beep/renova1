@@ -392,6 +392,8 @@ export default function Projekt(){
  const lowestQuote=sortedQuotes[0];
  const averageQuote=comparableQuotes.length?comparableQuotes.reduce((sum,q)=>sum+Number(q.total_eur),0)/comparableQuotes.length:0;
  const plannedCosts=tasks.reduce((sum,task)=>sum+Number(task.estimated_cost_eur||0),0);
+ const recordedExpenseTotal=expenses.reduce((sum,item)=>sum+Number(item.amount_eur||0),0);
+ const budgetDifference=project.budget_eur==null?null:Number(project.budget_eur)-recordedExpenseTotal;
  return <main className="page"><div className="wrap">
   <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><Link href="/dashboard">← Moje renovacije</Link></nav>
   <header className="pagehead"><div className="eyebrow">{project.city} · {project.property_type}</div><h1>{project.title}</h1><p className="muted">{project.area_m2} m² · {projectStatusLabel} · {project.progress_percent}% dovršeno</p><div className="progress"><span style={{width:project.progress_percent+"%"}}/></div></header>
@@ -471,8 +473,8 @@ export default function Projekt(){
   {client&&<section className="section"><h2>Troškovi projekta</h2>
    <div style={{display:"flex",justifyContent:"flex-end",marginBottom:12}}><button type="button" className="light" onClick={exportExpenseReport}>Izvezi izvještaj / Spremi kao PDF</button></div>
    <div className="grid2" style={{marginBottom:16}}>
-    <div className="panel"><small className="muted">Ukupno evidentirano</small><h2 style={{margin:"8px 0"}}>{formatEUR(expenses.reduce((sum,item)=>sum+Number(item.amount_eur||0),0))}</h2><small className="muted">{expenses.length} {expenses.length===1?"trošak":expenses.length<5?"troška":"troškova"}</small></div>
-    <div className="panel"><small className="muted">Preostalo od budžeta</small><h2 style={{margin:"8px 0"}}>{project.budget_eur?formatEUR(Math.max(0,Number(project.budget_eur)-expenses.reduce((sum,item)=>sum+Number(item.amount_eur||0),0))):"—"}</h2><small className="muted">{project.budget_eur?"U odnosu na početni budžet projekta":"Budžet nije zadan"}</small></div>
+    <div className="panel"><small className="muted">Ukupno evidentirano</small><h2 style={{margin:"8px 0"}}>{formatEUR(recordedExpenseTotal)}</h2><small className="muted">{expenses.length} {expenses.length===1?"trošak":expenses.length<5?"troška":"troškova"}</small></div>
+    <div className="panel"><small className="muted">{budgetDifference!==null&&budgetDifference<0?"Prekoračenje budžeta":"Preostalo od budžeta"}</small><h2 style={{margin:"8px 0",color:budgetDifference!==null&&budgetDifference<0?"#9a4b20":"inherit"}}>{budgetDifference===null?"—":formatEUR(Math.abs(budgetDifference))}</h2><small className="muted">{budgetDifference===null?"Budžet nije zadan":budgetDifference<0?"Evidentirani troškovi premašuju početni budžet":"U odnosu na početni budžet projekta"}</small></div>
    </div>
    <div className="panel"><h3>Dodaj trošak</h3><p className="muted">Evidentiraj materijal, radove, opremu i ostale izdatke. Troškove vide članovi projekta.</p>
     <form className="form" onSubmit={addExpense}>
