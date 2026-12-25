@@ -15,7 +15,7 @@ create table if not exists public.project_milestone_dispute_evidence (
  file_size_bytes bigint not null check(file_size_bytes between 1 and 10485760),
  created_at timestamptz not null default now(),
  constraint evidence_filename_length check(char_length(file_name) between 1 and 180),
- constraint evidence_path_matches_project check(storage_path like project_id::text || '/%')
+ constraint evidence_path_matches_project check(storage_path like project_id::text || '/' || dispute_id::text || '/' || uploaded_by::text || '/%')
 );
 create index if not exists project_dispute_evidence_dispute_created_idx
  on public.project_milestone_dispute_evidence(dispute_id,created_at);
