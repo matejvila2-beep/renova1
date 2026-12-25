@@ -57,13 +57,25 @@ export default function ContractorQuoteTemplates({draft,canSave,append}:{draft:T
   }catch{setMessage("Predložak nije dostupan. Provjeri je li RENOVA Pro aktivan.");}
   finally{setBusy(false);}
  }
+ async function remove(){
+  if(!selected||busy)return;
+  const title=templates.find(item=>item.id===selected)?.title;
+  if(!title||!window.confirm("Trajno obrisati predložak „"+title+"”? Stavke iz trenutačne ponude ostat će nepromijenjene."))return;
+  setBusy(true);setMessage("");
+  try{
+   const {data,error}=await createClient().rpc("delete_contractor_quote_template",{template_id:selected});
+   if(error||data!==true)throw Error();
+   setTemplates(current=>current.filter(item=>item.id!==selected));setSelected("");setMessage("Predložak je obrisan.");
+  }catch{setMessage("Predložak nije obrisan. Pokušaj ponovno.");}
+  finally{setBusy(false);}
+ }
  if(!access)return null;
  return <section className="panel" aria-labelledby="quote-template-title" style={{marginBottom:16}}>
   <span className="eyebrow">RENOVA Pro</span>
   <h3 id="quote-template-title">Moji predlošci ponuda</h3>
   <p className="muted">Spremi stavke, količine i cijene za ponovnu upotrebu. Predložak je privatan i ne šalje ponudu klijentu.</p>
   <div className="grid2" style={{gap:12,alignItems:"end"}}>
-   <div className="field"><label htmlFor="saved-quote-template">Spremljeni predložak</label><select id="saved-quote-template" value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Odaberi predložak</option>{templates.map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select><button className="light" type="button" disabled={!selected||busy} onClick={apply}>Dodaj stavke u ponudu</button></div>
+   <div className="field"><label htmlFor="saved-quote-template">Spremljeni predložak</label><select id="saved-quote-template" value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Odaberi predložak</option>{templates.map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select><button className="light" type="button" disabled={!selected||busy} onClick={apply}>Dodaj stavke u ponudu</button><button className="light" type="button" disabled={!selected||busy} onClick={remove}>Obriši odabrani predložak</button></div>
    <div className="field"><label htmlFor="new-quote-template">Naziv novog predloška</label><input id="new-quote-template" maxLength={70} value={name} onChange={e=>setName(e.target.value)} placeholder="Npr. Osnovna adaptacija kupaonice"/><button className="light" type="button" disabled={!canSave||!name.trim()||busy} onClick={save}>Spremi trenutačne stavke</button></div>
   </div>
   {message&&<p role="status">{message}</p>}
