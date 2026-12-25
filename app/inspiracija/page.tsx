@@ -38,12 +38,12 @@ export default function InspiracijaPage() {
   return (
     <main className="page inspiration-page">
       <div className="wrap">
-        <nav className="nav"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><div className="navlinks"><Link href="/kalkulator">Kalkulator</Link><Link href="/izvodaci">Izvođači</Link><Link href="/ai">AI Studio</Link><Link className="btn" href="/novi-projekt">Moj projekt ↗</Link></div></nav>
+        <nav className="nav"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><div className="navlinks"><Link href="/kalkulator">Kalkulator</Link><Link href="/izvodaci">Izvođači</Link><Link className="btn" href="/dashboard">Moje renovacije ↗</Link></div></nav>
         <header className="inspiration-hero">
           <div className="eyebrow">RENOVA / INSPIRACIJA</div>
           <h1>Pronađi ideju.<br /><span>Stvori svoj prostor.</span></h1>
           <p>Otkrij stilove, spremi favorite i pretvori ono što ti se sviđa u konkretan plan renovacije.</p>
-          <div className="inspiration-hero-actions"><Link className="btn lime" href="/ai">Isprobaj svoj prostor u AI Studiju ↗</Link><span>{ideas.length} ideja za početak</span></div>
+          <div className="inspiration-hero-actions"><Link className="btn lime" href="/novi-projekt">Pokreni projekt prema svojoj ideji ↗</Link><span>{ideas.length} ideja za početak</span></div>
         </header>
 
         <section className="inspiration-controls" aria-label="Filtriraj inspiraciju">
@@ -56,10 +56,10 @@ export default function InspiracijaPage() {
           <div className="results-heading"><div><span className="eyebrow">TVOJA SLIJEDEĆA RENOVACIJA</span><h2>{showSaved ? "Tvoje spremljene ideje" : "Ideje koje pokreću promjenu"}</h2></div><span>{visible.length} {visible.length === 1 ? "ideja" : "ideja"}</span></div>
           {visible.length ? <div className="idea-grid">{visible.map((idea, index) => <article className={index === 0 && !showSaved ? "idea-card featured" : "idea-card"} key={idea.id}>
             <div className="idea-image-wrap"><img src={idea.image} alt={idea.title} loading={index > 2 ? "lazy" : "eager"} /><span className="idea-room">{idea.room}</span><button type="button" className={saved.includes(idea.id) ? "save-idea is-saved" : "save-idea"} aria-label={saved.includes(idea.id) ? "Ukloni iz spremljenih ideja" : "Spremi ideju"} aria-pressed={saved.includes(idea.id)} onClick={() => toggleSaved(idea.id)}>{saved.includes(idea.id) ? "♥" : "♡"}</button></div>
-            <div className="idea-info"><div className="idea-style">{idea.style}</div><h3>{idea.title}</h3><p>{idea.note}</p><Link href="/ai">Vizualiziraj svoju verziju ↗</Link></div>
+            <div className="idea-info"><div className="idea-style">{idea.style}</div><h3>{idea.title}</h3><p>{idea.note}</p><Link href="/novi-projekt">Pokreni projekt u ovom stilu ↗</Link></div>
           </article>)}</div> : <div className="empty-saved"><div>♡</div><h3>{showSaved ? "Još nema spremljenih ideja." : "Nema ideja za odabrane filtre."}</h3><p>{showSaved ? "Dodirni srce na ideji koja ti se sviđa i pronaći ćeš je ovdje." : "Pokušaj odabrati drugi prostor ili stil."}</p><button className="btn light" type="button" onClick={() => { setRoom("Sve"); setStyle("Svi stilovi"); setShowSaved(false); }}>Prikaži sve ideje</button></div>}
         </section>
-        <section className="inspiration-next"><div><span className="eyebrow">SLJEDEĆI KORAK</span><h2>Pronašao si inspiraciju?<br />Sada je učini svojom.</h2><p>Učitaj fotografiju svog prostora i istraži kako bi mogao izgledati u odabranom stilu.</p></div><Link className="btn lime" href="/ai">Otvori RENOVA AI Studio ↗</Link></section>
+        <section className="inspiration-next"><div><span className="eyebrow">SLJEDEĆI KORAK</span><h2>Pronašao si inspiraciju?<br />Sada je učini svojom.</h2><p>Odaberi prostor, unesi svoje želje i pripremi plan renovacije koji možeš podijeliti s izvođačima.</p></div><Link className="btn lime" href="/novi-projekt">Kreiraj projekt ↗</Link></section>
         <footer className="inspiration-footer"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><Link href="/o-nama">O nama</Link><span>Bolji prostor počinje dobrom idejom.</span></footer>
       </div>
       <style jsx>{`
