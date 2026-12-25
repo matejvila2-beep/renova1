@@ -84,7 +84,7 @@ export async function processStripeConnectEvent(event: any): Promise<{ duplicate
       if (paymentIntentId) {
         const status = event.type === "charge.dispute.created" ? "disputed"
           : object.status === "won" ? "paid"
-          : object.status === "lost" ? "refunded"
+          : object.status === "lost" ? "disputed"
           : "disputed";
         const { error } = await db.from("project_milestone_payments").update({
           status,
