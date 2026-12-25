@@ -1,6 +1,6 @@
 begin;
 
-select plan(12);
+select plan(16);
 
 select has_table('public', 'contractor_stripe_accounts', 'contractor Stripe account table exists');
 select has_table('public', 'project_milestone_payments', 'milestone payment table exists');
@@ -49,6 +49,19 @@ select ok(
 select ok(
   has_table_privilege('service_role', 'public.stripe_connect_webhook_events', 'SELECT,INSERT,UPDATE,DELETE'),
   'server service role can process webhook events'
+);
+
+select has_column('public', 'project_milestone_payments', 'stripe_refund_id', 'refund Stripe ID is stored');
+select has_column('public', 'project_milestone_payments', 'refund_requested_by', 'refund requester is auditable');
+select has_column('public', 'project_milestone_payments', 'refund_attempt', 'refund attempts are counted for idempotency');
+select ok(
+  exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.project_milestone_payments'::regclass
+      and contype = 'c'
+      and pg_get_constraintdef(oid) like '%refund_pending%'
+  ),
+  'payment status constraint accepts refund_pending'
 );
 
 select * from finish();
