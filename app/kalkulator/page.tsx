@@ -10,12 +10,15 @@ const date=(v:string)=>new Date(v+"T12:00:00").toLocaleDateString("hr-HR");
 function confidence(v:string,n:number){if(v==="high"&&n>=10)return "Visoka pouzdanost";if(v==="medium"&&n>=3)return "Srednja pouzdanost";return "Ograničen uzorak";}
 export default function Kalkulator(){
  const [rows,setRows]=useState<Benchmark[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
+ const [regionPicked,setRegionPicked]=useState(false);
  const [region,setRegion]=useState("Osijek"),[category,setCategory]=useState("Sve kategorije"),[selected,setSelected]=useState(""),[quantity,setQuantity]=useState("1"),[estimate,setEstimate]=useState<EstimateLine[]>([]),[quantityDrafts,setQuantityDrafts]=useState<Record<string,string>>({}),[addedMessage,setAddedMessage]=useState("");
  useEffect(()=>{let active=true;(async()=>{try{const db=createClient();const {data,error}=await db.from("price_benchmarks").select("id,category,item_name,unit,region,price_min_eur,price_max_eur,scope,includes,excludes,source_name,source_url,source_type,observed_on,valid_until,confidence,sample_count,price_is_floor").eq("is_active",true).or("valid_until.is.null,valid_until.gte."+new Date().toISOString().slice(0,10)).order("observed_on",{ascending:false});if(error)throw error;if(active)setRows((data||[]) as Benchmark[]);}catch(e){if(active)setError(e instanceof Error?e.message:"Ne mogu učitati provjerene izvore cijena.");}finally{if(active)setLoading(false);}})();return()=>{active=false;}},[]);
  const regions=useMemo(()=>Array.from(new Set([...CROATIAN_CITIES,...rows.map(r=>r.region)])).sort((a,b)=>a.localeCompare(b,"hr")),[rows]);
  const categories=useMemo(()=>["Sve kategorije",...Array.from(new Set(rows.map(r=>r.category))).sort((a,b)=>a.localeCompare(b,"hr"))],[rows]);
  const available=useMemo(()=>[...rows.filter(r=>r.region===region),...(region==="Hrvatska"?[]:rows.filter(r=>r.region==="Hrvatska"))].filter(r=>category==="Sve kategorije"||r.category===category),[rows,region,category]);
  const current=available.find(r=>r.id===selected)||available[0];
+ const projectCity=regionPicked&&CROATIAN_CITIES.some(city=>city===region)?region:"";
+ const projectHref=projectCity?"/novi-projekt?city="+encodeURIComponent(projectCity):"/novi-projekt";
  const hasLocalData=rows.some(r=>r.region===region&&(category==="Sve kategorije"||r.category===category));
  const validQuantity=Number.isFinite(Number(quantity))&&Number(quantity)>0&&Number(quantity)<=1000000;
  const totals=estimate.reduce((a,line)=>({min:a.min+Number(line.benchmark.price_min_eur)*line.quantity,max:a.max+Number(line.benchmark.price_max_eur)*line.quantity}),{min:0,max:0});
@@ -25,12 +28,12 @@ export default function Kalkulator(){
  function updateQuantity(key:string,value:string){setQuantityDrafts(drafts=>({...drafts,[key]:value}));if(value==="")return;const n=Number(value);if(!Number.isFinite(n)||n<=0||n>1000000)return;setEstimate(items=>items.map(line=>line.key===key?{...line,quantity:n}:line));}
  function normalizeQuantity(key:string){setQuantityDrafts(drafts=>{const next={...drafts};delete next[key];return next;});setEstimate(items=>items.map(line=>line.key===key?{...line,quantity:line.quantity>0?line.quantity:1}:line));}
  return <main className="page"><div className="wrap">
-  <nav className="nav calc-no-print"><Link className="logo" href="/">RENOVA<span>.</span></Link><div className="navlinks"><Link href="/">Početna</Link><Link href="/novi-projekt">Novi projekt</Link><Link href="/dashboard">Moje renovacije</Link></div></nav>
+  <nav className="nav calc-no-print"><Link className="logo" href="/">RENOVA<span>.</span></Link><div className="navlinks"><Link href="/">Početna</Link><Link href={projectHref}>Novi projekt</Link><Link href="/dashboard">Moje renovacije</Link></div></nav>
   <header className="pagehead calc-intro"><div className="eyebrow">RENOVA · tržišni podaci · Hrvatska</div><h1>Kalkulator troškova renovacije.</h1><p className="muted">Složi vlastiti popis radova i dobij raspon troška prema objavljenim cijenama. Lokalni podaci prikazuju se odvojeno od nacionalnih referenci. Svaka stavka ima izvor, datum i oznaku kvalitete uzorka.</p><div className="calc-actions calc-no-print"><span className="calc-tag">Bez izmišljenih cijena</span><span className="calc-tag">Izvor uz svaku stavku</span><span className="calc-tag">Prilagođeno mobitelu</span></div></header>
   {error&&<div className="notice error">{error}</div>}
   <div className="calc-shell">
    <section className="calc-main"><div className="panel"><h2 style={{fontFamily:"Manrope",marginTop:0}}>1. Odaberi područje i vrstu radova</h2>
-    <div className="calc-toolbar"><div className="field"><label htmlFor="calc-region">Grad / područje</label><select id="calc-region" value={region} onChange={e=>{setRegion(e.target.value);setSelected("");}} disabled={loading||!regions.length}>{regions.map(v=><option key={v}>{v}</option>)}</select></div><div className="field"><label htmlFor="calc-category">Kategorija radova</label><select id="calc-category" value={category} onChange={e=>{setCategory(e.target.value);setSelected("");}}>{categories.map(v=><option key={v}>{v}</option>)}</select></div></div>
+    <div className="calc-toolbar"><div className="field"><label htmlFor="calc-region">Grad / područje</label><select id="calc-region" value={region} onChange={e=>{setRegion(e.target.value);setRegionPicked(true);setSelected("");}} disabled={loading||!regions.length}>{regions.map(v=><option key={v}>{v}</option>)}</select></div><div className="field"><label htmlFor="calc-category">Kategorija radova</label><select id="calc-category" value={category} onChange={e=>{setCategory(e.target.value);setSelected("");}}>{categories.map(v=><option key={v}>{v}</option>)}</select></div></div>
     {loading?<p className="muted">Učitavam aktivne cjenike i provjerene izvore…</p>:available.length===0?<div className="notice"><strong>Nema aktivnog cjenika za ovaj odabir.</strong><p className="muted">Ne prikazujemo proizvoljnu cijenu. Trenutačno u bazi nema odgovarajućeg lokalnog ni nacionalnog zapisa.</p></div>:<>
      {!hasLocalData&&region!=="Hrvatska"&&<div className="notice" role="status">Za {region} trenutačno nemamo dovoljno zasebnih lokalnih zapisa za odabranu kategoriju. Prikazujemo samo nacionalne reference, jasno označene kao orijentir — ne kao lokalnu cijenu.</div>}
      <div className="field" style={{marginTop:16}}><label htmlFor="calc-item">Stavka radova</label><select id="calc-item" value={current?.id||""} onChange={e=>setSelected(e.target.value)}>{available.map(r=><option key={r.id} value={r.id}>{r.item_name} · {r.region==="Hrvatska"?"Nacionalni podatak":r.region}</option>)}</select></div>
@@ -55,6 +58,10 @@ export default function Kalkulator(){
    </div></aside>
   </div>
    <section className="section calc-no-print"><h2>Kako čitati procjenu</h2><div className="list"><div className="item"><div><strong>Raspon, ne obećanje cijene</strong><p className="muted">Ukupni iznos je zbroj donjih i gornjih granica iz objavljenih izvora. Konačnu cijenu potvrđuje izvođač nakon pregleda prostora.</p></div></div><div className="item"><div><strong>Regionalna i nacionalna cijena nisu isto</strong><p className="muted">Lokalni podaci imaju jasno označeno područje. Nacionalni podaci služe samo kao usporedba.</p></div></div><div className="item"><div><strong>Uzorak je važan</strong><p className="muted">Jedan javni izvor nije isto što i deset prihvaćenih ponuda. Zato prikazujemo broj uzoraka i razinu pouzdanosti.</p></div></div></div></section>
-  <div className="panel calc-no-print" style={{marginTop:22}}><h3>Imaš ponudu ili cjenik?</h3><p className="muted">Stvarne, usporedive ponude pomažu RENOVA-i graditi kvalitetniju bazu tržišnih cijena. Objavljene cijene nikad ne prikazujemo kao potvrđenu ponudu izvođača.</p><Link className="btn" href="/prijava">Pokreni projekt ↗</Link></div>
+  <section className="panel calc-no-print" aria-labelledby="calc-next-title" style={{marginTop:22}}>
+   <div className="eyebrow">Sljedeći korak</div><h2 id="calc-next-title">Od procjene do projekta</h2>
+   <p className="muted">{projectCity?<>Prenijet ćemo grad <strong>{projectCity}</strong>. </>:null}Procjena ostaje u kalkulatoru. Ako je želiš zadržati, spremi je kao PDF prije nastavka. U projektu sam postavljaš budžet.</p>
+   <Link className="btn lime" href={projectHref}>Pripremi projekt ↗</Link>
+  </section>
  </div></main>;
 }
