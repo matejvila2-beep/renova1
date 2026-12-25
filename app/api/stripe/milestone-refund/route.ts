@@ -92,9 +92,13 @@ export async function POST(request: Request) {
       }
     }
 
-    let refundAttempt = Math.max(1, Number(payment.refund_attempt || 0));
+    let refundAttempt = Number(payment.refund_attempt || 0);
     if (!retryPending) {
       refundAttempt += 1;
+    } else {
+      refundAttempt = Math.max(1, refundAttempt);
+    }
+    if (!retryPending) {
       const now = new Date().toISOString();
       const { data: locked, error: lockError } = await context.db
         .from("project_milestone_payments")
