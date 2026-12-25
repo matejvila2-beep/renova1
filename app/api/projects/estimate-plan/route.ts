@@ -181,8 +181,8 @@ export async function POST(request: Request) {
     for (let phaseIndex = 0; phaseIndex < sortedPhases.length; phaseIndex++) {
       const phase = sortedPhases[phaseIndex];
       if (!Array.isArray(phase.tasks) || phase.tasks.length < 1) continue;
-      const taskCosts: { min: number; max: number }[] = [];
       const safeTasks: any[] = [];
+      const sequenceBuckets = new Map<number, { workMin: number; workMax: number; waitMin: number; waitMax: number }>();
       let phaseWorkMin = 0, phaseWorkMax = 0, phaseWaitMin = 0, phaseWaitMax = 0;
       for (const raw of phase.tasks.slice(0, 8)) {
         const title = cleanText(raw.title, 140);
@@ -216,8 +216,9 @@ export async function POST(request: Request) {
             observed_on: row.observed_on, confidence: row.confidence, sample_count: row.sample_count, price_is_floor: row.price_is_floor,
           }));
         } else hasUnknownCost = true;
+        const taskSequence = Math.max(1, Math.min(8, Math.round(Number(raw.sequence) || 1)));
         const safeTask = {
-          title, category, unit, quantity: round(quantity),
+          title, category, unit, quantity: round(quantity), sequence: taskSequence,
           work_days_min: workMin, work_days_max: workMax,
           waiting_days_min: waitMin, waiting_days_max: waitMax,
           rationale: cleanText(raw.rationale, 400),
@@ -226,13 +227,19 @@ export async function POST(request: Request) {
           duration_confidence: norm?.confidence || "low",
         };
         safeTasks.push(safeTask);
-        if (costMin !== null && costMax !== null) taskCosts.push({ min: costMin, max: costMax });
-        phaseWorkMin = Math.max(phaseWorkMin, workMin);
-        phaseWorkMax = Math.max(phaseWorkMax, workMax);
-        phaseWaitMin = Math.max(phaseWaitMin, waitMin);
-        phaseWaitMax = Math.max(phaseWaitMax, waitMax);
+        const bucket = sequenceBuckets.get(taskSequence) || { workMin: 0, workMax: 0, waitMin: 0, waitMax: 0 };
+        bucket.workMin = Math.max(bucket.workMin, workMin);
+        bucket.workMax = Math.max(bucket.workMax, workMax);
+        bucket.waitMin = Math.max(bucket.waitMin, waitMin);
+        bucket.waitMax = Math.max(bucket.waitMax, waitMax);
+        sequenceBuckets.set(taskSequence, bucket);
       }
       if (!safeTasks.length) continue;
+      const orderedBuckets = [...sequenceBuckets.entries()].sort((a, b) => a[0] - b[0]);
+      phaseWorkMin = orderedBuckets.reduce((sum, [, bucket]) => sum + bucket.workMin, 0);
+      phaseWorkMax = orderedBuckets.reduce((sum, [, bucket]) => sum + bucket.workMax, 0);
+      phaseWaitMin = orderedBuckets.reduce((sum, [, bucket]) => sum + bucket.waitMin, 0);
+      phaseWaitMax = orderedBuckets.reduce((sum, [, bucket]) => sum + bucket.waitMax, 0);
       const phaseCostMin = safeTasks.every((t: any) => t.estimated_cost_min_eur !== null)
         ? round(safeTasks.reduce((sum: number, item: any) => sum + Number(item.estimated_cost_min_eur), 0)) : null;
       const phaseCostMax = safeTasks.every((t: any) => t.estimated_cost_max_eur !== null)
@@ -252,7 +259,8 @@ export async function POST(request: Request) {
       };
       phaseRows.push(phaseObject);
       for (const task of safeTasks) {
-        const startOffset = phaseStartOffset;
+        const preceding = orderedBuckets.filter(([sequence]) => sequence < task.sequence).reduce((sum, [, bucket]) => sum + bucket.workMax + bucket.waitMax, 0);
+        const startOffset = phaseStartOffset + preceding;
         const endOffset = startOffset + task.work_days_max + task.waiting_days_max;
         taskRows.push({
           project_id: projectId, created_by: user.id,
