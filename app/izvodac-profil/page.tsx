@@ -15,10 +15,14 @@ export default function IzvodacProfil(){
  useEffect(()=>{setEmailConfirmed(new URLSearchParams(window.location.search).get("potvrda")==="uspjeh");(async()=>{try{const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user){location.href="/prijava";return;}const [{data:p,error:pe},{data:cp,error:ce}]=await Promise.all([db.from("profiles").select("role,phone,city").eq("id",user.id).single(),db.from("contractor_profiles").select("*").eq("user_id",user.id).maybeSingle()]);if(pe)throw pe;if(ce)throw ce;if(p.role!=="contractor"){location.href="/dashboard";return;}const primaryCity=p.city||cp?.service_areas?.[0]||"";setPhone(p.phone||"");setCity(primaryCity);setCompany(cp?.company_name||"");setDescription(cp?.description||"");setServices((cp?.services||[]).join(", "));setAreas((cp?.service_areas||[]).filter((value:string)=>value.trim().toLocaleLowerCase("hr-HR")!==primaryCity.trim().toLocaleLowerCase("hr-HR")).join(", "));setWebsite(cp?.website||"");setLogoPath(cp?.logo_path||null);setPortfolioPaths(cp?.portfolio_paths||[]);}catch(e){setMessage(e instanceof Error?e.message:"Ne mogu učitati profil.");}finally{setBusy(false);}})();},[]);
  async function save(e:React.FormEvent){
   e.preventDefault();setSaving(true);setMessage("");
+  const uploadedPaths:string[]=[];let cleanupWarning="";
   try{
    const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("Prijava je istekla.");
-   const primaryCity=city.trim();if(!primaryCity||primaryCity.length>100)throw new Error("Unesi svoj matični grad.");
-   const serviceList=splitList(services).slice(0,20);if(!serviceList.length)throw new Error("Unesi barem jednu uslugu.");
+   const primaryCity=city.trim();if(!primaryCity||primaryCity.length>100)throw new Error("Unesi svoj matični grad (najviše 100 znakova).");
+   const cleanCompany=company.trim();if(cleanCompany.length<2||cleanCompany.length>120)throw new Error("Naziv tvrtke mora imati između 2 i 120 znakova.");
+   if(phone.trim().length>40)throw new Error("Broj telefona može imati najviše 40 znakova.");
+   if(website.trim().length>255)throw new Error("Web adresa može imati najviše 255 znakova.");
+   const serviceList=splitList(services).slice(0,20);if(!serviceList.length)throw new Error("Unesi barem jednu uslugu.");if(serviceList.some(value=>value.length>80))throw new Error("Naziv pojedine usluge može imati najviše 80 znakova.");
    const enteredAreas=splitList(areas);
    const areaMap=new Map<string,string>();
    [primaryCity,...enteredAreas].forEach(value=>{const clean=value.trim();if(clean)areaMap.set(clean.toLocaleLowerCase("hr-HR"),clean);});
@@ -29,16 +33,20 @@ export default function IzvodacProfil(){
    if(logoFile&&(!allowedTypes.includes(logoFile.type)||logoFile.size>5*1024*1024))throw new Error("Logotip mora biti JPG, PNG ili WEBP i manji od 5 MB.");
    if(galleryFiles.some(file=>!allowedTypes.includes(file.type)||file.size>5*1024*1024))throw new Error("Svaka fotografija mora biti JPG, PNG ili WEBP i manja od 5 MB.");
    if(portfolioPaths.length+galleryFiles.length>12)throw new Error("Galerija može imati najviše 12 fotografija. Ukloni postojeće fotografije prije dodavanja novih.");
-   const upload=async(file:File,kind:string)=>{const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";const path=user.id+"/"+kind+"/"+crypto.randomUUID()+"."+ext;const {error}=await db.storage.from("contractor-media").upload(path,file,{contentType:file.type,upsert:false});if(error)throw error;return path;};
+   const upload=async(file:File,kind:string)=>{const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";const path=user.id+"/"+kind+"/"+crypto.randomUUID()+"."+ext;const {error}=await db.storage.from("contractor-media").upload(path,file,{contentType:file.type,upsert:false});if(error)throw error;uploadedPaths.push(path);return path;};
    let nextLogo=logoPath;let nextPortfolio=[...portfolioPaths];
    if(logoFile)nextLogo=await upload(logoFile,"logo");
    for(const file of galleryFiles)nextPortfolio.push(await upload(file,"portfolio"));
    const {error:profileError}=await db.from("profiles").update({phone:phone.trim()||null,city:primaryCity}).eq("id",user.id);if(profileError)throw profileError;
-   const {error}=await db.from("contractor_profiles").upsert({user_id:user.id,company_name:company.trim(),description:description.trim()||null,services:serviceList,service_areas:areaList,website:safeWebsite,logo_path:nextLogo,portfolio_paths:nextPortfolio},{onConflict:"user_id"});if(error)throw error;
-   if(logoFile&&logoPath)await db.storage.from("contractor-media").remove([logoPath]);
+   const {error}=await db.from("contractor_profiles").upsert({user_id:user.id,company_name:cleanCompany,description:description.trim()||null,services:serviceList,service_areas:areaList,website:safeWebsite,logo_path:nextLogo,portfolio_paths:nextPortfolio},{onConflict:"user_id"});if(error)throw error;
+   if(logoFile&&logoPath){const {error:removeError}=await db.storage.from("contractor-media").remove([logoPath]);if(removeError)cleanupWarning="Profil je spremljen, ali stari logotip nije automatski uklonjen. Pokušaj ponovno kasnije.";}
    setLogoPath(nextLogo);setPortfolioPaths(nextPortfolio);setLogoFile(null);setGalleryFiles([]);
-   setAreas(areaList.slice(1).join(", "));setMessage("Profil izvođača i fotografije uspješno su spremljeni.");
-  }catch(e){setMessage(e instanceof Error?e.message:"Ne mogu spremiti profil.");}
+   setAreas(areaList.slice(1).join(", "));setMessage(cleanupWarning||"Profil izvođača i fotografije uspješno su spremljeni.");
+  }catch(e){
+   const db=createClient();
+   if(uploadedPaths.length){const {error:cleanupError}=await db.storage.from("contractor-media").remove(uploadedPaths);if(cleanupError)setMessage("Spremanje nije uspjelo, a privremene fotografije nisu automatski uklonjene. "+(e instanceof Error?e.message:"Pokušaj ponovno."));else setMessage(e instanceof Error?e.message:"Ne mogu spremiti profil.");}
+   else setMessage(e instanceof Error?e.message:"Ne mogu spremiti profil.");
+  }
   finally{setSaving(false);}
  }
  return <main className="page"><div className="wrap"><nav className="nav"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><Link href="/dashboard">← Moje renovacije</Link></nav><header className="pagehead"><div className="eyebrow">Predstavi svoj posao</div><h1>Profil izvođača</h1><p className="muted">Matični grad prikazujemo prvi. Dodaj sve gradove u kojima tvoja tvrtka pruža usluge — možeš ih kasnije promijeniti.</p></header><div className="panel">{emailConfirmed&&<div className="notice" role="status" style={{marginBottom:18}}>E-mail adresa uspješno je potvrđena. Dovrši svoj profil kako bi te klijenti mogli pronaći.</div>}{busy?<p className="muted">Učitavam profil…</p>:<form className="form" onSubmit={save}>
