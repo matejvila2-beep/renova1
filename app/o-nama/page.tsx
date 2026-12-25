@@ -53,7 +53,7 @@ export default function AboutPage() {
               jednom mjestu — od prve ideje do povezivanja s izvođačima.
             </p>
             <div className="about-actions">
-              <Link className="btn lime" href="/prijava?role=client&next=%2Fnovi-projekt">Pokreni svoj projekt ↗</Link>
+              <Link className="btn lime" href="/novi-projekt">Pokreni svoj projekt ↗</Link>
               <Link className="btn light" href="/kalkulator">Istraži kalkulator</Link>
             </div>
           </div>
@@ -107,9 +107,9 @@ export default function AboutPage() {
         <section className="about-cta">
           <div className="eyebrow">Tvoj sljedeći korak</div>
           <h2>Spreman za bolji početak renovacije?</h2>
-          <p>Otvori RENOVA račun i pretvori svoju ideju u projekt koji možeš planirati.</p>
+          <p>Za početak upiši grad i odaberi prostor. Račun ti treba tek kad želiš pohraniti projekt ili poslati upit.</p>
           <div className="about-actions">
-            <Link className="btn lime" href="/prijava?role=client&next=%2Fnovi-projekt">Započni kao klijent ↗</Link>
+            <Link className="btn lime" href="/novi-projekt">Započni kao klijent ↗</Link>
             <Link className="btn light" href="/prijava?role=contractor">Pridruži se kao izvođač</Link>
           </div>
         </section>

@@ -51,15 +51,32 @@ const templates:Record<string,{phase:string;title:string;weight:number;days:numb
   {phase:"Ostalo",title:"Podešavanje, testiranje i čišćenje",weight:1,days:18,duration:1}
  ]
 };
+const starterScopes:Record<string,readonly (readonly [string,string])[]>={
+ Kupaonica:[["plocice","Pločice"],["instalacije","Instalacije"],["sanitarije","Sanitarije"],["cijela","Cijela kupaonica"]],
+ Kuhinja:[["elementi","Kuhinjski elementi"],["pod","Pod i zidovi"],["instalacije","Instalacije"],["cijela","Cijela kuhinja"]],
+ Stan:[["pod","Podovi"],["zidovi","Zidovi"],["instalacije","Instalacije"],["cijeli","Cijeli stan"]],
+ "Kuća":[["interijer","Unutarnji radovi"],["fasada","Fasada"],["krov","Krov"],["instalacije","Instalacije"]],
+};
+function validStarterScopes(raw:string|null,room:string){const options=Object.hasOwn(starterScopes,room)?starterScopes[room]:starterScopes.Stan;const requested=(raw||"").split(",");return options.filter(([id])=>requested.includes(id)).slice(0,3);}
+function validStarterArea(raw:string|null){if(!raw||!/^\d{1,4}(?:[.,]\d{1,2})?$/.test(raw))return "";const value=Number(raw.replace(",","."));return value>=1&&value<=1000?String(value):"";}
 function addDays(date:Date,days:number){const next=new Date(date);next.setDate(next.getDate()+days);const year=next.getFullYear();const month=String(next.getMonth()+1).padStart(2,"0");const day=String(next.getDate()).padStart(2,"0");return year+"-"+month+"-"+day;}
 export default function NoviProjekt(){
  const [targetContractor,setTargetContractor]=useState<string|null>(null);const [targetName,setTargetName]=useState("");const [contractors,setContractors]=useState<{user_id:string;company_name:string;service_areas:string[];services:string[]}[]>([]);const [selectedContractors,setSelectedContractors]=useState<string[]>([]);
  const [title,setTitle]=useState("");const [type,setType]=useState("Stan");const [city,setCity]=useState("");const [area,setArea]=useState("");const [budget,setBudget]=useState("");const [description,setDescription]=useState("");const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);
  const [inspirationTitle,setInspirationTitle]=useState("");
  const [pilotIntent,setPilotIntent]=useState(false);
+ const [starterScope,setStarterScope]=useState<string[]>([]);
+ const [briefCopy,setBriefCopy]=useState<{text:string;status:"copied"|"manual"}|null>(null);
  const [authState,setAuthState]=useState<"checking"|"guest"|"ready"|"error">("checking");
  const [loginHref,setLoginHref]=useState("/prijava?role=client&next=%2Fnovi-projekt");
- function projectLoginHref(){return "/prijava?role=client&next="+encodeURIComponent("/novi-projekt"+window.location.search);}
+ function projectLoginHref(){
+  const target=new URL(window.location.href);
+  const scope=validStarterScopes(target.searchParams.get("scope"),target.searchParams.get("room")||"Stan").map(([key])=>key);
+  const surface=validStarterArea(target.searchParams.get("surface"));
+  if(scope.length)target.searchParams.set("scope",scope.join(","));else target.searchParams.delete("scope");
+  if(surface)target.searchParams.set("surface",surface);else target.searchParams.delete("surface");
+  return "/prijava?role=client&next="+encodeURIComponent("/novi-projekt"+target.search);
+ }
  function cleanCityName(value:string){return value.trim().replace(/\s+/g," ").normalize("NFC").slice(0,100);}
  function cityKey(value:string){return cleanCityName(value).toLocaleLowerCase("hr").normalize("NFD").replace(/\p{Diacritic}/gu,"").replace(/đ/g,"d");}
  function chooseStarterCity(value:string){
@@ -75,8 +92,32 @@ export default function NoviProjekt(){
   setType(room);
   const target=new URL(window.location.href);
   target.searchParams.set("room",room);
+  if(room!==type){setStarterScope([]);target.searchParams.delete("scope");}
   window.history.replaceState(window.history.state,"",target.pathname+target.search);
   setLoginHref(projectLoginHref());
+ }
+ function updateStarterBrief(ids:string[],areaInput:string){
+  setStarterScope(ids);setArea(areaInput);
+  const target=new URL(window.location.href);
+  if(ids.length)target.searchParams.set("scope",ids.join(","));else target.searchParams.delete("scope");
+  const checkedArea=validStarterArea(areaInput);
+  if(checkedArea)target.searchParams.set("surface",checkedArea);else target.searchParams.delete("surface");
+  window.history.replaceState(window.history.state,"",target.pathname+target.search);
+  setLoginHref(projectLoginHref());
+ }
+ const copyCity=cleanCityName(city);
+ const copyCityLabel=/^\p{L}[\p{L}\p{M} .'’\-]*$/u.test(copyCity)?copyCity:"";
+ const copyArea=validStarterArea(area);
+ const copyScopes=validStarterScopes(starterScope.join(","),type).map(([,label])=>label);
+ const copyRoom=Object.hasOwn(starterScopes,type)?type:"Stan";
+ const starterCopyText=[`Vrsta prostora: ${copyRoom}`,copyCityLabel?`Grad: ${copyCityLabel}`:"",copyArea?`Okvirna površina: ${copyArea.replace(".",",")} m²`:"",copyScopes.length?`Planirani radovi: ${copyScopes.join(", ")}`:""].filter(Boolean).join("\n");
+ const visibleBriefCopy=briefCopy?.text===starterCopyText?briefCopy:null;
+ async function copyStarterBrief(){
+  try{
+   if(!navigator.clipboard?.writeText)throw Error("Clipboard unavailable");
+   await navigator.clipboard.writeText(starterCopyText);
+   setBriefCopy({text:starterCopyText,status:"copied"});
+  }catch{setBriefCopy({text:starterCopyText,status:"manual"});}
  }
  const preview=templates[type]||templates.Stan;
  useEffect(()=>{let active=true;setLoginHref(projectLoginHref());
@@ -86,7 +127,14 @@ export default function NoviProjekt(){
   return()=>{active=false;};
  },[]);
  useEffect(()=>{let active=true;const params=new URLSearchParams(window.location.search);const ideaTitle=(params.get("idea")||"").trim().slice(0,100);const ideaStyle=(params.get("style")||"").trim().slice(0,60);const ideaRoom=params.get("room");
- if(ideaTitle){setInspirationTitle(ideaTitle);setTitle("Renovacija: "+ideaTitle);setDescription("Inspiracija: "+ideaTitle+(ideaStyle?" ("+ideaStyle+")":"")+".");}
+ const optionsRoom=ideaRoom&&Object.hasOwn(starterScopes,ideaRoom)?ideaRoom:"Stan";
+ const scope=validStarterScopes(params.get("scope"),optionsRoom);
+ setStarterScope(scope.map(([key])=>key));
+ const starterArea=validStarterArea(params.get("surface"));
+ if(starterArea)setArea(current=>current||starterArea);
+ if(ideaTitle){setInspirationTitle(ideaTitle);setTitle("Renovacija: "+ideaTitle);}
+ const details=[ideaTitle?"Inspiracija: "+ideaTitle+(ideaStyle?" ("+ideaStyle+")":"")+".":"",scope.length?"Planirani radovi: "+scope.map(([,label])=>label).join(", ")+".":""].filter(Boolean).join("\n");
+ if(details)setDescription(current=>current||details);
  if(ideaRoom==="Kuhinja"||ideaRoom==="Kupaonica"||ideaRoom==="Stan"||ideaRoom==="Kuća")setType(ideaRoom);
  const handoffCity=cleanCityName(params.get("city")||"");
  if(handoffCity)setCity(handoffCity);
@@ -127,8 +175,18 @@ export default function NoviProjekt(){
     <p>{inspirationTitle?"Ponesi odabranu ideju u projekt i prilagodi je svom prostoru.":"Opiši prostor, pripremi okvirni plan i odluči kome želiš poslati upit."}</p>
     {!pilotIntent&&<div className="start-city"><label htmlFor="starter-city">U kojem je gradu projekt?</label><input id="starter-city" type="text" autoComplete="address-level2" placeholder="Npr. Osijek" maxLength={100} value={city} onChange={e=>chooseStarterCity(e.target.value)}/></div>}
     {!pilotIntent&&<fieldset className="start-rooms"><legend>Što renoviraš?</legend><div>{["Kupaonica","Kuhinja","Stan","Kuća"].map(room=><button type="button" key={room} aria-pressed={type===room} onClick={()=>chooseStarterRoom(room)}>{room}</button>)}</div></fieldset>}
+    {!pilotIntent&&<details className="starter-brief" open={starterScope.length>0||!!area||undefined}><summary>Opseg radova <span>(neobavezno)</span></summary>
+     <fieldset className="start-rooms"><legend>Odaberi do tri stavke</legend><div>{(starterScopes[type]||starterScopes.Stan).map(([id,label])=><button type="button" key={id} aria-pressed={starterScope.includes(id)} disabled={!starterScope.includes(id)&&starterScope.length>=3} onClick={()=>updateStarterBrief(starterScope.includes(id)?starterScope.filter(x=>x!==id):[...starterScope,id],area)}>{label}</button>)}</div></fieldset>
+     <div className="start-city"><label htmlFor="starter-brief-area">Okvirna površina (m²)</label><input id="starter-brief-area" inputMode="decimal" maxLength={7} placeholder="Npr. 18" value={area} onChange={e=>updateStarterBrief(starterScope,e.target.value)} aria-invalid={area&&!validStarterArea(area)?true:undefined} aria-describedby="starter-area-help"/><small id="starter-area-help">{area&&!validStarterArea(area)?"Za ovaj korak upiši od 1 do 1000 m² ili ostavi prazno.":"Možeš je unijeti i kasnije."}</small></div>
+    </details>}
     <Link className="btn lime start-primary" href={loginHref}>Prijavi se ili izradi račun <span aria-hidden="true">↗</span></Link>
     <small>Vratit ćeš se na ovaj korak s već odabranim podacima.</small>
+    {!pilotIntent&&(copyCityLabel||copyArea||copyScopes.length>0)&&<div className="starter-copy">
+     <button type="button" className="light" onClick={()=>void copyStarterBrief()}>Kopiraj kratki opis</button>
+     <small>Tekst kopiraš na svoj uređaj. RENOVA ga ne šalje niti dodatno sprema.</small>
+     <div role="status">{visibleBriefCopy?.status==="copied"?"Kratki opis je kopiran.":visibleBriefCopy?.status==="manual"?"Automatsko kopiranje nije uspjelo. Označi i kopiraj tekst ispod.":""}</div>
+     {visibleBriefCopy?.status==="manual"&&<label>Kratki opis za ručno kopiranje<textarea readOnly rows={4} value={starterCopyText} onFocus={e=>e.currentTarget.select()}/></label>}
+    </div>}
    </div>
    <div className="project-start-steps">
     <h3>Što slijedi?</h3>
@@ -146,6 +204,8 @@ export default function NoviProjekt(){
     .project-start-main p{color:#e1ede5;max-width:39ch;line-height:1.55;margin:0 0 1.25em}
     .project-start-main small{display:block;color:#e1ede5;margin-top:12px;line-height:1.5}
     .start-city{display:grid;gap:6px;margin:0 0 16px}.start-city label{font-weight:700;font-size:.85rem}.start-city input{width:100%;min-height:44px;background:white;color:#173d2e;border:1px solid #799685;border-radius:12px;padding:8px 12px;font-size:16px}.start-city input:focus-visible{outline:2px solid #dbf78b;outline-offset:2px}
+    .starter-copy{margin-top:14px;padding-top:12px;border-top:1px solid #799685}.starter-copy button{min-height:44px}.starter-copy small{margin-top:8px}.starter-copy [role=status]:not(:empty){margin-top:8px;font-size:.875rem}.starter-copy label{display:grid;gap:6px;margin-top:8px;font-size:.875rem}.starter-copy textarea{width:100%;border-radius:8px;padding:8px;font-size:16px}
+    .starter-brief{margin:0 0 16px;padding:0 10px;border:1px solid #799685;border-radius:12px}.starter-brief summary{padding:10px 0;min-height:44px;cursor:pointer;font-size:.85rem;font-weight:700}.starter-brief summary span{font-weight:400}.starter-brief button:disabled{opacity:.55}.starter-brief .start-city small{margin-top:0}
     .start-rooms{border:0;padding:0;margin:0 0 16px;min-width:0}
     .start-rooms legend{padding:0 0 6px;font-weight:700;font-size:.85rem}
     .start-rooms>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
