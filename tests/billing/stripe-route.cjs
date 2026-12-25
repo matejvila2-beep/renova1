@@ -14,7 +14,9 @@ const response=(body,opts)=>new Response(JSON.stringify(body),{status:opts?.stat
 const db=(url,key)=>{assert.equal(key,"fixture-server"); return {rpc:async (name,args)=>{calls.push({name,args});return {error:null};}}};
 const mockFetch=async url=>{apiCalls.push(url);return response(sub);};
 const src=stripTypeScriptTypes(webSrc).replace(/^import .*$/gm,"").replace(/^export /gm,"");
-const post=new Function("NextResponse","Stripe","createClient","getBillingPilot","fetch",src+"\nreturn POST;")({json:response},Stripe,db,cfg,mockFetch);
+const riskSrc=stripTypeScriptTypes(readFileSync("lib/renova-pro-billing-risk.ts","utf8")).replace(/^export /gm,"");
+const {RISK_EVENTS,resolveProRisk}=new Function(riskSrc+"\nreturn {RISK_EVENTS,resolveProRisk};")();
+const post=new Function("NextResponse","Stripe","createClient","getBillingPilot","fetch","RISK_EVENTS","resolveProRisk",src+"\nreturn POST;")({json:response},Stripe,db,cfg,mockFetch,RISK_EVENTS,resolveProRisk);
 const event=(type,object,mode=false)=>({id:"evt_test",type,livemode:mode,data:{object}});
 const testWebhooks=new Stripe(env.STRIPE_SECRET_KEY).webhooks;
 const call=async (data,opts={})=>{
