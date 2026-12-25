@@ -181,8 +181,7 @@ export default function Projekt(){
    if(!Number.isFinite(total)||total<=0)throw new Error("Ukupna cijena mora biti veća od 0 €.");
    if(total>100000000)throw new Error("Ukupna cijena je previsoka. Provjeri unesene iznose.");
    const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("Prijava je istekla.");
-   const fullDescription=[description.trim()||"Ponuda radova i materijala.", "",`NETO: ${formatEUR(totalNet)}`,`PDV: ${formatEUR(totalVat)}`,`UKUPNO S PDV-om: ${formatEUR(total)}`].join("
-").slice(0,2950);
+   const fullDescription=[description.trim()||"Ponuda radova i materijala.", "",`NETO: ${formatEUR(totalNet)}`,`PDV: ${formatEUR(totalVat)}`,`UKUPNO S PDV-om: ${formatEUR(total)}`].join("\n").slice(0,2950);
    const {data:createdQuote,error}=await db.from("quotes").insert({project_id:id,contractor_id:user.id,total_eur:Number(total.toFixed(2)),description:fullDescription,status:"sent"}).select("id").single();
    if(error)throw error;
    const {error:lineItemsError}=await db.from("quote_line_items").insert(pricedItems.map(item=>({quote_id:createdQuote.id,name:item.name.trim(),category:item.category,quantity:item.quantityNumber,unit:item.unit.trim(),unit_price_eur:Number(item.priceNumber.toFixed(2)),vat_rate_percent:Number(item.vatRate),price_includes_vat:item.priceIncludesVat,line_total_eur:Number(item.gross.toFixed(2))})));
