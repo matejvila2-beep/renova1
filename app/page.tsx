@@ -161,22 +161,33 @@ export default function Home() {
           .home-modern .nav{width:100%;margin-inline:auto}
           .home-modern .navlinks.menu-open{
             left:50%;right:auto;transform:translateX(-50%);
-            width:min(520px,calc(100vw - 32px));box-sizing:border-box;
+            width:min(420px,calc(100vw - 32px));box-sizing:border-box;
             display:flex;flex-direction:column;align-items:stretch;
-            justify-content:flex-start;gap:2px;text-align:center;padding:10px;
+            justify-content:flex-start;gap:7px;text-align:left;padding:13px;
+            border:1px solid #e8eee6;border-radius:20px;
+            background:rgba(255,255,255,.98);
+            box-shadow:0 18px 48px rgba(16,45,33,.2);
           }
           .home-modern .navlinks.menu-open>a{
-            width:100%;height:44px;min-height:44px;max-height:44px;
-            flex:0 0 44px;box-sizing:border-box;display:flex;
-            align-items:center;justify-content:center;text-align:center;
-            padding:8px 12px;margin:0;line-height:1.2;
+            width:100%;height:52px;min-height:52px;max-height:52px;
+            flex:0 0 52px;box-sizing:border-box;display:flex;
+            align-items:center;justify-content:flex-start;text-align:left;
+            padding:8px 14px;margin:0;line-height:1.2;
+            border:1px solid #edf1eb;border-radius:12px;
+            background:#f8faf6;color:#29483b;font-size:15px;font-weight:650;
+            transition:background .15s ease,border-color .15s ease;
           }
-          .home-modern .navlinks.menu-open>a:not(.btn){border-bottom:1px solid #eef1eb;border-radius:8px}
-          .home-modern .navlinks.menu-open>a:last-child{border-bottom:0}
+          .home-modern .navlinks.menu-open>a:active{background:#edf4e9;border-color:#dbe8d6}
+          .home-modern .navlinks.menu-open>a:not(.btn)::after{
+            content:"›";margin-left:auto;color:#7a9183;font-size:22px;font-weight:400;
+          }
           .home-modern .navlinks.menu-open>a.btn,
           .home-modern .navlinks.menu-open .btn{
-            width:100%;height:48px;min-height:48px;max-height:48px;
-            flex:0 0 48px;margin:6px 0 0;padding:10px 14px;
+            width:100%;height:50px;min-height:50px;max-height:50px;
+            flex:0 0 50px;margin:3px 0 0;padding:10px 14px;
+            justify-content:center;text-align:center;border:0;border-radius:14px;
+            background:#123f30;color:#fff;font-size:15px;font-weight:700;
+            box-shadow:0 5px 12px rgba(18,63,48,.15);
           }
           .mobile-menu-toggle{flex:0 0 48px;align-items:center;justify-content:center}
           .home-modern .nav>.logo{display:inline-flex;align-items:center}
