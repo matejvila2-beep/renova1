@@ -5,6 +5,7 @@ import {
   getStripeTestSecret,
   stripeConnectEnabled,
   stripeV1Post,
+  stripeV1Get,
   StripeRequestError,
 } from "@/lib/stripe-connect";
 
@@ -93,9 +94,23 @@ export async function POST(request: Request) {
     if (attemptsError) throw attemptsError;
     const previous = previousAttempts?.[0];
     if (previous && activeStatuses.includes(previous.status)) {
+      if (previous.status === "pending" && previous.checkout_session_id) {
+        const existingSession = await stripeV1Get(
+          "/v1/checkout/sessions/" + encodeURIComponent(previous.checkout_session_id),
+          stripeKey,
+        );
+        if (existingSession?.metadata?.renova_payment_id === (await context.db
+          .from("project_milestone_payments").select("id").eq("milestone_id", milestone.id)
+          .eq("attempt_number", previous.attempt_number).maybeSingle()).data?.id
+          && existingSession?.status === "open" && typeof existingSession?.url === "string") {
+          return NextResponse.json({ url: existingSession.url, resumed: true });
+        }
+      }
       return NextResponse.json({ error: previous.status === "paid"
         ? "Ova faza već je plaćena."
-        : "Za ovu fazu već postoji aktivna ili neriješena Stripe uplata." }, { status: 409 });
+        : previous.status === "pending"
+          ? "Postojeća Stripe sesija više nije otvorena. Pričekaj sinkronizaciju statusa."
+          : "Za ovu fazu već postoji aktivna ili neriješena Stripe uplata." }, { status: 409 });
     }
 
     const attemptNumber = Number(previous?.attempt_number || 0) + 1;
