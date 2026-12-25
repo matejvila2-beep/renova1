@@ -66,6 +66,7 @@ export default function NoviProjekt(){
  const [inspirationTitle,setInspirationTitle]=useState("");
  const [pilotIntent,setPilotIntent]=useState(false);
  const [starterScope,setStarterScope]=useState<string[]>([]);
+ const [briefCopy,setBriefCopy]=useState<{text:string;status:"copied"|"manual"}|null>(null);
  const [authState,setAuthState]=useState<"checking"|"guest"|"ready"|"error">("checking");
  const [loginHref,setLoginHref]=useState("/prijava?role=client&next=%2Fnovi-projekt");
  function projectLoginHref(){
@@ -103,6 +104,20 @@ export default function NoviProjekt(){
   if(checkedArea)target.searchParams.set("surface",checkedArea);else target.searchParams.delete("surface");
   window.history.replaceState(window.history.state,"",target.pathname+target.search);
   setLoginHref(projectLoginHref());
+ }
+ const copyCity=cleanCityName(city);
+ const copyCityLabel=/^\p{L}[\p{L}\p{M} .'’\-]*$/u.test(copyCity)?copyCity:"";
+ const copyArea=validStarterArea(area);
+ const copyScopes=validStarterScopes(starterScope.join(","),type).map(([,label])=>label);
+ const copyRoom=Object.hasOwn(starterScopes,type)?type:"Stan";
+ const starterCopyText=[`Vrsta prostora: ${copyRoom}`,copyCityLabel?`Grad: ${copyCityLabel}`:"",copyArea?`Okvirna površina: ${copyArea.replace(".",",")} m²`:"",copyScopes.length?`Planirani radovi: ${copyScopes.join(", ")}`:""].filter(Boolean).join("\n");
+ const visibleBriefCopy=briefCopy?.text===starterCopyText?briefCopy:null;
+ async function copyStarterBrief(){
+  try{
+   if(!navigator.clipboard?.writeText)throw Error("Clipboard unavailable");
+   await navigator.clipboard.writeText(starterCopyText);
+   setBriefCopy({text:starterCopyText,status:"copied"});
+  }catch{setBriefCopy({text:starterCopyText,status:"manual"});}
  }
  const preview=templates[type]||templates.Stan;
  useEffect(()=>{let active=true;setLoginHref(projectLoginHref());
@@ -166,6 +181,12 @@ export default function NoviProjekt(){
     </details>}
     <Link className="btn lime start-primary" href={loginHref}>Prijavi se ili izradi račun <span aria-hidden="true">↗</span></Link>
     <small>Vratit ćeš se na ovaj korak s već odabranim podacima.</small>
+    {!pilotIntent&&(copyCityLabel||copyArea||copyScopes.length>0)&&<div className="starter-copy">
+     <button type="button" className="light" onClick={()=>void copyStarterBrief()}>Kopiraj kratki opis</button>
+     <small>Tekst kopiraš na svoj uređaj. RENOVA ga ne šalje niti dodatno sprema.</small>
+     <div role="status">{visibleBriefCopy?.status==="copied"?"Kratki opis je kopiran.":visibleBriefCopy?.status==="manual"?"Automatsko kopiranje nije uspjelo. Označi i kopiraj tekst ispod.":""}</div>
+     {visibleBriefCopy?.status==="manual"&&<label>Kratki opis za ručno kopiranje<textarea readOnly rows={4} value={starterCopyText} onFocus={e=>e.currentTarget.select()}/></label>}
+    </div>}
    </div>
    <div className="project-start-steps">
     <h3>Što slijedi?</h3>
@@ -183,6 +204,7 @@ export default function NoviProjekt(){
     .project-start-main p{color:#e1ede5;max-width:39ch;line-height:1.55;margin:0 0 1.25em}
     .project-start-main small{display:block;color:#e1ede5;margin-top:12px;line-height:1.5}
     .start-city{display:grid;gap:6px;margin:0 0 16px}.start-city label{font-weight:700;font-size:.85rem}.start-city input{width:100%;min-height:44px;background:white;color:#173d2e;border:1px solid #799685;border-radius:12px;padding:8px 12px;font-size:16px}.start-city input:focus-visible{outline:2px solid #dbf78b;outline-offset:2px}
+    .starter-copy{margin-top:14px;padding-top:12px;border-top:1px solid #799685}.starter-copy button{min-height:44px}.starter-copy small{margin-top:8px}.starter-copy [role=status]:not(:empty){margin-top:8px;font-size:.875rem}.starter-copy label{display:grid;gap:6px;margin-top:8px;font-size:.875rem}.starter-copy textarea{width:100%;border-radius:8px;padding:8px;font-size:16px}
     .starter-brief{margin:0 0 16px;padding:0 10px;border:1px solid #799685;border-radius:12px}.starter-brief summary{padding:10px 0;min-height:44px;cursor:pointer;font-size:.85rem;font-weight:700}.starter-brief summary span{font-weight:400}.starter-brief button:disabled{opacity:.55}.starter-brief .start-city small{margin-top:0}
     .start-rooms{border:0;padding:0;margin:0 0 16px;min-width:0}
     .start-rooms legend{padding:0 0 6px;font-weight:700;font-size:.85rem}
