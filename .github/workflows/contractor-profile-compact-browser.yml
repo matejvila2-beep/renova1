@@ -1,0 +1,68 @@
+name: RENOVA Contractor Profile Compact Browser
+on:
+  push:
+    branches: [internal-renova-contractor-profile-compact]
+  pull_request:
+    paths:
+      - 'app/izvodac-profil/**'
+      - 'tests/contractor-profile-compact/**'
+      - '.github/workflows/contractor-profile-compact-browser.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2543af68b74ee53068929f196da29cc00dc0ec73
+          path: .free-project-fixture
+          sparse-checkout: tests/free-project/schema.sql
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
+        with:
+          version: 2.108.0
+      - name: Check contractor profile in isolated mobile browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          stack="$RUNNER_TEMP/renova-contractor-profile"
+          mkdir -p "$stack"
+          trap '(cd "$stack" && supabase stop --no-backup >/dev/null 2>&1 || true)' EXIT
+          cd "$stack"
+          supabase init >/dev/null
+          if ! supabase start --exclude studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/profile-supabase.log" 2>&1; then
+            echo "Disposable Supabase could not start."
+            docker ps -a --format '{{.Names}} {{.Status}}'
+            exit 1
+          fi
+          supabase status -o env > "$RUNNER_TEMP/profile-local.env"
+          set -a
+          source "$RUNNER_TEMP/profile-local.env"
+          set +a
+          rm "$RUNNER_TEMP/profile-local.env"
+          [[ "$API_URL" == http://127.0.0.1:* ]]
+          cd "$root"
+          db=supabase_db_renova-contractor-profile
+          docker exec -i "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1 < .free-project-fixture/tests/free-project/schema.sql
+          npm install --no-audit --no-fund --no-save @playwright/test@1.66.1
+          npx playwright install --with-deps chromium
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
+          export NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000 APP_URL=http://127.0.0.1:3000
+          npm run build
+          npm run start -- --hostname 127.0.0.1 > "$RUNNER_TEMP/profile-next.log" 2>&1 &
+          for _ in {1..30}; do
+            if curl -fsS "$APP_URL/prijava" >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          curl -fsS "$APP_URL/prijava" >/dev/null
+          node tests/contractor-profile-compact/browser.mjs
