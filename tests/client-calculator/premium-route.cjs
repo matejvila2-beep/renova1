@@ -29,9 +29,12 @@ const request=(data,origin=app)=>new Request(url,{method:"POST",headers:{origin,
  assert.equal(computeCount,0);assert.equal(queryCount,0);
  active=true;
  assert.deepEqual(await(await GET(new Request(url))).json(),{status:"ready"});assert.equal(queryCount,0);
+ const normalized=await GET(new Request(url.replace("127.0.0.1","localhost")));
+ assert.deepEqual(await normalized.json(),{status:"ready"});
+ assert.equal(pure.parsePremiumInput({preset:"bath-standard",areaM2:4.25}).areaM2,4.25);
  assert.equal((await POST(request({preset:"bath-standard",areaM2:5},"https://other.invalid"))).status,403);
  assert.equal((await POST(request({preset:"bath-standard",areaM2:6.1}))).status,400);
- assert.equal((await POST(request({preset:"bath-standard",areaM2:5.11}))).status,400);
+ assert.equal((await POST(request({preset:"bath-standard",areaM2:5.111}))).status,400);
  assert.equal(computeCount,0);assert.equal(queryCount,0);
  const report=await POST(request({preset:"bath-standard",areaM2:5}));
  assert.equal(report.status,200);assert.match(report.headers.get("cache-control"),/no-store/);
