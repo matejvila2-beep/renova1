@@ -48,7 +48,9 @@ export default function PrivatniPlaner(){
  }
  function prepareNote(){
   if(!handoff||draftInUse||busy)return;
-  setDraft({item_type:"note",due_at:"",...plannerNote(handoff)});
+  const fresh=parsePlannerHandoff(JSON.stringify(handoff));
+  if(!fresh){setHandoff(null);setHandoffMissing(true);return;}
+  setDraft({item_type:"note",due_at:"",...plannerNote(fresh)});
   setImported(true);setError("");setStatus("Popis je u obrascu. Pregledaj ga i spremi kad budeš spreman/na.");
   requestAnimationFrame(()=>document.getElementById("planner-title")?.focus());
  }
