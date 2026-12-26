@@ -22,6 +22,10 @@ check({...pro,ownQuoteStatus:"accepted",status:"quoted"},"Klijent je prihvatio t
 check({...pro,ownQuoteStatus:"rejected"},"Tvoja ponuda nije prihvaćena","#moja-ponuda");
 check({...pro,ownInterestStatus:"pending"},"Tvoj interes čeka odluku","#sastavi-ponudu");
 check({...pro,ownInterestStatus:"accepted",isMember:true},"Možeš razgovarati s klijentom","#razgovor");
+check({...pro,ownInterestStatus:"declined"},"Tvoj iskaz interesa nije prihvaćen","#sastavi-ponudu");
+check({...pro,ownInterestStatus:"withdrawn"},"Tvoj iskaz interesa je povučen","#sastavi-ponudu");
+assert.match(page,/ownInterest\?<><h2>Tvoj iskaz interesa/);
+assert.match(page,/error\?\.code==="23505"/);
 check({...pro,ownInterestStatus:"accepted",isMember:false},"Odgovara li ti ovaj posao?","#sastavi-ponudu");
 check({...pro,status:"quoted"},undefined);
 assert.match(getQuoteSaveError({code:"P0001",message:"Prije slanja ponude dovrši javni profil izvođača."}),/Dovrši javni profil/);

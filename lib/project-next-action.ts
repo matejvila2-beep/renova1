@@ -33,6 +33,7 @@ export function getProjectNextAction(s:ProjectState):NextAction|null {
   if(s.ownQuoteStatus==="rejected")return {label:"Ponuda",title:"Tvoja ponuda nije prihvaćena",description:"Ponuda ostaje dostupna za pregled i ispis.",target:"#moja-ponuda",action:"Otvori svoju ponudu"};
   if(s.ownInterestStatus==="accepted"&&s.isMember)return {label:"Razgovor",title:"Možeš razgovarati s klijentom",description:"Klijent je prihvatio iskaz interesa. To nije prihvaćena ponuda.",target:"#razgovor",action:"Otvori razgovor"};
   if(s.ownInterestStatus==="pending"&&s.status==="open")return {label:"Iskaz interesa",title:"Tvoj interes čeka odluku",description:"Ako želiš poslati formalnu ponudu, možeš je sastaviti zasebno.",target:"#sastavi-ponudu",action:"Sastavi ponudu"};
+  if((s.ownInterestStatus==="declined"||s.ownInterestStatus==="withdrawn")&&s.status==="open")return {label:"Iskaz interesa",title:s.ownInterestStatus==="declined"?"Tvoj iskaz interesa nije prihvaćen":"Tvoj iskaz interesa je povučen",description:"Ako želiš poslati formalnu ponudu, možeš je sastaviti zasebno.",target:"#sastavi-ponudu",action:"Sastavi ponudu"};
   if(s.status==="open"&&!s.ownQuoteStatus)return {label:"Otvoreni projekt",title:"Odgovara li ti ovaj posao?",description:"Provjeri opis i sastavi ponudu ili zasebno iskaži interes.",target:"#sastavi-ponudu",action:"Sastavi ponudu"};
   return null;
 }
