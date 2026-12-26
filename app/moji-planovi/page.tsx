@@ -40,7 +40,9 @@ export default function MyPlans(){
    <p className="muted">Isplaniraj radove, bilježi poteškoće i troškove. Ništa se ne objavljuje i ne šalje izvođačima.</p>
   </header>
   {state==="loading"?<p role="status">Učitavamo privatne projekte…</p>:state==="denied"?<p role="alert">Privatni projekti dostupni su klijentskim računima.</p>:state==="error"?<div className="panel"><p role="alert">Privatni projekti trenutačno nisu dostupni.</p><button type="button" className="light" onClick={()=>setRetry(x=>x+1)}>Pokušaj ponovno</button></div>:<>
-   {transfer&&<CalculatorTransferReview transfer={transfer} title="Odaberi privatni projekt" description="Otvori postojeći ili kreiraj novi projekt. Tamo potvrđuješ dodavanje popisa kao zadataka. Ništa se ne šalje izvođačima."/>}
+   {transfer&&<CalculatorTransferReview transfer={transfer} title="Odaberi privatni projekt" description="Otvori postojeći ili kreiraj novi projekt. Tamo potvrđuješ dodavanje popisa kao zadataka. Ništa se ne šalje izvođačima.">
+    <div className={styles.actions}>{plans.length>0&&<a href="#saved-diy-plans" className="btn">Odaberi postojeći</a>}<a href="#create-diy-plan" className={plans.length>0?"btn light":"btn"}>Kreiraj novi</a></div>
+   </CalculatorTransferReview>}
    {transferMissing&&<p className="notice" role="status">Popis više nije dostupan u ovoj kartici. <Link href="/kalkulator">Otvori kalkulator</Link></p>}
    <section className={"panel "+styles.standout} aria-labelledby="create-diy-plan">
     <h2 id="create-diy-plan">Novi privatni projekt</h2>
