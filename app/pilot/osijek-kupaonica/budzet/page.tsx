@@ -55,7 +55,10 @@ export default function BathroomBudget(){
     <section id="budget-form" tabIndex={-1} aria-labelledby="budget-inputs-title" className="budget-card">
      <p className="budget-kicker">01 / UNOS</p><h2 id="budget-inputs-title">Upiši iznose u eurima</h2>
      {field("limit")}{field("quote")}
-     <fieldset className="budget-extras"><legend>Što još treba uračunati?</legend>{field("materials",true)}{field("other",true)}{field("reserve",true)}</fieldset>
+     <details className="budget-disclosure">
+      <summary>Dodaj troškove i rezervu <small>{result.invalid.some(key=>key!=="limit"&&key!=="quote")?"Provjeri dodatne iznose":result.emptyOptional.length===3?"Neobavezno":(3-result.emptyOptional.length)+" uneseno"}</small></summary>
+      <fieldset className="budget-extras" aria-label="Što još treba uračunati?">{field("materials",true)}{field("other",true)}{field("reserve",true)}</fieldset>
+     </details>
      <a href="#budget-result">Vidi svoj sažetak ↓</a>
     </section>
     <section id="budget-result" tabIndex={-1} aria-labelledby="budget-result-title" className="budget-card budget-summary">
@@ -91,7 +94,11 @@ export default function BathroomBudget(){
    .budget-field small,.budget-help{color:#4d6255;line-height:1.5}.budget-field .budget-error{color:#80372e}
    .budget-input{position:relative}.budget-input>span{position:absolute;right:13px;top:11px;color:#4d6255;pointer-events:none}
    .budget-input input{width:100%;padding-right:34px;min-height:44px;font-size:16px}.budget-input input[aria-invalid=true]{border-color:#a3433c}
-   .budget-extras{margin:17px 0 12px;padding:0;border:0;min-width:0}.budget-extras legend{margin-bottom:10px}
+   .budget-disclosure{margin:12px 0;padding:0 12px;border:1px solid #dfe8df;border-radius:12px}
+   .budget-disclosure summary{min-height:44px;padding:12px 0;cursor:pointer;color:#254938;font-weight:750}
+   .budget-disclosure summary small{display:block;padding-left:14px;font-weight:500;color:#4d6255}
+   .budget-disclosure summary:focus-visible{outline:2px solid #34764d;outline-offset:3px}
+   .budget-extras{margin:8px 0 12px;padding:0;border:0;min-width:0}.budget-extras legend{margin-bottom:10px}
    .budget-card a,.budget-card button,.budget-hero button{min-height:44px}.budget-card a{display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:3px}
    .budget-note,.budget-outcome{background:#e5efdc;color:#244b36;padding:13px 15px;border-radius:12px;line-height:1.55}
    .budget-outcome{display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap}.budget-outcome span{font-size:clamp(1.15rem,4vw,1.8rem);font-weight:800}
