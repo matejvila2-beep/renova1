@@ -142,11 +142,14 @@ export default function Projekt(){
  const totalNet=roundMoney(pricedItems.reduce((sum,item)=>sum+item.net,0));
  const totalVat=roundMoney(pricedItems.reduce((sum,item)=>sum+item.vat,0));
  const total=roundMoney(pricedItems.reduce((sum,item)=>sum+item.gross,0));
+ const isHundredth=(value:number)=>Math.abs(value*100-Math.round(value*100))<0.00001;
  const quoteIssues=lineItems.map(item=>{
   if(item.name.trim().length<2||item.name.trim().length>70)return {field:"name",message:"Unesi naziv od 2 do 70 znakova."};
   if(!Number.isFinite(item.quantityNumber)||item.quantityNumber<0.01||item.quantityNumber>1000000)return {field:"quantity",message:"Unesi količinu između 0,01 i 1.000.000."};
+  if(!isHundredth(item.quantityNumber))return {field:"quantity",message:"Količina može imati najviše dvije decimale."};
   if(!item.unit.trim()||item.unit.trim().length>8)return {field:"unit",message:"Unesi jedinicu mjere do 8 znakova, npr. m² ili kom."};
   if(!item.unitPrice.trim()||!Number.isFinite(item.priceNumber)||item.priceNumber<0||item.priceNumber>100000000)return {field:"price",message:"Unesi cijenu po jedinici između 0 i 100.000.000 €."};
+  if(!isHundredth(item.priceNumber))return {field:"price",message:"Cijena po jedinici može imati najviše dvije decimale."};
   if(!["25","13","5","0"].includes(item.vatRate))return {field:"vat",message:"Odaberi jednu od ponuđenih stopa PDV-a."};
   return null;
  });
