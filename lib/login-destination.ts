@@ -1,7 +1,7 @@
 const defaultDestination="/dashboard";
 const relativeOrigin="https://renova-return.invalid";
 const localDestinations=new Set([
- "/", "/dashboard", "/novi-projekt", "/izvodac-profil", "/pretplata", "/ai", "/reset-lozinke",
+ "/", "/dashboard", "/novi-projekt", "/privatni-planer", "/izvodac-profil", "/pretplata", "/ai", "/reset-lozinke",
  "/admin", "/admin/pregled", "/admin/cijene", "/kalkulator", "/inspiracija", "/izvodaci",
  "/pilot/osijek-kupaonica", "/pilot/osijek-kupaonica/budzet", "/pilot/osijek-kupaonica/usporedba",
 ]);
