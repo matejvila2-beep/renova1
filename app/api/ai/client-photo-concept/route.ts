@@ -16,7 +16,7 @@ async function access(request:Request):Promise<PhotoAccess>{
  const fixture=env.VERCEL_ENV==="development"&&env.RENOVA_CLIENT_PHOTO_FIXTURE==="true";
  const sandbox=env.VERCEL_ENV==="preview"&&env.RENOVA_CLIENT_PHOTO_SANDBOX_READY==="true"&&env.RENOVA_CLIENT_PHOTO_CAPPED_KEY_VERIFIED==="true";
  if(!fixture&&!sandbox)return {status:"unavailable"};
- const pass=await authorizeClientPlan(request);
+ const pass=await authorizeClientPlan(request,"photo");
  if(pass.status!=="ready")return pass;
  if(fixture&&pass.mode==="loopback")return {status:"ready",origin:pass.origin,db:pass.db,transport:{mode:"fixture"}};
  if(!sandbox||pass.mode!=="gateway")return {status:"unavailable"};
