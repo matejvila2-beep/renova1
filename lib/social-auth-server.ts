@@ -2,6 +2,15 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { socialProviders } from "@/lib/social-auth-routing";
 
+export function socialOrigin(request: Request): URL | null {
+ try {
+  const configured=new URL(process.env.RENOVA_SOCIAL_ORIGIN || "");
+  if((configured.protocol!=="https:" && !(configured.protocol==="http:" && ["127.0.0.1","localhost"].includes(configured.hostname))) ||
+   configured.username||configured.password||configured.pathname!=="/"||configured.search||configured.hash||
+   request.headers.get("host")!==configured.host) return null;
+  return configured;
+ } catch { return null; }
+}
 export const SOCIAL_COOKIE = "renova_social_attempt";
 export async function activeSocialProviders(){
  const enabled = socialProviders.filter(provider => provider === "google" ? process.env.RENOVA_GOOGLE_OAUTH_ENABLED === "true" : process.env.RENOVA_FACEBOOK_OAUTH_ENABLED === "true");
