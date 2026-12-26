@@ -34,6 +34,22 @@ const base=process.env.LOGIN_TEST_BASE||"http://127.0.0.1:3100";
   assert.ok(guest.url().includes("next="+encodeURIComponent(project)));
   assert.equal(projectDataRequests,0,"Guest redirect happens before fetching any private project");
   await guest.close();
+  const profile=await browser.newPage({viewport:{width:390,height:844}});
+  let profileRows=0;
+  profile.on("request",request=>{if(/\/rest\/v1\/contractor_profiles/.test(request.url()))profileRows++;});
+  await profile.goto(base+"/izvodac-profil");
+  await profile.getByRole("heading",{name:"Dobro nam došao natrag."}).waitFor();
+  const profileReturn=new URL(profile.url()).searchParams;
+  assert.equal(profileReturn.get("mode"),"login");
+  assert.equal(profileReturn.get("role"),"contractor");
+  assert.equal(profileReturn.get("next"),"/izvodac-profil");
+  assert.equal(profileRows,0);
+  await profile.goto(base+"/reset-lozinke");
+  await profile.getByRole("link",{name:/Prijava/}).click();
+  await profile.getByRole("heading",{name:"Dobro nam došao natrag."}).waitFor();
+  assert.equal(new URL(profile.url()).searchParams.get("mode"),"login");
+  await profile.close();
+
   console.log("Expired/missing confirmation enters Croatian sign-in, keeps the project path and offers recovery. Protected project also opens existing-account sign-in, preserving its encoded return target.");
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});
