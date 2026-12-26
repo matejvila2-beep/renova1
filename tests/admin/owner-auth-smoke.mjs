@@ -32,6 +32,19 @@ const client=await account("client","client");
 const privateTitle="Synthetic Private Owner Test Job "+randomUUID();
 const project=await client.db.from("projects").insert({client_id:client.id,title:privateTitle,property_type:"Kupaonica",city:"Osijek",area_m2:7,status:"open"}).select("id").single();
 assert.ok(!project.error&&project.data);
+const sessionA=randomUUID(),sessionB=randomUUID(),sessionC=randomUUID(),privatePath="/projekt/"+randomUUID();
+sql(`insert into public.site_pageviews(session_id,path,referrer_host,created_at) values
+ ('${sessionA}','/','synthetic-referrer.invalid',now()-interval '1 hour'),
+ ('${sessionA}','/izvodac/profil',null,now()-interval '2 hours'),
+ ('${sessionB}','/kalkulator',null,now()-interval '3 hours'),
+ ('${sessionC}','/inspiracija',null,now()-interval '8 days'),
+ ('${sessionC}','${privatePath}',null,now()-interval '1 day'),
+ ('${sessionB}','/admin/pregled',null,now()-interval '1 day'),
+ ('${sessionA}','/kalkulator',null,now()-interval '16 days');`);
+const aggregate=await owner.db.rpc("get_owner_public_traffic_totals");
+assert.ok(!aggregate.error,"Owner aggregate RPC");
+assert.deepEqual(aggregate.data,{recent_views:3,prior_views:1,recent_sessions:2,prior_sessions:1},"Public aggregate, historical private paths and older dates excluded");
+assert.ok((await client.db.rpc("get_owner_public_traffic_totals")).error,"Client cannot read traffic aggregate");
 const origin="http://localhost:3100", path="/admin/pregled";
 const get=(target,cookie="")=>fetch(origin+target,{headers:{cookie},redirect:"manual"});
 for(let i=0;i<60;i++){
@@ -48,7 +61,10 @@ const html=await page.text();
 assert.match(html,/<h1[^>]*>Vlasnički pregled RENOVA<\/h1>/);
 assert.match(html,/Otvoreni projekti<\/dt><dd[^>]*>1<\/dd>/,"Owner sees actual aggregate count");
 assert.doesNotMatch(html,/<form[\s>]/i);
-for(const value of [privateTitle,client.email,owner.email,client.id,project.data.id,"Synthetic Private Name"])assert.ok(!html.includes(value),"No individual records or owner email in rendered dashboard");
+assert.match(html,/Pregledi: <strong>3<\/strong>/);
+assert.match(html,/Jedinstvene sesije: <strong>2<\/strong>/);
+assert.match(html,/Pregledi: <strong>1<\/strong>/);
+for(const value of [sessionA,sessionB,sessionC,privatePath,"synthetic-referrer.invalid",privateTitle,client.email,owner.email,client.id,project.data.id,"Synthetic Private Name"])assert.ok(!html.includes(value),"No individual records or owner email in rendered dashboard");
 for (const person of [otherAdmin,client]) for(const target of [path,"/admin","/admin/cijene"]){
  const r=await get(target,person.cookie);
  assert.equal(r.status,404,"Unapproved account blocked at "+target);
