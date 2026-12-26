@@ -1,9 +1,6 @@
-import type { Metadata } from "next";
+import {marketingMetadata} from "@/lib/marketing-metadata";
 
-export const metadata: Metadata = {
-  title: "Kalkulator troškova renovacije",
-  description: "Izračunaj okvirne troškove renovacije po vrstama radova i usporedi cijene materijala i usluga u Hrvatskoj.",
-};
+export const metadata=marketingMetadata("/kalkulator");
 
 export default function KalkulatorLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return children;

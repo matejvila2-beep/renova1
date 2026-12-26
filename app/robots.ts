@@ -1,27 +1,15 @@
-import type { MetadataRoute } from "next";
+import type {MetadataRoute} from "next";
+import {marketingUrl} from "@/lib/marketing-metadata";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://renova-dom.eu";
-
-export default function robots(): MetadataRoute.Robots {
-  return {
-    rules: [
-      {
-        userAgent: "*",
-        allow: "/",
-        disallow: [
-          "/admin",
-          "/dashboard",
-          "/api",
-          "/auth",
-          "/prijava",
-          "/reset-lozinke",
-          "/novi-projekt",
-          "/projekt",
-          "/izvodac-profil",
-        ],
-      },
-    ],
-    sitemap: `${siteUrl}/sitemap.xml`,
-    host: siteUrl,
-  };
+export default function robots():MetadataRoute.Robots{
+ const home=marketingUrl("/");
+ return {
+  rules:[{
+   userAgent:"*",
+   allow:"/",
+   disallow:["/admin","/dashboard","/api","/auth","/prijava","/reset-lozinke","/novi-projekt","/projekt","/izvodac-profil"],
+  }],
+  sitemap:new URL("/sitemap.xml",home).toString(),
+  host:new URL(home).origin,
+ };
 }

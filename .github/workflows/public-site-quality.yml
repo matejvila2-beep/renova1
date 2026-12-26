@@ -1,0 +1,54 @@
+name: RENOVA Public Site Quality
+on:
+  pull_request:
+    paths:
+      - 'app/analytics-tracker.tsx'
+      - 'app/sitemap.ts'
+      - 'app/robots.ts'
+      - 'app/home.tsx'
+      - 'app/page.tsx'
+      - 'app/**/layout.tsx'
+      - 'lib/public-navigation.ts'
+      - 'lib/marketing-metadata.ts'
+      - 'tests/marketing/**'
+      - 'supabase/migrations/*restrict_pageview_routes.sql'
+      - '.github/workflows/public-site-quality.yml'
+permissions:
+  contents: read
+jobs:
+  public-metadata:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - run: node tests/marketing/navigation.cjs
+      - run: npm run build
+      - run: |
+          npm run start -- --hostname 127.0.0.1 --port 3100 >/tmp/marketing.log 2>&1 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:3100/robots.txt >/dev/null && break; sleep 2; done
+          node tests/marketing/metadata-smoke.cjs || { cat /tmp/marketing.log; exit 1; }
+  pageview-policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: local_fixture_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: psql postgresql://postgres:local_fixture_password@127.0.0.1:5432/postgres -f tests/marketing/pageview.sql

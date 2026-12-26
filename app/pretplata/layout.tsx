@@ -1,9 +1,6 @@
-import type { Metadata } from "next";
+import {marketingMetadata} from "@/lib/marketing-metadata";
 
-export const metadata: Metadata = {
-  title: "Paketi za izvođače",
-  description: "Usporedi RENOVA pakete za izvođače i odaberi alate za bolju organizaciju ponuda, projekata i profila.",
-};
+export const metadata=marketingMetadata("/pretplata");
 
 export default function PretplataLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return children;
