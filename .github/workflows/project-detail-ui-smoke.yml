@@ -1,0 +1,90 @@
+name: RENOVA Project Detail UI (isolated)
+on:
+  push:
+    branches: [internal-renova-project-detail-browser-smoke]
+  pull_request:
+    branches: [preview/renova-client-contractor-journey]
+    paths:
+      - 'tests/project-detail-ui/**'
+      - '.github/workflows/project-detail-ui-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  project-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: bb53c0c6087587ac8d5c6cb04d655897752a9c8a
+          path: .free-project-fixtures
+          sparse-checkout: tests/free-project
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 500e67b1ec5840e5db13b13b3c6fbbe39025f83a
+          path: .completion-candidate
+          sparse-checkout: supabase/migrations/20261225235544_allow_valid_project_completion.sql
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
+        with:
+          version: 2.108.0
+      - name: Run isolated project-detail browser journey
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          stack="$RUNNER_TEMP/renova-project-detail-ui"
+          mkdir -p "$stack"
+          trap '(cd "$stack" && supabase stop --no-backup >/dev/null 2>&1 || true)' EXIT
+          cd "$stack"
+          supabase init >/dev/null
+          if ! supabase start --exclude studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/project-detail-supabase.log" 2>&1; then
+            echo "Disposable Supabase could not start."
+            docker ps -a --format '{{.Names}} {{.Status}}'
+            exit 1
+          fi
+          supabase status -o env > "$RUNNER_TEMP/project-detail-local.env"
+          set -a
+          source "$RUNNER_TEMP/project-detail-local.env"
+          set +a
+          rm "$RUNNER_TEMP/project-detail-local.env"
+          [[ "$API_URL" == http://127.0.0.1:* ]]
+          cd "$root"
+          db=supabase_db_renova-project-detail-ui
+          {
+            cat .free-project-fixtures/tests/free-project/schema.sql
+            cat .free-project-fixtures/tests/free-project/actions-schema.sql
+            cat supabase/migrations/20261225135732_fix_contractor_inquiry_membership.sql
+            cat supabase/migrations/20261225140556_submit_contractor_quote_atomically.sql
+            cat supabase/migrations/20261225140925_use_invoker_for_quote_submission.sql
+            cat .completion-candidate/supabase/migrations/20261225235544_allow_valid_project_completion.sql
+            cat <<'SQL'
+          -- Empty test-only projections for parallel read queries outside the quote/completion path.
+          create table public.project_updates (id uuid primary key default gen_random_uuid(),project_id uuid not null,created_at timestamptz not null default now());
+          create table public.contractor_interests (id uuid primary key default gen_random_uuid(),contractor_id uuid not null,project_id uuid not null,status text not null,created_at timestamptz not null default now());
+          alter table public.project_updates enable row level security;
+          alter table public.contractor_interests enable row level security;
+          grant select on public.project_updates,public.contractor_interests to authenticated;
+          notify pgrst, 'reload schema';
+          SQL
+          } | docker exec -i "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1
+          npm install --no-audit --no-fund --no-save @playwright/test@1.51.1
+          npx playwright install --with-deps chromium
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
+          export NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000 APP_URL=http://127.0.0.1:3000
+          npm run build
+          npm run start -- --hostname 127.0.0.1 > "$RUNNER_TEMP/project-detail-next.log" 2>&1 &
+          for _ in {1..30}; do
+            if curl -fsS "$APP_URL/prijava" >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          curl -fsS "$APP_URL/prijava" >/dev/null
+          node tests/project-detail-ui/smoke.mjs
