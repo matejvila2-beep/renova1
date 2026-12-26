@@ -24,12 +24,14 @@ values
 ('00000000-0000-0000-0000-000000000004',false,'pay_fixture4','held',now()-interval '1 day',now()+interval '1 day'),
 ('00000000-0000-0000-0000-000000000005',true,'pay_fixture5','active',now()-interval '1 day',now()+interval '1 day'),
 ('00000000-0000-0000-0000-000000000006',false,'pay_fixture6','active',now()+interval '1 day',now()+interval '2 days');
+do $$ begin
+ if has_table_privilege('authenticated','renova_private.client_calculator_entitlements','SELECT') or has_table_privilege('authenticated','renova_private.client_calculator_entitlements','INSERT') then raise exception 'browser can read/write the private ledger'; end if;
+end $$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
 do $$ begin
  if public.has_client_calculator_premium(false) then raise exception 'unconfigured scope granted access'; end if;
  if has_function_privilege('anon','public.has_client_calculator_premium(boolean)','execute') then raise exception 'anonymous RPC available'; end if;
- if has_table_privilege('authenticated','renova_private.client_calculator_entitlements','SELECT') or has_table_privilege('authenticated','renova_private.client_calculator_entitlements','INSERT') then raise exception 'browser can read/write the private ledger'; end if;
 end $$;
 reset role;
 insert into renova_private.client_calculator_environment(livemode) values(false);
