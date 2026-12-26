@@ -96,6 +96,17 @@ export default function Home() {
             <li className="journey-card"><span className="journey-no">KORAK 04</span><h3>Prati radove</h3><p>Vrati se u projekt za dogovorene faze, poruke i pregled onoga što je završeno.</p><Link className="journey-arrow" href={signedIn?"/dashboard":"/prijava?role=client&next=%2Fdashboard"}>Otvori svoj projekt ↗</Link></li>
           </ol>
           <div className="journey-side" aria-label="Pomoć pri pripremi projekta"><strong>Još si u prvom koraku?</strong><a href="#inspiracija">Pronađi inspiraciju ↓</a><Link href="/kalkulator">Procijeni troškove ↗</Link></div>
+          <aside className="home-bathroom-proof" aria-labelledby="home-bathroom-title">
+            <div>
+              <span className="eyebrow">OSJEČKI PILOT · BEZ PRIJAVE</span>
+              <h3 id="home-bathroom-title">Dvije ponude. Jesu li stvarno za isti posao?</h3>
+              <p>Pogledaj na primjeru kupaonice kako provjeriti obuhvat, PDV i odvoz prije nego što odlučiš. Primjer nije stvarna ponuda.</p>
+            </div>
+            <div className="home-bathroom-actions">
+              <Link className="btn" href="/pilot/osijek-kupaonica/usporedba">Isprobaj usporedbu ponuda ↗</Link>
+              <Link className="text-link" href="/pilot/osijek-kupaonica">Pripremi opis radova ↗</Link>
+            </div>
+          </aside>
         </section>
 
         <section id="inspiracija" className="inspiration-section home-story" aria-labelledby="inspiration-steps-title">
@@ -182,6 +193,12 @@ export default function Home() {
         .chronological-grid .journey-card :global(a.journey-arrow){display:inline-flex;align-items:center;min-height:44px;margin-top:8px;line-height:1.4;text-decoration:underline;text-underline-offset:3px;color:#2e5b3e}
         .journey-side{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;margin-top:18px;padding:8px 14px;background:#edf3e6;color:#264e3a;border-radius:12px}
         .journey-side :global(a){display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+        .home-bathroom-proof{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,auto);align-items:center;gap:14px 28px;margin-top:18px;padding:clamp(16px,3vw,26px);border:1px solid #dfe9db;border-radius:20px;background:#fff}
+        .home-bathroom-proof h3{margin:8px 0;font:800 clamp(19px,3vw,26px)/1.2 Manrope}
+        .home-bathroom-proof p{margin:0;color:#526357;line-height:1.55}
+        .home-bathroom-actions{display:grid;justify-items:start;gap:4px}
+        .home-bathroom-actions :global(a){min-height:44px;display:inline-flex;align-items:center}
+        @media(max-width:700px){.home-bathroom-proof{grid-template-columns:minmax(0,1fr)}}
         .chronological-contractor>li{display:grid;grid-template-columns:38px minmax(0,1fr);column-gap:13px;row-gap:4px;padding:14px;border:1px solid #e1e8df;border-radius:15px;background:#fff}
         .chronological-contractor>li>span{grid-row:span 2;width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#eaf1e4;color:#395b2e;font-size:12px;font-weight:800}
         .inspiration-section.home-story{padding-top:0}
