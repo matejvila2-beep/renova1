@@ -1,7 +1,7 @@
 name: RENOVA Inspiration Browser
 on:
   push:
-    branches: [feature/client-inspiration-studio]
+    branches: [feature/client-inspiration-studio, feature/share-inspiration-shortlist]
   pull_request:
     paths:
       - 'app/inspiracija/**'
@@ -43,6 +43,7 @@ jobs:
           stop
           start 3102 production true
           INSPIRATION_TEST_PORT=3102 INSPIRATION_ASSERT_NO_API=true node tests/inspiration/browser.cjs
+          INSPIRATION_TEST_PORT=3102 node tests/inspiration/share-shortlist.cjs
           stop
           start 3100 development true
           node tests/inspiration/browser.cjs || { cat /tmp/inspiration-next-3100.log /tmp/inspiration-auth.log; exit 1; }
