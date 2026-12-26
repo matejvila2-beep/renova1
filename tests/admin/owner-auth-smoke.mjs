@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import {execFileSync} from "node:child_process";
+import {createClient} from "@supabase/supabase-js";
+import {createServerClient} from "@supabase/ssr";
+
+const local=process.env.NEXT_PUBLIC_SUPABASE_URL;
+assert.ok(local && ["127.0.0.1","localhost"].includes(new URL(local).hostname),"Only disposable local Supabase is allowed");
+assert.equal(process.env.RENOVA_ADMIN_EMAIL,"owner@renova.invalid","Only synthetic owner is allowed");
+const context="supabase_db_renova-admin-auth-smoke";
+const sql=statement=>execFileSync("docker",["exec","-i",context,"psql","-X","-q","-U","postgres","-v","ON_ERROR_STOP=1"],{input:statement,stdio:["pipe","ignore","inherit"]});
+const ops=createClient(local,process.env.SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+async function account(label,role){
+ const email=label+"@renova.invalid", password=randomUUID();
+ const {data,error}=await ops.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{full_name:"Synthetic Private Name "+label,role:"client"}});
+ assert.ok(!error&&data.user,"Create local synthetic account: "+label);
+ const id=data.user.id;
+ assert.match(id,/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
+ if(role==="admin")sql(`update public.profiles set role='admin' where id='${id}';`);
+ const jar=new Map();
+ const db=createServerClient(local,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,{cookies:{
+  getAll:()=>[...jar].map(([name,value])=>({name,value})),
+  setAll:all=>all.forEach(({name,value,options})=>options?.maxAge===0?jar.delete(name):jar.set(name,value)),
+ }});
+ const auth=await db.auth.signInWithPassword({email,password});
+ assert.ok(!auth.error&&jar.size,"Real local sign-in and SSR cookies: "+label);
+ return {id,email,db, cookie:[...jar].map(([name,value])=>name+"="+encodeURIComponent(value)).join("; ")};
+}
+const owner=await account("owner","admin");
+const otherAdmin=await account("wrong-owner-admin","admin");
+const client=await account("client","client");
+const privateTitle="Synthetic Private Owner Test Job "+randomUUID();
+const project=await client.db.from("projects").insert({client_id:client.id,title:privateTitle,property_type:"Kupaonica",city:"Osijek",area_m2:7,status:"open"}).select("id").single();
+assert.ok(!project.error&&project.data);
+const origin="http://localhost:3100", path="/admin/pregled";
+const get=(target,cookie="")=>fetch(origin+target,{headers:{cookie},redirect:"manual"});
+for(let i=0;i<60;i++){
+ try{const r=await get(path); if(r.status===307||r.status===308)break;}catch{}
+ if(i===59)throw Error("Next app did not become ready.");
+ await new Promise(resolve=>setTimeout(resolve,500));
+}
+const guest=await get(path);
+assert.ok([307,308].includes(guest.status),"Anonymous is redirected before render");
+assert.match(guest.headers.get("location")??"",/prijava/);
+const page=await get(path,owner.cookie);
+assert.equal(page.status,200,"Verified configured owner with admin role can render the page");
+const html=await page.text();
+assert.match(html,/<h1[^>]*>Vlasnički pregled RENOVA<\/h1>/);
+assert.match(html,/Otvoreni projekti<\/dt><dd[^>]*>1<\/dd>/,"Owner sees actual aggregate count");
+assert.doesNotMatch(html,/<form[\s>]/i);
+for(const value of [privateTitle,client.email,owner.email,client.id,project.data.id,"Synthetic Private Name"])assert.ok(!html.includes(value),"No individual records or owner email in rendered dashboard");
+for (const person of [otherAdmin,client]) for(const target of [path,"/admin","/admin/cijene"]){
+ const r=await get(target,person.cookie);
+ assert.equal(r.status,404,"Unapproved account blocked at "+target);
+ assert.ok(!(await r.text()).includes("<h1>Vlasnički pregled RENOVA</h1>"));
+}
+sql(`update public.profiles set role='client' where id='${owner.id}';`);
+assert.equal((await get(path,owner.cookie)).status,404,"Same confirmed owner cookie loses access if DB role is removed");
+console.log("Passed genuine Auth/Next owner-only aggregate dashboard, empty private row disclosure, checked legacy route gate, and immediate database role removal.");
