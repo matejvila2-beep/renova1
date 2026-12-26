@@ -6,6 +6,8 @@ import {timingPresets} from "@/lib/calculator-planning";
 import {parseProjectBudget} from "@/lib/project-form-numbers";
 import {planClient} from "../browser";
 import PlanForm from "../plan-form";
+import CalculatorTransferReview from "@/app/components/calculator-transfer-review";
+import {clearCalculatorTransfer,currentTransferPath,privateTransferRows,readCalculatorTransfer,requestedTransfer,type CalculatorTransfer} from "@/lib/calculator-project-handoff";
 import {durationEstimate,entryFields,entryKinds,entriesTable,formatInput,formatMoney,names,planDraft,planFields,plansTable,uuidPattern,type Entry,type EntryKind,type Plan,type Stats} from "../model";
 import styles from "../diy.module.css";
 
@@ -20,6 +22,8 @@ export default function MyPlan(){
  const id=typeof route.id==="string"?route.id:"";
  const [state,setState]=useState<"loading"|"ready"|"denied"|"missing"|"error">("loading");
  const [session,setSession]=useState<Session|null>(null);
+ const [transfer,setTransfer]=useState<CalculatorTransfer|null>(null);
+ const [transferStatus,setTransferStatus]=useState("");
  const [plan,setPlan]=useState<Plan|null>(null);
  const [stats,setStats]=useState<Stats|null>(null);
  const [kind,setKind]=useState<EntryKind>("task");
@@ -39,7 +43,7 @@ export default function MyPlan(){
   if(!uuidPattern.test(id)){setState("missing");return;}
   async function load(){
    try{
-    const signed=await planClient("/moji-planovi/"+id);
+    const signed=await planClient(currentTransferPath("/moji-planovi/"+id));
     if(!active||signed.kind==="redirect")return;
     if(signed.kind==="denied"){setState("denied");return;}
     const p=await signed.db.from(plansTable).select(planFields).eq("id",id).eq("owner_id",signed.userId).abortSignal(controller.signal).maybeSingle();
@@ -111,6 +115,26 @@ export default function MyPlan(){
  }
 
  const ready=state==="ready"&&plan?.id===id.toLowerCase()&&!!stats;
+ useEffect(()=>{
+  if(!ready)return;
+  const pending=readCalculatorTransfer("private");
+  setTransfer(pending);
+  if(!pending&&requestedTransfer(location.search))setTransferStatus("Popis više nije dostupan u ovoj kartici.");
+ },[id,ready]);
+ function addCalculatorTasks(){
+  if(!session||!ready||!transfer||editId||busy||lock.current)return;
+  const fresh=readCalculatorTransfer("private");
+  if(!fresh||fresh.id!==transfer.id){setTransfer(null);setTransferStatus("Popis više nije dostupan u ovoj kartici.");return;}
+  setTransferStatus("");
+  void mutate(async()=>{
+   const saved=await session.db.from(entriesTable).insert(privateTransferRows(id,fresh.draft));
+   if(saved.error)throw Error();
+   clearCalculatorTransfer("private",fresh.id);setTransfer(null);
+   window.history.replaceState(window.history.state,"","/moji-planovi/"+encodeURIComponent(id));
+   setTransferStatus("Dodano u privatni projekt: "+fresh.draft.lines.length+" stavki. Izvođačima nije ništa poslano.");
+   setKind("task");setIndex(0);setRefresh(n=>n+1);
+  },"Zadaci iz kalkulatora nisu spremljeni. Popis nije promijenjen. Pokušaj ponovno.");
+ }
  const suggested=plan?durationEstimate(plan):null;
  const paid=Number(stats?.paid_eur??0),booked=Number(stats?.booked_eur??0);
  const selectedScope=plan?.timing_scope?timingPresets[plan.timing_scope]:null;
@@ -126,6 +150,12 @@ export default function MyPlan(){
   {state==="missing"&&<p role="alert">Privatni projekt nije dostupan.</p>}
   {state==="error"&&<div className="panel"><p role="alert">Privatni projekt trenutačno nije moguće učitati.</p><button className="light" onClick={()=>{setState("loading");setRefresh(x=>x+1);}}>Pokušaj ponovno</button></div>}
   {ready&&plan&&stats&&<>
+   {transfer&&<CalculatorTransferReview transfer={transfer} title="Dodaj radove u ovaj privatni projekt" description={"Odredište: "+plan.title+". Zadatke možeš uređivati nakon spremanja. Bez cijena i bez upita izvođačima."}>
+    <button type="button" disabled={busy||!!editId} onClick={addCalculatorTasks}>Dodaj kao privatne zadatke</button>
+    <Link className="btn light" href={currentTransferPath("/moji-planovi")}>Odaberi drugi projekt</Link>
+    {editId&&<p className="muted">Najprije dovrši uređivanje trenutne stavke.</p>}
+   </CalculatorTransferReview>}
+   {transferStatus&&<p role="status" className="notice">{transferStatus}</p>}
    <section className={"panel "+styles.standout} aria-labelledby="diy-summary">
     <h2 id="diy-summary">Plan, rok i budžet</h2>
     <div className={styles.grid}>
