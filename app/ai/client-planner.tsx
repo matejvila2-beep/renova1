@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
+import ClientPhotoConcept from "./client-photo-concept";
 type Result={mode:"fixture"|"gateway";estimate:{phases:{title:string;lines:{label:string;minEur:number|null;maxEur:number|null;sourceUrl:string|null;sourceScope:string|null;quantity:number|null;unit:string|null;observedOn:string|null}[]}[]};planning:{remaining:{id:string;label:string}[];questions:string[]}};
 const endpoint="/api/ai/client-plan";
 const euro=new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR"});
@@ -17,7 +18,7 @@ export default function ClientPlanner(){
    setResult(b);
   }catch{setMessage("Probni plan nije dostupan.");}finally{setBusy(false);}
  }
- return <section className="card" aria-label="Probni AI planer"><h2>Probni planer kupaonice · Osijek</h2><p>Ovo je izolirana provjera. Procjena vrijedi samo za dio podnih radova.</p>
+ return <><section className="card" aria-label="Probni AI planer"><h2>Probni planer kupaonice · Osijek</h2><p>Ovo je izolirana provjera. Procjena vrijedi samo za dio podnih radova.</p>
  {ready?<form onSubmit={e=>{e.preventDefault();if(!busy)void plan();}}><fieldset disabled={busy}>
  <label>Radovi <select value={preset} onChange={e=>{setPreset(e.target.value);setCompleted("0");setResult(null);}}><option value="bath-standard">Isti raspored</option><option value="bath-complex">Promjena rasporeda</option><option value="tile-ready">Samo pločice na spremnoj podlozi</option></select></label>{" "}
  <label>Površina poda (4–6 m²) <input inputMode="decimal" value={area} onChange={e=>{setArea(e.target.value);setResult(null);}} required pattern="[456]([,.][0-9]{1,2})?" /></label>{" "}
@@ -26,5 +27,5 @@ export default function ClientPlanner(){
  <p role="status">{message}</p>
  {result&&<div><p>{result.mode==="fixture"?"Provjera uz lokalnu simulaciju.":"Savjet iz probne AI obrade."}</p><h3>Preostali koraci</h3><ol>{result.planning.remaining.map(x=><li key={x.id}>{x.label}</li>)}</ol><h3>Pitanja za izvođača</h3><ul>{result.planning.questions.map(q=><li key={q}>{q}</li>)}</ul><h3>Orijentacijske stavke, ne cijena cijelog projekta</h3>
  {result.estimate.phases.map(p=><div key={p.title}><h4>{p.title}</h4><ul>{p.lines.map(l=><li key={l.label}>{l.label}{l.quantity!==null&&l.unit?" ("+l.quantity.toLocaleString("hr-HR")+" "+l.unit+")":""}: {l.minEur===null?"potrebna ponuda":l.maxEur===null?"od "+euro.format(l.minEur)+" · nema gornje granice":euro.format(l.minEur)+" – "+euro.format(l.maxEur)}{l.sourceUrl&&<> · <a href={l.sourceUrl} target="_blank" rel="noreferrer">Izvor</a>{l.observedOn&&" ("+l.observedOn+")"}{l.sourceScope&&" · "+l.sourceScope}</>}</li>)}</ul></div>)}</div>}
- </section>;
+ </section><ClientPhotoConcept /></>;
 }
