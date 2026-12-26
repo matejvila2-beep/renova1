@@ -1,10 +1,12 @@
 name: RENOVA Client Calculator Entitlement
 on:
   push:
-    branches: [internal-renova-client-calculator-combined]
+    branches: [internal-renova-client-calculator-combined, internal-renova-client-calculator-test-checkout]
   pull_request:
     paths:
       - 'app/api/calculator/premium/**'
+      - 'app/api/webhooks/stripe-calculator-test/**'
+      - 'lib/client-calculator-checkout.server.ts'
       - 'lib/client-calculator-premium.server.ts'
       - 'supabase/migrations/*client_calculator*'
       - 'tests/client-calculator/**'
@@ -84,6 +86,7 @@ jobs:
           {
             cat .free-project-fixtures/tests/free-project/schema.sql
             cat supabase/migrations/20261226014500_client_calculator_entitlement.sql
+            cat supabase/migrations/20261226024000_client_calculator_test_checkout.sql
             cat <<'SQL'
           -- Explicit mock public source data in sandbox only; not a pricing fixture shipped to the app.
           create table public.price_benchmarks (
@@ -103,11 +106,22 @@ jobs:
           export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
           export NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000 APP_URL=http://127.0.0.1:3000
           export VERCEL_ENV=development RENOVA_CLIENT_CALCULATOR_TEST_READY=true RENOVA_CLIENT_CALCULATOR_TEST_ORIGIN="$APP_URL" RENOVA_CLIENT_CALCULATOR_TEST_DATABASE_URL="$API_URL"
+          export RENOVA_CLIENT_CALCULATOR_STRIPE_TEST_READY=true RENOVA_CLIENT_CALCULATOR_STRIPE_TEST_KEY=rk_test_fixture
+          export RENOVA_CLIENT_CALCULATOR_STRIPE_TEST_WEBHOOK_SECRET=whsec_fixture RENOVA_CLIENT_CALCULATOR_STRIPE_TEST_PRICE=price_fixture
+          export RENOVA_CLIENT_CALCULATOR_STRIPE_TEST_PRODUCT=prod_fixture RENOVA_CLIENT_CALCULATOR_STRIPE_TEST_ACCOUNT=acct_fixture
+          export RENOVA_CLIENT_CALCULATOR_TEST_SERVICE_KEY="$SERVICE_ROLE_KEY"
+          node tests/client-calculator/checkout-provider.mjs > "$RUNNER_TEMP/calc-fake-provider.log" 2>&1 &
+          for _ in {1..20}; do curl -fsS http://127.0.0.1:18765/ready >/dev/null 2>&1 && break; sleep 1; done
+          curl -fsS http://127.0.0.1:18765/ready >/dev/null
           npm run build
-          npm run start -- --hostname 127.0.0.1 > "$RUNNER_TEMP/calc-next.log" 2>&1 &
+          NODE_OPTIONS="--require=$root/tests/client-calculator/checkout-stripe-transport.cjs" node node_modules/next/dist/bin/next start --hostname 127.0.0.1 > "$RUNNER_TEMP/calc-next.log" 2>&1 &
           for _ in {1..30}; do
             if curl -fsS "$APP_URL/api/calculator/premium" >/dev/null 2>&1; then break; fi
             sleep 2
           done
           curl -fsS "$APP_URL/api/calculator/premium" >/dev/null
           CHECK_CALC_BROWSER=true node tests/client-calculator/premium-auth-http.mjs
+          CHECK_CALC_BROWSER=true node tests/client-calculator/checkout-auth-http.mjs || {
+            tail -40 "$RUNNER_TEMP/calc-fake-provider.log"
+            exit 1
+          }

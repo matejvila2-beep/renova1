@@ -8,6 +8,7 @@ type Line={label:string;unit:string|null;quantity:number|null;minEur:number|null
 type Phase={id:string;title:string;scope:string;checks:string[];wait:string|null;requiresQuote:boolean;lines:Line[]};
 type Report={status:"ready";preset:string;areaM2:number;referenceRegion:string;phases:Phase[];totals:{minEur:number|null;maxEur:number|null;hasUnpriced:boolean};notice:string};
 const endpoint="/api/calculator/premium";
+const checkoutEndpoint=endpoint+"/checkout";
 const euros=new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR"});
 const supported=new Set(["bath-standard","bath-complex","tile-ready"]);
 function currentArea(area:string){
@@ -20,6 +21,11 @@ export default function PremiumDuration({preset,area,unknowns}:{preset:string;ar
  const [data,setData]=useState<{key:string;report:Report}|null>(null);
  const [busy,setBusy]=useState<"report"|"csv"|null>(null);
  const [feedback,setFeedback]=useState("");
+ const [offer,setOffer]=useState<{amountMinor:number;accessDays:number}|null>(null);
+ const [checkoutBusy,setCheckoutBusy]=useState(false);
+ const [checkoutNotice,setCheckoutNotice]=useState("");
+ const [refresh,setRefresh]=useState(0);
+ const runningCheckout=useRef(false);
  const request=useRef<AbortController|null>(null);
  const amount=currentArea(area);
  const selection=preset+":"+area+":"+unknowns;
@@ -34,7 +40,33 @@ export default function PremiumDuration({preset,area,unknowns}:{preset:string;ar
     if(!controller.signal.aborted)setStatus(["guest","locked","ready","unavailable"].includes(found)?found:"unavailable");
    }).catch(()=>{if(!controller.signal.aborted)setStatus("unavailable");});
   return ()=>controller.abort();
- },[]);
+ },[refresh]);
+ useEffect(()=>{
+  if(status!=="locked")return;
+  const controller=new AbortController();
+  fetch(checkoutEndpoint,{cache:"no-store",credentials:"same-origin",signal:controller.signal})
+   .then(async r=>{if(!r.ok)return;const data=await r.json();const o=data.offer;
+    if(!controller.signal.aborted&&data.status==="test"&&o?.currency==="EUR"&&Number.isInteger(o.amountMinor)&&o.amountMinor>0&&o.accessDays===30)
+     setOffer({amountMinor:o.amountMinor,accessDays:o.accessDays});
+   }).catch(()=>{});
+  return ()=>controller.abort();
+ },[status,refresh]);
+ async function startTestCheckout(){
+  if(status!=="locked"||!offer||runningCheckout.current)return;
+  runningCheckout.current=true;setCheckoutBusy(true);setCheckoutNotice("");
+  try{
+   const response=await fetch(checkoutEndpoint,{method:"POST",cache:"no-store",credentials:"same-origin"});
+   const data=await response.json();
+   if(data.status==="ready"){recheckCheckout();return;}
+   if(data.status==="pending"){setCheckoutNotice("Naplata još nije potvrđena. Ako si završio test, provjeri status prije novog pokušaja.");return;}
+   if(!response.ok||data.status!=="test"||typeof data.url!=="string")throw Error();
+   const target=new URL(data.url);
+   if(target.origin!=="https://checkout.stripe.com"||!target.pathname.startsWith("/c/pay/cs_test_"))throw Error();
+   window.location.assign(target.href);
+  }catch{setCheckoutNotice("Probnu naplatu trenutačno nije moguće otvoriti.");}
+  finally{runningCheckout.current=false;setCheckoutBusy(false);}
+ }
+ function recheckCheckout(){setOffer(null);setCheckoutNotice("");setStatus("checking");setRefresh(n=>n+1);}
  useEffect(()=>{
   request.current?.abort();request.current=null;setData(null);setBusy(null);setFeedback("");
   return ()=>request.current?.abort();
@@ -70,9 +102,15 @@ export default function PremiumDuration({preset,area,unknowns}:{preset:string;ar
   <p className={styles.availability} role="status">{status==="checking"?"Provjeravam dostupnost detaljnog plana…":
    status==="ready"?"Detaljni plan dostupan je ovom testnom računu.":
    status==="guest"?"Prijavi se za provjeru pristupa. Kupnja još nije dostupna.":
-   status==="locked"?"Ovaj račun nema pristup probnom detaljnom planu. Kupnja još nije dostupna.":
+   status==="locked"?offer?"Dostupna je probna naplata. Ne upisuj podatke prave kartice.":"Ovaj račun nema pristup probnom detaljnom planu. Kupnja još nije dostupna.":
    "Napredni kalkulator je u pripremi. Kupnja još nije dostupna."}</p>
   {status==="guest"&&<Link className="btn light" href="/prijava?next=%2Fkalkulator">Prijavi se za provjeru</Link>}
+  {status==="locked"&&offer&&<div>
+   <p>{euros.format(offer.amountMinor/100)} u Stripeovu testu za {offer.accessDays} dana pristupa. Prava naplata neće se provesti.</p>
+   <button type="button" className="btn" disabled={checkoutBusy} onClick={()=>void startTestCheckout()}>{checkoutBusy?"Otvaram Stripe…":"Otvori probnu naplatu"}</button>{" "}
+   <button type="button" className="btn light" disabled={checkoutBusy} onClick={recheckCheckout}>Provjeri status pristupa</button>
+   {checkoutNotice&&<p role="status">{checkoutNotice}</p>}
+  </div>}
   {status==="ready"&&<><button type="button" className="btn" disabled={!hasValidScope||!!busy} onClick={()=>void calculate("json")}>{busy==="report"?"Učitavam detaljni plan…":"Prikaži detaljni plan"}</button>
    {!hasValidScope&&<p>Detalj je predviđen za kupaonicu od 4 do 6 m² tlocrta, bez neriješene vlage ili problema s podlogom. Ne upisuj površinu zidova.</p>}
   </>}
