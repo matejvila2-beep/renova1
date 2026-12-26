@@ -3,6 +3,7 @@ import {randomUUID} from "node:crypto";
 import {execFileSync} from "node:child_process";
 import {createClient} from "@supabase/supabase-js";
 import {createServerClient} from "@supabase/ssr";
+import {chromium} from "playwright";
 
 const local=process.env.NEXT_PUBLIC_SUPABASE_URL;
 assert.ok(local && ["127.0.0.1","localhost"].includes(new URL(local).hostname),"Only disposable local Supabase is allowed");
@@ -54,7 +55,18 @@ for(let i=0;i<60;i++){
 }
 const guest=await get(path);
 assert.ok([307,308].includes(guest.status),"Anonymous is redirected before render");
-assert.match(guest.headers.get("location")??"",/prijava/);
+const signInUrl=new URL(guest.headers.get("location")??"",origin);
+ assert.equal(signInUrl.pathname,"/prijava");
+ assert.equal(signInUrl.searchParams.get("mode"),"login");
+ assert.equal(signInUrl.searchParams.get("next"),path);
+ const browser=await chromium.launch();
+ try{
+  const fresh=await browser.newPage();
+  await fresh.goto(origin+path);
+  await fresh.getByRole("heading",{name:"Dobro nam došao natrag."}).waitFor();
+  assert.equal(await fresh.locator("#signup-name").count(),0,"Admin redirect lands on existing-account sign-in, not registration");
+  console.log("Passed Croatian signed-out owner redirect in Chromium.");
+ }finally{await browser.close();}
 const page=await get(path,owner.cookie);
 assert.equal(page.status,200,"Verified configured owner with admin role can render the page");
 const html=await page.text();
