@@ -14,6 +14,14 @@ const base="http://127.0.0.1:3100";
  }
  assert.equal(await page.locator("form").count(),0);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+ const roomLinks=page.getByRole("navigation",{name:"Ideje po prostoriji"});
+ for(const [name,id] of [[/Kupaonica/,"kupaonica"],[/Kuhinja/,"kuhinja"],[/Dnevni boravak/,"dnevni-boravak"]])assert.equal(await roomLinks.getByRole("link",{name}).getAttribute("href"),"/inspiracija?prostor="+id);
+ await roomLinks.getByRole("link",{name:/Kupaonica/}).click();
+ await page.waitForURL(/prostor=kupaonica$/);
+ const bathroom=page.getByRole("button",{name:"Kupaonica",exact:true});
+ await bathroom.waitFor();
+ assert.equal(await bathroom.getAttribute("aria-pressed"),"true");
+ assert.equal(await page.getByRole("region",{name:"Ideje za dom"}).getByRole("article").count(),2);
  assert.equal(writes,0);
  console.log("PASS "+engine.name()+" "+width+"px: home entry, three free destinations, no form or writes.");
  }finally{await browser.close();}}})().catch(err=>{console.error(err);process.exitCode=1;});
