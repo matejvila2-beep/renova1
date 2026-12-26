@@ -24,6 +24,7 @@ const owner=await account("MessageOwner","client");
 const contractor=await account("MessageContractor","contractor");
 const otherClient=await account("OtherClient","client");
 const otherContractor=await account("OtherContractor","contractor");
+const comparisonContractor=await account("ComparisonContractor","contractor");
 const id=await project(owner,"Synthetic kitchen chat","open");
 const quote=ok(await contractor.db.rpc("submit_contractor_quote",{p_project_id:id,p_total_eur:125,p_description:"Synthetic",p_items:[{name:"Keramičarski radovi",category:"radovi",quantity:5,unit:"m2",unit_price_eur:20,vat_rate_percent:25,price_includes_vat:false,line_total_eur:125}]}),"Synthetic quote");
 const endpoint="/projekt/"+id+"#razgovor";
@@ -118,6 +119,7 @@ try{
  await client.getByLabel("Naziv projekta",{exact:true}).fill(pilotTitle,{timeout:15000});
  await expect(client.getByLabel("Površina m²",{exact:true})).toHaveValue("5.5");
  await client.getByRole("checkbox",{name:/^MessageContractor/}).check();
+ await client.getByRole("checkbox",{name:/^ComparisonContractor/}).check();
  await client.getByRole("button",{name:"Pošalji upit i objavi projekt",exact:true}).click();
  await client.waitForURL(/\/projekt\/[a-f0-9-]+(?:\?.*)?$/,{timeout:20000});
  const pilotPath=new URL(client.url()).pathname,pilotId=pilotPath.split("/").pop();
@@ -176,7 +178,24 @@ try{
  const sent=ok(await owner.db.from("quotes").select("total_eur,status").eq("project_id",pilotId).single(),"Owner reads submitted quote");
  assert.equal(Number(sent.total_eur),137.5);
  assert.equal(sent.status,"sent");
+ await expect(quoteList.getByText("Usporedi što je uključeno, ne samo cijenu",{exact:true})).toHaveCount(0);
+ ok(await comparisonContractor.db.rpc("submit_contractor_quote",{
+  p_project_id:pilotId,p_total_eur:162.5,p_description:"Odvoz otpada uključen. Rok: osam radnih dana.",
+  p_items:[
+   {name:lineName,category:"radovi",quantity:5.5,unit:"m²",unit_price_eur:20,vat_rate_percent:25,price_includes_vat:false,line_total_eur:137.5},
+   {name:"Odvoz otpada",category:"prijevoz",quantity:1,unit:"kom",unit_price_eur:25,vat_rate_percent:25,price_includes_vat:true,line_total_eur:25},
+  ],
+ }),"Second invited contractor submits comparable quote");
+ await client.reload();
+ await expect(quoteList.getByText("Usporedi što je uključeno, ne samo cijenu",{exact:true})).toBeVisible();
+ await expect(quoteList.getByRole("heading",{name:"25,00 €",exact:true})).toBeVisible();
+ const cheaper=quoteList.locator(".item").filter({has:client.getByRole("heading",{name:"MessageContractor",exact:true})});
+ const fuller=quoteList.locator(".item").filter({has:client.getByRole("heading",{name:"ComparisonContractor",exact:true})});
+ await expect(cheaper.getByText("Najniži iznos",{exact:true})).toBeVisible();
+ await expect(cheaper.getByText(/^Odvoz otpada/)).toHaveCount(0);
+ await expect(fuller.getByText(/^Odvoz otpada ·/)).toBeVisible();
+ await expect(fuller.getByText("Najniži iznos",{exact:true})).toHaveCount(0);
  assert.deepEqual(ok(await otherClient.db.from("quotes").select("id").eq("project_id",pilotId),"Unrelated client cannot read the quote"),[]);
- console.log("PASS real mobile: direct Osijek inquiry, assigned contractor notification, itemized quote with VAT, owner comparison, unrelated account isolated.");
+ console.log("PASS real mobile: direct Osijek inquiry, assigned contractor notification, itemized quote with VAT, two-offer scope comparison, unrelated account isolated.");
  console.log("PASS real browser: dashboard deep links, client and accepted contractor send/read, no access for unrelated accounts or guest");
 }finally{await browser.close();}
