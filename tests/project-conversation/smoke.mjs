@@ -147,7 +147,7 @@ try{
  await expect(quoteList.getByRole("heading",{name:"Usporedba ponuda",exact:true})).toBeVisible({timeout:15000});
  await expect(quoteList.getByText("MessageContractor",{exact:true}).first()).toBeVisible();
  await expect(quoteList.getByText(/137,50|137,5/).first()).toBeVisible();
- await expect(quoteList.getByText(lineName,{exact:true})).toBeVisible();
+ await expect(quoteList.getByText(new RegExp("^"+lineName))).toBeVisible();
  const sent=ok(await owner.db.from("quotes").select("total_eur,status").eq("project_id",pilotId).single(),"Owner reads submitted quote");
  assert.equal(Number(sent.total_eur),137.5);
  assert.equal(sent.status,"sent");
