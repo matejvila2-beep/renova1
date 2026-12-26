@@ -96,7 +96,8 @@ jobs:
           notify pgrst, 'reload schema';
           SQL
           } | docker exec -i supabase_db_renova-client-calc psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1
-          npm install --no-audit --no-fund
+          npm install --no-audit --no-fund --no-save @playwright/test@1.66.1
+          npx playwright install --with-deps chromium
           export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
           export NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000 APP_URL=http://127.0.0.1:3000
           export VERCEL_ENV=development RENOVA_CLIENT_CALCULATOR_TEST_READY=true RENOVA_CLIENT_CALCULATOR_TEST_ORIGIN="$APP_URL" RENOVA_CLIENT_CALCULATOR_TEST_DATABASE_URL="$API_URL"
@@ -107,4 +108,4 @@ jobs:
             sleep 2
           done
           curl -fsS "$APP_URL/api/calculator/premium" >/dev/null
-          node tests/client-calculator/premium-auth-http.mjs
+          CHECK_CALC_BROWSER=true node tests/client-calculator/premium-auth-http.mjs
