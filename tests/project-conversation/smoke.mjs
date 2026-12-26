@@ -1,0 +1,90 @@
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import {createClient} from "@supabase/supabase-js";
+import {chromium,expect} from "@playwright/test";
+
+const api=new URL(process.env.API_URL);
+const app=new URL(process.env.APP_URL);
+for(const url of [api,app])assert.ok(url.protocol==="http:"&&url.hostname==="127.0.0.1","Disposable loopback only");
+const auth={persistSession:false,autoRefreshToken:false};
+const ops=createClient(api.href,process.env.SERVICE_ROLE_KEY,{auth});
+function ok(r,label){assert.ok(!r.error,label+": "+(r.error?.message||""));return r.data;}
+async function account(name,role){
+ const email=name.toLowerCase()+"@renova.invalid",password=randomUUID();
+ const {user}=ok(await ops.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{role,city:"Osijek",full_name:name,...(role==="contractor"?{company_name:name,services:["Keramika"],service_areas:["Osijek"]}:{})}}),"Create "+name);
+ const db=createClient(api.href,process.env.ANON_KEY,{auth});
+ ok(await db.auth.signInWithPassword({email,password}),"API session "+name);
+ return {id:user.id,email,password,db};
+}
+async function project(owner,title,status){
+ return ok(await owner.db.from("projects").insert({client_id:owner.id,title,property_type:"Kupaonica",city:"Osijek",area_m2:7,budget_eur:1200,description:"Synthetic test",status}).select("id").single(),title).id;
+}
+
+const owner=await account("MessageOwner","client");
+const contractor=await account("MessageContractor","contractor");
+const otherClient=await account("OtherClient","client");
+const otherContractor=await account("OtherContractor","contractor");
+const id=await project(owner,"Synthetic kitchen chat","open");
+const quote=ok(await contractor.db.rpc("submit_contractor_quote",{p_project_id:id,p_total_eur:125,p_description:"Synthetic",p_items:[{name:"Keramičarski radovi",category:"radovi",quantity:5,unit:"m2",unit_price_eur:20,vat_rate_percent:25,price_includes_vat:false,line_total_eur:125}]}),"Synthetic quote");
+const endpoint="/projekt/"+id+"#razgovor";
+const browser=await chromium.launch();
+async function session(actor){
+ const context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});
+ await context.route("**/*",route=>["127.0.0.1","localhost"].includes(new URL(route.request().url()).hostname)?route.continue():route.abort());
+ const page=await context.newPage();
+ page.on("response",response=>{const url=new URL(response.url());if(url.origin===api.origin&&url.pathname.startsWith("/rest/v1/")&&response.status()>=400)console.log("Local PostgREST",url.pathname,response.status());});
+ if(actor){
+  await page.goto(app.origin+"/prijava?mode=login&next=%2Fdashboard");
+  await page.getByLabel("E-mail",{exact:true}).fill(actor.email);
+  await page.getByLabel("Lozinka",{exact:true}).fill(actor.password);
+  await page.getByRole("button",{name:"Prijavi se",exact:true}).click();
+  await page.waitForURL("**/dashboard");
+ }
+ return page;
+}
+const shortcut=page=>page.getByRole("link",{name:/Otvori razgovor/});
+const conversation=page=>page.getByRole("region",{name:"Razgovor"});
+async function send(page,text){
+ const chat=conversation(page);
+ await chat.getByLabel("Poruka",{exact:true}).fill(text);
+ await chat.getByRole("button",{name:"Pošalji poruku",exact:true}).click();
+ await expect(chat.getByText(text,{exact:true})).toBeVisible({timeout:15000});
+}
+try{
+ const guest=await session(null);
+ await guest.goto(app.origin+endpoint);
+ await guest.waitForURL("**/prijava?**");
+ await expect(conversation(guest)).toHaveCount(0);
+ const outside=await session(otherContractor);
+ await outside.goto(app.origin+endpoint);
+ await expect(conversation(outside)).toBeVisible({timeout:15000});
+ await expect(shortcut(outside)).toHaveCount(0);
+ await expect(conversation(outside).getByLabel("Poruka",{exact:true})).toHaveCount(0);
+ ok(await owner.db.from("quotes").update({status:"accepted"}).eq("id",quote).select("id").single(),"Accept synthetic quote");
+ const client=await session(owner);
+ await client.getByRole("heading",{name:"Synthetic kitchen chat"}).locator("../..").getByRole("link",{name:"Otvori →",exact:true}).click();
+ await shortcut(client).click();
+ await expect(client).toHaveURL(/#razgovor$/);
+ await send(client,"Možemo li početi u ponedjeljak?");
+ const worker=await session(contractor);
+ await shortcut(worker).click();
+ await expect(worker).toHaveURL(/#razgovor$/);
+ await expect(conversation(worker)).toBeInViewport();
+ await expect(conversation(worker).getByText("Možemo li početi u ponedjeljak?",{exact:true})).toBeVisible();
+ await send(worker,"Može, odgovara mi ponedjeljak.");
+ await client.goto(app.origin+"/dashboard");
+ await shortcut(client).click();
+ await expect(conversation(client).getByText("Može, odgovara mi ponedjeljak.",{exact:true})).toBeVisible();
+ for(const actor of [otherClient,otherContractor]){
+  const page=await session(actor);
+  await page.goto(app.origin+endpoint);
+  await expect(page.getByRole("heading",{name:"Projekt nije dostupan"})).toBeVisible({timeout:15000});
+  assert.deepEqual(ok(await actor.db.from("project_messages").select("id").eq("project_id",id),"Outside account observes no rows"),[]);
+  assert.ok((await actor.db.from("project_messages").insert({project_id:id,sender_id:actor.id,body:"Synthetic blocked"})).error);
+ }
+ const anon=createClient(api.href,process.env.ANON_KEY,{auth});
+ const anonymousRead=await anon.from("project_messages").select("id").eq("project_id",id);
+ assert.ok(anonymousRead.error||anonymousRead.data.length===0);
+ assert.ok((await anon.from("project_messages").insert({project_id:id,sender_id:owner.id,body:"Synthetic blocked"})).error);
+ console.log("PASS real browser: dashboard deep links, client and accepted contractor send/read, no access for unrelated accounts or guest");
+}finally{await browser.close();}
