@@ -52,8 +52,13 @@ try{
  await dateInput.fill("2026-12-26");
  await expect(dateInput).toHaveValue("");
  await expect(myPreview).not.toContainText("Najraniji željeni početak:");
+ await dateOnly.getByLabel("Kada bi krenuo s radovima?").selectOption("quarter");
  await dateInput.fill("2026-12-27");
  await expect(myPreview).toContainText("Najraniji željeni početak: 27. 12. 2026. Termin nije rezerviran.");
+ await expect(myPreview).not.toContainText("Za 1–3 mjeseca");
+ await dateInput.fill("");
+ await expect(myPreview).toContainText("Željeni početak: Za 1–3 mjeseca.");
+ await dateInput.fill("2026-12-27");
  await dateOnly.clock.setFixedTime(new Date("2026-12-27T11:30:00Z"));
  await dateOnly.evaluate(()=>window.dispatchEvent(new Event("focus")));
  await expect(dateInput).toHaveValue("");

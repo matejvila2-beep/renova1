@@ -57,7 +57,7 @@ export default function BathroomPilot() {
   const hasScope = included.length > 0;
   const needsReview = imported.length > 0 && !reviewed;
   const supply = materials === "ja" ? "Dio ili sav materijal nabavljam ja; potvrditi točan popis." : materials === "izvodac" ? "Materijal nabavlja izvođač; navesti ga odvojeno od rada." : "Dogovoriti tko nabavlja materijal i odvojiti ga od rada.";
-  const params = new URLSearchParams({ pilot: PILOT_ID, room: "Kupaonica", start });
+  const params = new URLSearchParams({ pilot: PILOT_ID, room: "Kupaonica", start: dateLabel ? "flex" : start });
   if (area.trim()) params.set("area", area.trim());
   if (extras.length) params.set("extra", extras.join(","));
   const brief = parsePilotBrief(params);
@@ -69,7 +69,7 @@ export default function BathroomPilot() {
     "Materijal: " + supply,
     "Molim navesti je li odvoz uključen, je li PDV uključen, što cijena ne pokriva te okvirni početak i trajanje radova."
   ].join("\n") : formatPilotBrief(brief)) : "";
-  const text = dateLabel && baseText ? baseText + "\nNajraniji željeni početak: " + dateLabel + " Termin nije rezerviran." : baseText;
+  const text = dateLabel && baseText ? baseText.replace(/^Željeni početak: .*$/m, "Najraniji željeni početak: " + dateLabel + " Termin nije rezerviran.") : baseText;
   const needsTransfer = hasScope || Boolean(dateLabel);
   const invalidArea = Boolean(area.trim() && !brief?.area);
 
@@ -160,7 +160,7 @@ export default function BathroomPilot() {
               setCopyStatus("");
               setTransferStatus("");
             }} />
-            <small id="pilot-preferred-date-help">Datum je samo želja za dogovor s izvođačem, ne rezervira termin.</small>
+            <small id="pilot-preferred-date-help">Ako upišeš datum, on zamjenjuje okvirni početak u opisu. Datum ne rezervira termin.</small>
             {dateNotice && <small role="alert">{dateNotice}</small>}
           </div>
           <fieldset className="pilot-extras">
