@@ -11,7 +11,7 @@ permissions:
   contents: read
 jobs:
   owner-auth:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -48,8 +48,8 @@ jobs:
           export NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
           export RENOVA_ADMIN_EMAIL=owner@renova.invalid
           cd "$root"
-          npm install --no-audit --no-fund --no-save playwright@1.58.2
-          npx playwright install --with-deps chromium > "$RUNNER_TEMP/owner-playwright.log" 2>&1
+          npm install --no-audit --no-fund --no-save playwright@1.66.1
+          npx playwright install --with-deps chromium
           { cat tests/free-project/schema.sql
             cat supabase/migrations/20261225180000_site_pageview_analytics.sql
             cat supabase/migrations/20261225181000_harden_site_analytics_rpc.sql
