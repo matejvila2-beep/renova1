@@ -12,6 +12,11 @@ assert.ifError(error);
 const browser=await chromium.launch({executablePath:await bundledChromium.executablePath(),args:bundledChromium.args,headless:true});
 try{
  const page=await browser.newPage();
+ const projectWrites=[];
+ page.on("request",request=>{
+  const url=new URL(request.url());
+  if(url.origin===api.origin&&request.method()!=="GET"&&/^\/rest\/v1\/(projects|rpc\/create_contractor_inquiry)(\/|$)/.test(url.pathname))projectWrites.push(url.pathname);
+ });
  const form="/novi-projekt", title="Synthetic kitchen draft", city="Osijek";
  await page.goto(app.origin+"/prijava?role=client&next=%2Fnovi-projekt");
  await page.getByRole("button",{name:"Prijava",exact:true}).click();
@@ -40,11 +45,9 @@ try{
  await draft.getByRole("button",{name:"Ukloni nacrt"}).click();
  await expect(draft.getByRole("status")).toContainText("uklonjen");
  assert.equal(await page.evaluate(k=>sessionStorage.getItem(k),key),null);
- const state=await ops.from("projects").select("id",{count:"exact",head:true}).eq("client_id",data.user.id);
- assert.ifError(state.error);
- assert.equal(state.count,0,"saving a local draft never creates a project");
  await page.goto(app.origin+form+"?room=Kuhinja");
  await expect(field).toBeVisible();
  await expect(draft).toHaveCount(0);
+ assert.deepEqual(projectWrites,[],"the draft flow never makes a project write request");
  console.log("PASS: verified local client; explicit save/reload/manual restore; dirty input protected; manual clear; handoff excluded; no project writes.");
 }finally{await browser.close();}
