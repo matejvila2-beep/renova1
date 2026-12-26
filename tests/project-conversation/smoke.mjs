@@ -79,6 +79,16 @@ try{
  await client.goto(app.origin+"/dashboard");
  await shortcut(client).click();
  await expect(conversation(client).getByText("Može, odgovara mi ponedjeljak.",{exact:true})).toBeVisible();
+ await send(worker,"Synthetic follow-up about keys");
+ await send(worker,"Synthetic follow-up about access");
+ await client.goto(app.origin+"/dashboard");
+ const olderMessages=client.locator("summary").filter({hasText:"Starije poruke"});
+ await expect(client.getByText("Synthetic follow-up about access",{exact:true})).toBeVisible();
+ await expect(client.getByText("Može, odgovara mi ponedjeljak.",{exact:true})).toBeHidden();
+ await olderMessages.click();
+ await expect(client.getByText("Može, odgovara mi ponedjeljak.",{exact:true})).toBeVisible();
+ await olderMessages.click();
+ await expect(client.getByText("Može, odgovara mi ponedjeljak.",{exact:true})).toBeHidden();
  for(const actor of [otherClient,otherContractor]){
   const page=await session(actor);
   await page.goto(app.origin+endpoint);
