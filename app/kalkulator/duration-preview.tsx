@@ -10,8 +10,9 @@ export default function DurationPreview(){
  const [unknowns,setUnknowns]=useState(false);
  const detail=timingPresets[preset];
  const estimate=estimateCalculatorTiming(preset,area,unknowns);
- return <section className={styles.block+" calc-no-print"} aria-labelledby="calc-duration-title">
-   <div className={styles.header}><div><div className="eyebrow">Planiranje radova</div><h2 id="calc-duration-title">Koliko će trajati?</h2><p className="calc-muted">Procjena je za odabrani scenarij kupaonice, ne za cijeli popis cijena iznad.</p></div><span className="calc-tag">Besplatna procjena</span></div>
+ return <details id="calc-duration-panel" className={styles.block+" "+styles.duration+" calc-no-print"}>
+   <summary id="calc-duration-title">Koliko će trajati?</summary>
+   <p className="calc-muted">Besplatna procjena za odabrani scenarij kupaonice, ne za cijeli popis cijena iznad.</p>
    <div className={styles.layout}>
     <div className={styles.controls}>
      <div className="field"><label htmlFor="calc-duration-scope">Scenarij radova</label><select value={preset} id="calc-duration-scope" onChange={event=>setPreset(event.target.value as TimingPreset)}>{Object.entries(timingPresets).map(([id,value])=><option key={id} value={id}>{value.label}</option>)}</select></div>
@@ -30,5 +31,5 @@ export default function DurationPreview(){
     <div><span className={styles.badge}>Premium · u pripremi</span><h3 id="calc-premium-title">Cijeli plan, fazu po fazu</h3><p>Za usporedbu ponuda nije dovoljan samo ukupan iznos. Detaljni plan pokazuje gdje treba provjeriti što je uključeno, gdje nastaje čekanje i koje stavke još nemaju potvrđenu cijenu.</p><p className={styles.availability}>Kupnja još nije dostupna. Osnovni kalkulator i ispis ostaju besplatni.</p></div>
     <div className={styles.sample}><span className="calc-tag">Besplatan uvid · prva faza</span><strong>{detail.phase}</strong><p>{detail.phasePreview}</p><details><summary>Pogledaj što donosi Premium</summary><ul><li>Redoslijed od pripreme do primopredaje</li><li>Rad odvojeno od tehnološkog čekanja</li><li>Troškovnik po fazama uz izvore i otvorene stavke</li><li>Popis pitanja za provjeru ponude</li></ul></details></div>
    </div>
- </section>;
+ </details>;
 }

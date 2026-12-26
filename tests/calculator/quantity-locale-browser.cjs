@@ -21,7 +21,10 @@ async function run(engine, options, label) {
   const input=estimate.getByLabel("Količina (m²)");
   await estimate.getByText("Osijek · 4,5 m²",{exact:true}).waitFor();
   assert.equal(await input.inputValue(),"4,5");
-  await page.getByRole("region",{name:"Vizualni pregled troškova"}).getByText(/4,5 m²/).waitFor();
+  const chart=page.getByRole("region",{name:"Vizualni pregled troškova"});
+  assert.equal(await chart.isVisible(),false);
+  await page.getByText("Raspodjela troškova",{exact:true}).click();
+  await chart.getByText(/4,5 m²/).waitFor();
   assert.match(await page.locator(".calc-total").innerText(),/45,00/);
   assert.match(await page.locator(".calc-total").innerText(),/112,50/);
   await input.fill("6.25");

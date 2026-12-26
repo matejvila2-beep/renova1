@@ -23,3 +23,9 @@
 .extra {margin-top:18px;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .extra>summary {font-weight:700;color:var(--green);cursor:pointer}
 .extra[open]>summary {margin-bottom:14px}
+
+.duration>summary,.extra>summary {display:list-item;line-height:1.45;min-height:44px;padding:10px 0;color:#173f30}
+.duration>summary {font:800 clamp(18px,3vw,24px)/1.45 Manrope,sans-serif;cursor:pointer}
+.duration>summary::marker,.extra>summary::marker {color:#456b3d}
+.duration>summary:focus-visible,.extra>summary:focus-visible {outline:2px solid #34764d;outline-offset:3px;border-radius:4px}
+.duration>summary {scroll-margin-top:16px}
