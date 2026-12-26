@@ -53,6 +53,7 @@ try{
   await expect(collection).toHaveCount(8);
   await page.getByRole("button",{name:"Prikaži još ideja"}).click();
   await expect(collection).toHaveCount(16);
+  await expect(collection.nth(8)).toBeFocused();
   await page.getByRole("button",{name:"Nove ideje (8)"}).click();
   await expect(collection).toHaveCount(8);
   await page.getByRole("button",{name:"Kupaonica",exact:true}).click();
@@ -62,6 +63,8 @@ try{
   const sketch=await ctx.request.get(app+"/inspiracija/compact-shower.svg");
   assert.ok(sketch.ok());
   assert.match(sketch.headers()["content-type"],/image\/svg/);
+  await recent.locator("img").scrollIntoViewIfNeeded();
+  await expect.poll(()=>recent.locator("img").evaluate(el=>el.naturalWidth)).toBe(780);
   await recent.locator("summary").click();
   await expect(recent.getByText(/Izmjeri položaj odvoda/)).toBeVisible();
   await recent.getByRole("button",{name:/Favorit:/}).click();
