@@ -62,11 +62,15 @@ try{
  await expect(conversation(outside).getByLabel("Poruka",{exact:true})).toHaveCount(0);
  ok(await owner.db.from("quotes").update({status:"accepted"}).eq("id",quote).select("id").single(),"Accept synthetic quote");
  const client=await session(owner);
+ const quickTools=client.getByRole("navigation",{name:"Brzi alati za renovaciju"});
+ await expect(quickTools.getByRole("link",{name:"Kalkulator",exact:true})).toHaveAttribute("href","/kalkulator");
+ await expect(quickTools.getByRole("link",{name:"Privatni planer",exact:true})).toHaveAttribute("href","/privatni-planer");
  await client.getByRole("heading",{name:"Synthetic kitchen chat"}).locator("../..").getByRole("link",{name:"Otvori →",exact:true}).click();
  await shortcut(client).click();
  await expect(client).toHaveURL(/#razgovor$/);
  await send(client,"Možemo li početi u ponedjeljak?");
  const worker=await session(contractor);
+ await expect(worker.getByRole("navigation",{name:"Brzi alati za renovaciju"})).toHaveCount(0);
  await shortcut(worker).click();
  await expect(worker).toHaveURL(/#razgovor$/);
  await expect(conversation(worker)).toBeInViewport();
