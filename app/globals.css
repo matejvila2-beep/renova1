@@ -432,14 +432,13 @@ button:disabled,.btn[aria-disabled="true"] {
 
 /* Keyboard-only shortcut remains in the tab order without covering the page. */
 .renova-skip-link {
- position:fixed; z-index:2000; inset-block-start:12px; inset-inline-start:12px;
- transform:translateY(calc(-100% - 24px));
+ position:fixed; z-index:2000; inset-block-start:-100px; inset-inline-start:12px;
  display:inline-flex; align-items:center; min-height:44px;
  padding:8px 14px; border-radius:8px; color:#17231f; background:#d8f36a;
  font-weight:800;
 }
 .renova-skip-link:focus {
- transform:none; outline:3px solid #17231f; outline-offset:3px;
+ inset-block-start:12px; outline:3px solid #17231f; outline-offset:3px;
 }
 #glavni-sadrzaj {scroll-margin-block-start:20px}
 #glavni-sadrzaj:focus-visible {outline:2px solid currentColor;outline-offset:5px}
