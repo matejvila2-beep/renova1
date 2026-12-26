@@ -27,11 +27,3 @@ export function validatePlanningAdvice(raw:unknown,input:Input){
  !q.every(id=>typeof id==="string"&&Object.hasOwn(questions,id)))return null;
  return {remaining:facts.remaining.map(id=>({id,label:labels[id]})),questions:q.map(id=>questions[id as keyof typeof questions])};
 }
-export async function selectPlanningAdvice(input:Input){
- // There is deliberately no external provider client, key, or configurable origin in this draft.
- const context=planningContext(input);
- const response=await fetch("http://127.0.0.1:18766/plan",{method:"POST",headers:{"Content-Type":"application/json"},
-  body:JSON.stringify(context),signal:AbortSignal.timeout(2000),redirect:"error",cache:"no-store"});
- if(!response.ok||response.headers.get("content-length")===null||Number(response.headers.get("content-length"))>1024)return null;
- return validatePlanningAdvice(await response.json(),input);
-}

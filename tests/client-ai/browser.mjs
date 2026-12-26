@@ -41,6 +41,8 @@ try {
    await expect(form.getByRole("heading",{name:"Preostali koraci"})).toBeVisible();
    await expect(form.getByText(/50,00.*60,00/)).toBeVisible();
    await expect(form.getByRole("link",{name:"Izvor",exact:true})).toHaveAttribute("href","https://fixture.invalid/removal");
+   const malformed=await page.evaluate(async url=>{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({preset:"bath-complex",areaM2:5,completed:0})});return [r.status,await r.json()];},endpoint);
+   assert.deepEqual(malformed,[503,{status:"unavailable"}]);
   }else{
    await expect(button).toHaveCount(0);
    const denied=await page.evaluate(async url=>{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({preset:"bath-standard",areaM2:5,completed:0})});return [r.status,await r.json()];},endpoint);
