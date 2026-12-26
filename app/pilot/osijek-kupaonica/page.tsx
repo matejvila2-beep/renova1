@@ -1,12 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { savePilotDescription } from "@/lib/osijek-pilot-transfer";
 import { useEffect, useState } from "react";
 import { formatPilotBrief, parsePilotBrief, PILOT_EXTRAS, PILOT_ID, PILOT_TIMING } from "@/lib/osijek-bathroom-pilot";
 
 import { parseOsijekScopeHandoff, type PilotScopeLine } from "@/lib/osijek-scope-handoff";
 
 export default function BathroomPilot() {
+  const router = useRouter();
+  const [transferStatus, setTransferStatus] = useState("");
   const [area, setArea] = useState("");
   const [start, setStart] = useState("flex");
   const [extras, setExtras] = useState<string[]>([]);
@@ -42,8 +46,21 @@ export default function BathroomPilot() {
     setCopyStatus("");
   }
 
+  function transferBrief() {
+    if (!hasScope || needsReview || invalidArea) return;
+    const token = savePilotDescription(text);
+    if (!token) {
+      setTransferStatus("Ne mogu prenijeti označene radove u ovom pregledniku. Kopiraj opis pa ga zalijepi u osnovni obrazac.");
+      return;
+    }
+    const destination = new URLSearchParams(params);
+    destination.set("opis", token);
+    router.push("/novi-projekt?" + destination);
+  }
+
   async function copyBrief() {
     if (needsReview || invalidArea) return;
+    setTransferStatus("");
     try {
       await navigator.clipboard.writeText(text);
       setCopyStatus("Opis je kopiran.");
@@ -109,10 +126,11 @@ export default function BathroomPilot() {
           <pre aria-label="Pripremljeni opis renovacije">{text}</pre>
           <div className="pilot-actions">
             <button type="button" className="btn light" disabled={invalidArea || needsReview} onClick={() => void copyBrief()}>Kopiraj opis</button>
-            {invalidArea ? <span className="pilot-disabled">Ispravi površinu za nastavak.</span> : needsReview ? <span className="pilot-disabled">Pregledaj popis prije kopiranja.</span> : <Link className="btn lime" href={"/novi-projekt?" + params.toString()}>{hasScope ? "Otvori osnovni obrazac ↗" : "Prenesi u novi projekt ↗"}</Link>}
+            {invalidArea ? <span className="pilot-disabled">Ispravi površinu za nastavak.</span> : needsReview ? <span className="pilot-disabled">Pregledaj popis prije kopiranja.</span> : hasScope ? <button type="button" className="btn lime" onClick={transferBrief}>Pripremi prijenos opisa ↗</button> : <Link className="btn lime" href={"/novi-projekt?" + params.toString()}>Prenesi u novi projekt ↗</Link>}
+            {transferStatus && !needsReview && !invalidArea && <Link className="btn light" href={"/novi-projekt?" + params.toString()}>Otvori osnovni obrazac ↗</Link>}
           </div>
-          <p className="pilot-status" role="status">{copyStatus}</p>
-          <small>{hasScope ? "Kopiraj opis ako želiš prenijeti označene radove. Osnovni obrazac ne preuzima ovaj popis. Ništa se ne šalje automatski." : "Prijenos otvara obrazac. Upit se ne šalje dok ga sam ne potvrdiš."}</small>
+          <p className="pilot-status" role="status">{transferStatus || copyStatus}</p>
+          <small>{hasScope ? "U istom tabu nakon prijave možeš dodati ovaj opis s označenim radovima u projekt. Ništa se ne šalje automatski." : "Prijenos otvara obrazac. Upit se ne šalje dok ga sam ne potvrdiš."}</small>
         </section>
       </div>
       <section className="pilot-faq" aria-labelledby="pilot-faq">

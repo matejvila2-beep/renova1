@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import {createClient} from "@supabase/supabase-js";
+import {chromium,devices,expect} from "@playwright/test";
+const app=new URL(process.env.APP_URL), api=new URL(process.env.API_URL);
+for(const value of [app,api])assert.ok(value.protocol==="http:"&&value.hostname==="127.0.0.1");
+const ops=createClient(api.href,process.env.SERVICE_ROLE_KEY,{auth:{persistSession:false}});
+const email=randomUUID()+"@renova.invalid", password=randomUUID();
+const {error}=await ops.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{role:"client",full_name:"Synthetic Osijek pilot"}});
+assert.ifError(error);
+const browser=await chromium.launch();
+const options={...devices["iPhone 13"],defaultBrowserType:"chromium",locale:"hr-HR"};
+const pilot=app.origin+"/pilot/osijek-kupaonica?radovi="+encodeURIComponent("wall-labor:18.25:m2,hydro-labor:6.5:m2");
+async function fillPilot(page){
+ await page.goto(pilot);
+ await page.getByLabel("Površina poda (m²)").fill("5,5");
+ await page.getByLabel("Kada bi krenuo s radovima?").selectOption("month");
+ await page.getByLabel(/18,25/).uncheck();
+ await page.getByLabel("Tko nabavlja materijal?").selectOption("ja");
+ await page.getByLabel(/Pregledao\/la sam popis/).check();
+}
+try{
+ const page=await browser.newPage(options);
+ let writes=0;
+ page.on("request",r=>{if(new URL(r.url()).pathname.includes("/rest/v1/projects")&&r.method()==="POST")writes++;});
+ await fillPilot(page);
+ const preview=await page.getByLabel("Pripremljeni opis renovacije").textContent();
+ assert.ok(preview.includes("6,5")&&!preview.includes("18,25"));
+ await page.getByRole("button",{name:/Pripremi prijenos opisa/}).click();
+ await page.waitForURL("**/novi-projekt?**");
+ const target=new URL(page.url());
+ assert.ok(target.searchParams.get("opis"));
+ for(const unexpected of ["radovi","6.5","materijal"])assert.ok(!target.search.includes(unexpected));
+ await page.getByRole("link",{name:/Već imaš račun/}).click();
+ await page.locator('input[type="email"]').fill(email);
+ await page.locator('input[type="password"]').fill(password);
+ await page.getByRole("button",{name:"Prijavi se",exact:true}).click();
+ await page.waitForURL("**/novi-projekt?**");
+ const description=page.getByLabel("Opis radova",{exact:true});
+ await expect(description).not.toHaveValue(/6,5/);
+ await description.fill("Ručna napomena ostaje.");
+ await page.getByRole("button",{name:"Dodaj označene radove u opis"}).click();
+ const value=await description.inputValue();
+ assert.equal(value,"Ručna napomena ostaje.\n\n"+preview);
+ assert.equal(writes,0);
+ const blocked=await browser.newPage(options);
+ await blocked.addInitScript(()=>{Storage.prototype.setItem=function(){throw new DOMException("Test blocked storage","SecurityError");};});
+ await fillPilot(blocked);
+ await blocked.getByRole("button",{name:/Pripremi prijenos opisa/}).click();
+ await expect(blocked.getByRole("status")).toContainText("Kopiraj opis");
+ await expect(blocked.getByRole("button",{name:"Kopiraj opis"})).toBeEnabled();
+ console.log("PASS: Osijek signed-in mobile pilot transfer, explicit apply, existing text preserved, no publication, blocked storage fallback.");
+}finally{await browser.close();}
