@@ -23,7 +23,7 @@ const auth=createServer((req,res)=>{
 await new Promise(r=>auth.listen(54373,"127.0.0.1",r));
 const app="http://127.0.0.1:3013",service="http://127.0.0.1:54373";
 const child=spawn(process.execPath,["node_modules/next/dist/bin/next","start","--hostname","127.0.0.1","--port","3013"],{
- env:{...process.env,NEXT_PUBLIC_SUPABASE_URL:service,NEXT_PUBLIC_SUPABASE_ANON_KEY:"local-placeholder",RENOVA_GOOGLE_OAUTH_ENABLED:"true",RENOVA_FACEBOOK_OAUTH_ENABLED:"true"},
+ env:{...process.env,NEXT_PUBLIC_SUPABASE_URL:service,NEXT_PUBLIC_SUPABASE_ANON_KEY:"local-placeholder",RENOVA_SOCIAL_ORIGIN:app,RENOVA_GOOGLE_OAUTH_ENABLED:"true",RENOVA_FACEBOOK_OAUTH_ENABLED:"true"},
  stdio:["ignore","ignore","inherit"]
 });
 const manual={redirect:"manual"};
