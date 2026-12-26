@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { cookies } from "next/headers";
 
+import {signupResendDestination} from "@/lib/signup-resend";
 import {confirmationFallback,safeLoginDestination} from "@/lib/login-destination";
 
 export async function GET(request: NextRequest) {
@@ -46,5 +47,10 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  if (process.env.RENOVA_SIGNUP_RESEND_ENABLED === "true" && destination.pathname !== "/reset-lozinke") {
+    const retry = new URL("/potvrda-racuna", requestUrl.origin);
+    retry.searchParams.set("next", signupResendDestination(next));
+    return NextResponse.redirect(retry);
+  }
   return NextResponse.redirect(new URL(confirmationFallback(next),requestUrl.origin));
 }
