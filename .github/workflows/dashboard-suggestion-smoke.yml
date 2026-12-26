@@ -58,6 +58,10 @@ jobs:
             cat supabase/migrations/20261225193000_validate_contractor_interest_dates.sql
             cat supabase/migrations/20261226093000_private_diy_projects.sql
             echo "grant all privileges on public.contractor_interests to anon, authenticated;"
+            # Project detail also reads the empty updates feed in this disposable fixture.
+            echo "create table public.project_updates (id uuid primary key default gen_random_uuid(), project_id uuid not null, created_at timestamptz not null default now(), photo_paths text[]);"
+            echo "alter table public.project_updates enable row level security;"
+            echo "grant select on public.project_updates to authenticated;"
             echo "notify pgrst, 'reload schema';"
           } | docker exec -i "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1
           npm install --no-audit --no-fund --no-save @playwright/test@1.66.1
