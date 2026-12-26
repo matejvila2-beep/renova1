@@ -17,11 +17,19 @@ const sample = [
    await page.getByLabel("Pretraži radove").fill("plocice");
    assert.equal(await page.locator("#calc-item option").count(),2);
    await page.getByLabel("Stavka radova").selectOption("a");
+   assert.equal(await page.getByRole("link",{name:/Izvor za izolirani test/}).isVisible(),false);
+   await page.getByText("Izvor cijene i što je uključeno",{exact:true}).click();
+   await page.getByRole("link",{name:/Izvor za izolirani test/}).waitFor();
+   await page.getByText("Izvor cijene i što je uključeno",{exact:true}).click();
    await page.locator("#calc-quantity").fill("4,5");
    await page.getByRole("button",{name:"Dodaj u procjenu"}).click();
    await page.getByText("Niža procjena",{exact:true}).waitFor();
    assert.match(await page.locator(".calc-total").innerText(),/45,00/);
    assert.match(await page.locator(".calc-total").innerText(),/90,00/);
+   assert.equal(await page.getByRole("region",{name:"Vizualni pregled troškova"}).isVisible(),false);
+   await page.getByText("Raspodjela troškova",{exact:true}).click();
+   await page.getByRole("region",{name:"Vizualni pregled troškova"}).waitFor();
+   await page.getByText("Raspodjela troškova",{exact:true}).click();
    await page.getByLabel("Stavka radova").selectOption("c");
    await page.getByRole("button",{name:"Dodaj u procjenu"}).click();
    assert.match(await page.locator(".calc-total").innerText(),/Od 53,00/);
@@ -50,6 +58,8 @@ const sample = [
    assert.equal(await page.getByText("Niža procjena",{exact:true}).count(),0);
    await page.getByLabel("Grad / područje").selectOption("Osijek");
    assert.equal(await page.getByRole("link",{name:/Pripremi projekt/}).getAttribute("href"),"/novi-projekt?city=Osijek");
+   assert.equal(await page.locator("#calc-duration-panel").getAttribute("open"),null);
+   await page.getByRole("link",{name:/Procijeni trajanje/}).click();
    await page.getByText("14–28 dana",{exact:true}).waitFor();
    await page.getByLabel("Scenarij radova").selectOption("tile-ready");
    await page.getByText("5–10 dana",{exact:true}).waitFor();
@@ -93,6 +103,15 @@ const sample = [
    await page.reload();
    await page.getByText("Još nema stavki. Odaberi radove i dodaj ih u procjenu.",{exact:true}).waitFor();
    assert.equal(await page.getByRole("button",{name:"Vrati spremljenu procjenu",exact:true}).count(),0);
+   await page.goto(base+"/radim-sam");
+   await page.getByRole("heading",{name:"Radim sam",exact:true}).waitFor();
+   assert.equal(await page.getByRole("navigation",{name:"Ideje po prostoriji"}).isVisible(),false);
+   await page.getByText("Ideje po prostoriji",{exact:true}).focus();
+   await page.keyboard.press("Enter");
+   const ideas=page.getByRole("navigation",{name:"Ideje po prostoriji"});
+   await ideas.getByRole("link",{name:/Kupaonica/}).waitFor();
+   for(const [name,href] of [[/Pregledaj inspiraciju/,"/inspiracija"],[/Otvori kalkulator/,"/kalkulator"],[/Otvori privatni planer/,"/privatni-planer"]]) assert.equal(await page.getByRole("link",{name}).getAttribute("href"),href);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
    await page.close();
   }
   console.log("Chromium calculator smoke: 375/412/1366 px passed.");
