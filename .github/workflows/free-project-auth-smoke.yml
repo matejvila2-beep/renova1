@@ -33,7 +33,7 @@ jobs:
           trap '(cd "$stack" && supabase stop --no-backup >/dev/null 2>&1 || true)' EXIT
           cd "$stack"
           supabase init >/dev/null
-          if ! supabase start --exclude studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/free-project-supabase.log" 2>&1; then
+          if ! supabase start --exclude studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/free-project-supabase.log" 2>&1; then
             echo "Disposable Supabase could not start."
             docker ps -a --format '{{.Names}} {{.Status}}'
             exit 1
@@ -48,6 +48,7 @@ jobs:
           npm install --no-audit --no-fund
           db=supabase_db_renova-free-project-auth
           { cat tests/free-project/schema.sql
+            cat tests/free-project/actions-schema.sql
             cat supabase/migrations/20261225135732_fix_contractor_inquiry_membership.sql
             cat supabase/migrations/20261225140556_submit_contractor_quote_atomically.sql
             cat supabase/migrations/20261225140925_use_invoker_for_quote_submission.sql

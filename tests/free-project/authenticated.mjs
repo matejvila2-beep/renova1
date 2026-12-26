@@ -51,6 +51,55 @@ const direct=ok(await client.db.rpc("create_contractor_inquiry",{p_contractor_id
 assert.equal(ok(await contractor.db.from("project_members").select("member_role").eq("project_id",direct).eq("user_id",contractor.id).single(),"Named contractor receives member access").member_role,"contractor");
 assert.equal(ok(await contractor.db.from("notifications").select("notification_type").eq("project_id",direct).eq("notification_type","new_project_inquiry").single(),"Named contractor sees inquiry notification").notification_type,"new_project_inquiry");
 console.log("Passed genuine local GoTrue/PostgREST free project creation, authorised contractor work, atomic quote, client acceptance, status and membership, direct request and role boundaries.");
+const task=ok(await client.db.from("project_tasks").select("id,is_completed").eq("project_id",project).single(),"Owner reads own task");
+const patch=await contractor.db.from("project_tasks").update({is_completed:true}).eq("id",task.id).select("id");
+assert.ok(patch.error||patch.data.length===0,"Selected contractor cannot edit client task");
+const toggled=ok(await client.db.from("project_tasks").update({is_completed:true}).eq("id",task.id).select("is_completed,completed_at").single(),"Owner checks off task");
+assert.equal(toggled.is_completed,true);assert.ok(toggled.completed_at);
+assert.equal(ok(await client.db.from("projects").select("progress_percent").eq("id",project).single(),"Progress recalculated when task checked").progress_percent,100);
+const reopened=ok(await client.db.from("project_tasks").update({is_completed:false}).eq("id",task.id).select("is_completed,completed_at").single(),"Owner reopens task");
+assert.equal(reopened.is_completed,false);assert.equal(reopened.completed_at,null);
+assert.equal(ok(await client.db.from("projects").select("progress_percent").eq("id",project).single(),"Progress recalculated when task reopened").progress_percent,0);
+console.log("Passed owner-only task toggle, timestamps and 0→100→0 project progress.");
+
+const send=(person,body)=>person.db.from("project_messages").insert({project_id:project,sender_id:person.id,body});
+ok(await send(client,"Synthetic client message"),"Client sends member message");
+ok(await send(contractor,"Synthetic contractor reply"),"Selected contractor sends member reply");
+for(const member of [client,contractor]){
+ const messages=ok(await member.db.from("project_messages").select("body").eq("project_id",project),"Member reads private chat");
+ assert.deepEqual(messages.map(x=>x.body).sort(),["Synthetic client message","Synthetic contractor reply"]);
+}
+assert.deepEqual(ok(await outsider.db.from("project_messages").select("id").eq("project_id",project),"Unrelated client cannot read project chat"),[]);
+assert.ok((await send(second,"Synthetic unrelated contractor message")).error,"Unrelated contractor cannot post to project chat");
+console.log("Passed two-party member chat and unrelated read/write denials.");
+
+const expense={project_id:project,created_by:client.id,category:"materijal",title:"Synthetic tile expense",vendor:"Synthetic store",amount_eur:24.50,expense_date:"2026-12-27",notes:null,receipt_path:null};
+const savedExpense=ok(await client.db.from("project_expenses").insert(expense).select("id,amount_eur").single(),"Owner saves expense");
+assert.equal(savedExpense.amount_eur,24.5);
+assert.ok((await contractor.db.from("project_expenses").insert({...expense,created_by:contractor.id})).error,"Project member cannot add owner's expenses");
+assert.deepEqual(ok(await outsider.db.from("project_expenses").select("id").eq("id",savedExpense.id),"Unrelated client cannot read expense"),[]);
+const expenseDelete=await contractor.db.from("project_expenses").delete().eq("id",savedExpense.id).select("id");
+assert.ok(expenseDelete.error||expenseDelete.data.length===0,"Contractor cannot delete owner's expense");
+assert.equal(ok(await contractor.db.from("project_expenses").select("id").eq("id",savedExpense.id).single(),"Project member can read expense").id,savedExpense.id);
+assert.equal(ok(await client.db.from("project_expenses").delete().eq("id",savedExpense.id).select("id").single(),"Owner removes expense").id,savedExpense.id);
+console.log("Passed owner expense create/read/delete and authorised member versus unrelated access.");
+
+const filename="synthetic.png",mime="image/png";
+const filePath=client.id+"/"+project+"/"+randomUUID()+"-"+filename;
+const photo=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jq7sAAAAASUVORK5CYII=","base64");
+ok(await client.db.storage.from("external-quotes").upload(filePath,photo,{contentType:mime,upsert:false}),"Client uploads synthetic private quote photo");
+const outsideQuote={project_id:project,client_id:client.id,file_path:filePath,file_name:filename,mime_type:mime,total_eur:200,notes:"Synthetic external quote",assessment:"pending"};
+const outside=ok(await client.db.from("external_quotes").insert(outsideQuote).select("id,total_eur").single(),"Client saves manual external offer metadata");
+assert.equal(outside.total_eur,200);
+assert.ok(ok(await client.db.storage.from("external-quotes").createSignedUrl(filePath,60),"Owner can sign private offer photo").signedUrl);
+for(const person of [contractor,outsider]){
+ assert.deepEqual(ok(await person.db.from("external_quotes").select("id").eq("id",outside.id),"Other role cannot read private external offer"),[]);
+ assert.ok((await person.db.storage.from("external-quotes").createSignedUrl(filePath,60)).error,"Other role cannot sign private offer photo");
+}
+console.log("Passed manual external offer private upload, total and notes, with owner-only metadata and signed URL; browser-only comparison not exercised.");
+
+const review={project_id:project,client_id:client.id,contractor_id:contractor.id,rating:5,comment:"Synthetic local verification only"};
+assert.ok((await client.db.from("contractor_reviews").insert(review)).error,"Review rejected before completed status");
 assert.ok((await contractor.db.rpc("complete_project",{p_project_id:project})).error,"Selected contractor cannot complete client project");
 assert.ok((await client.db.from("projects").update({status:"completed"}).eq("id",project)).error,"Direct owner status edits remain denied");
 assert.ok((await client.db.rpc("complete_project",{p_project_id:direct})).error,"Owner cannot complete a project without an accepted quote");
@@ -63,3 +112,12 @@ assert.equal(ok(await statusNotices(),"Completion sends only one status notifica
 assert.equal(ok(await client.db.from("quotes").select("status").eq("id",quote).single(),"Accepted quote unchanged after completion").status,"accepted");
 assert.equal(ok(await client.db.from("projects").select("status").eq("id",project).single(),"Completion persisted").status,"completed");
 console.log("Passed owner-only completion after accepted quote.");
+
+assert.ok((await outsider.db.from("contractor_reviews").insert({...review,client_id:outsider.id})).error,"Other client cannot review completed project");
+assert.ok((await client.db.from("contractor_reviews").insert({...review,contractor_id:second.id})).error,"Owner cannot review contractor without accepted quote");
+const published=ok(await client.db.from("contractor_reviews").insert(review).select("id,rating").single(),"Owner reviews accepted contractor once after completion");
+assert.equal(published.rating,5);
+const repeated=await client.db.from("contractor_reviews").insert(review);
+assert.equal(repeated.error?.code,"23505","Review is unique per completed project");
+assert.equal(ok(await anon.from("contractor_reviews").select("rating").eq("id",published.id).single(),"Synthetic completed review is visible to public local reader").rating,5);
+console.log("Passed review only after completed, accepted contractor only, one per project, public read on disposable local stack.");
