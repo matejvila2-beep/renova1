@@ -46,12 +46,15 @@ export function priceOptions(input:ConceptInput,rows:Benchmark[],today:string){
  });
 }
 
-export function providerRequest(jpeg:Buffer,input:ConceptInput){
+export function providerRequest(jpeg:Buffer,input:ConceptInput,mode:"fixture"|"sandbox"="fixture"){
  // Compatible with the established OpenAI Images Edits request. Only controlled scope and
  // sanitized pixels are sent: no filename, budget, measurements, address or URLs.
  const body=new FormData();
- body.set("model","openai/gpt-image-2");
- body.set("n","1");body.set("quality","low");body.set("size","1024x1024");body.set("output_format","jpeg");
+ // The hosted trial uses a documented editing model eligible for Gateway free credits.
+ // Do not automatically retry with another model or fall through to a paid-tier image model.
+ body.set("model",mode==="sandbox"?"bfl/flux-kontext-pro":"openai/gpt-image-2");
+ body.set("n","1");
+ if(mode==="fixture"){body.set("quality","low");body.set("size","1024x1024");body.set("output_format","jpeg");}
  body.set("image",new Blob([new Uint8Array(jpeg)],{type:"image/jpeg"}),"room.jpg");
  body.set("prompt",[
   "Create an original concept visualization for this bathroom, using the supplied photo only as layout/reference.",
@@ -81,7 +84,8 @@ export async function renderClientConcept(body:FormData,transport:ImageTransport
   if(!Array.isArray(entries)||entries.length!==1)return null;
   const b64=entries[0]?.b64_json;
   if(typeof b64!=="string"||b64.length>2_300_000||!/^[A-Za-z0-9+/]+={0,2}$/.test(b64))return null;
-  const bytes=Buffer.from(b64,"base64"),mime=bytes[0]===137?"image/png":"image/jpeg";
+  const bytes=Buffer.from(b64,"base64");
+  const mime=bytes[0]===137?"image/png":bytes.toString("ascii",0,4)==="RIFF"&&bytes.toString("ascii",8,12)==="WEBP"?"image/webp":"image/jpeg";
   return sanitizedJpeg(bytes,mime);
  }catch{return null;}
 }
