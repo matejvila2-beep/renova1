@@ -1,7 +1,7 @@
 name: RENOVA Dashboard Suggestion Smoke
 on:
   push:
-    branches: [internal-renova-client-dashboard-suggestions]
+    branches: [internal-renova-client-dashboard-suggestions, internal-renova-dashboard-advisor]
   pull_request:
     paths:
       - 'app/dashboard/**'
@@ -55,6 +55,7 @@ jobs:
             cat supabase/migrations/20261225180000_contractor_interest_workflow.sql
             cat supabase/migrations/20261225174000_restrict_contractor_rpcs_to_authenticated.sql
             cat supabase/migrations/20261225193000_validate_contractor_interest_dates.sql
+            cat supabase/migrations/20261226093000_private_diy_projects.sql
             echo "grant all privileges on public.contractor_interests to anon, authenticated;"
             echo "notify pgrst, 'reload schema';"
           } | docker exec -i "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1
