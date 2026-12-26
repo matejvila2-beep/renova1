@@ -90,7 +90,7 @@ export default function Home() {
             <Link className="hero-entry-card hero-entry-primary" href="/novi-projekt"><span><small>ZA KLIJENTE</small><strong>Započni renovaciju</strong></span><span aria-hidden="true">↗</span></Link>
             <a className="hero-entry-card hero-entry-secondary" href="#za-izvodace"><span><small>ZA IZVOĐAČE</small><strong>Pogledaj svoj put</strong></span><span aria-hidden="true">↓</span></a>
           </div>
-          <div className="hero-entry-budget"><a href="#kako">Pogledaj 4 koraka renovacije <span aria-hidden="true">↓</span></a></div>
+          <div className="hero-entry-budget"><Link href="/radim-sam">Radim sam ↗</Link><a href="#kako">Pogledaj 4 koraka renovacije <span aria-hidden="true">↓</span></a></div>
         </div>
         <div className="cinema-bottom"><span>IDEJE KOJE POSTAJU PROSTORI</span>{heroVideoEligible&&<button type="button" className="cinema-motion" onClick={()=>setHeroVideoPaused(paused=>!paused)}>{heroVideoPaused?"Pokreni pozadinski video":"Zaustavi pozadinski video"}</button>}<span className="scroll-cue">POMAKNI PREMA DOLJE <b>↓</b></span></div>
       </section>
@@ -225,7 +225,7 @@ export default function Home() {
         .hero-entry small,.hero-entry strong{display:block;line-height:1.28}
         .hero-entry small{font-size:9px;font-weight:800;letter-spacing:1px;margin-bottom:4px}
         .hero-entry strong{font-size:clamp(13px,3.8vw,16px)}
-        .hero-entry-budget{font-size:14px;margin-top:10px}
+        .hero-entry-budget{display:flex;flex-wrap:wrap;gap:0 20px;font-size:14px;margin-top:10px}
         .hero-entry-budget > :global(a){display:inline-flex;align-items:center;gap:6px;min-height:44px;text-decoration:underline;text-underline-offset:4px}
         @media(min-width:761px){.cinema-hero{height:auto}.cinema-content{padding-bottom:110px}}
         @media(max-width:760px){.cinema-hero{height:auto;min-height:520px}.cinema-content{padding-top:clamp(54px,12svh,108px);padding-bottom:88px}.hero-entry > :global(a.hero-entry-card){padding:9px 10px}}
