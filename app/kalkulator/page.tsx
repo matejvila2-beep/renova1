@@ -4,6 +4,7 @@ import {useEffect,useMemo,useState} from "react";
 import {createClient} from "@/lib/supabase/client";
 import {calculatorLineCents,matchesCalculatorSearch,readCalculatorQuantity} from "@/lib/calculator-planning";
 import {estimateSessionKey,maxEstimateLines,matchSavedEstimate,parseSavedEstimate,type SavedEstimate} from "@/lib/calculator-session-estimate";
+import {buildOsijekScopeHandoff} from "@/lib/osijek-scope-handoff";
 import DurationPreview from "./duration-preview";
 type Benchmark={id:string;category:string;item_name:string;unit:string;region:string;price_min_eur:number;price_max_eur:number;scope:string;includes:string[];excludes:string[];source_name:string;source_url:string;source_type:string;observed_on:string;valid_until:string|null;confidence:string;sample_count:number;price_is_floor:boolean};
 type EstimateLine={key:string;benchmark:Benchmark;quantity:number};
@@ -25,6 +26,7 @@ export default function Kalkulator(){
  const categories=useMemo(()=>["Sve kategorije",...Array.from(new Set(rows.map(r=>r.category))).sort((a,b)=>a.localeCompare(b,"hr"))],[rows]);
  const available=useMemo(()=>[...rows.filter(r=>r.region===region),...(region==="Hrvatska"?[]:rows.filter(r=>r.region==="Hrvatska")),...(includeOtherAreas?rows.filter(r=>r.region!==region&&r.region!=="Hrvatska"):[])].filter(r=>(category==="Sve kategorije"||r.category===category)&&matchesCalculatorSearch(search,r.item_name,r.category,r.region)),[rows,region,category,search,includeOtherAreas]);
  const current=available.find(r=>r.id===selected)||available[0];
+ const osijekScope=buildOsijekScopeHandoff(region,estimate);
  const projectCity=CROATIAN_CITIES.some(city=>city===region)?region:"";
  const estimateRegions=Array.from(new Set(estimate.map(line=>line.benchmark.region)));
  const countEnding=estimate.length%10, lastTwo=estimate.length%100;
@@ -102,6 +104,11 @@ export default function Kalkulator(){
    <section className="section calc-no-print"><h2>Kako čitati procjenu</h2><div className="list"><div className="item"><div><strong>Raspon, ne obećanje cijene</strong><p className="muted">Ukupni iznos je zbroj donjih i gornjih granica iz objavljenih izvora. Konačnu cijenu potvrđuje izvođač nakon pregleda prostora.</p></div></div><div className="item"><div><strong>Regionalna i nacionalna cijena nisu isto</strong><p className="muted">Lokalni podaci imaju jasno označeno područje. Nacionalni podaci služe samo kao usporedba.</p></div></div><div className="item"><div><strong>Uzorak je važan</strong><p className="muted">Jedan javni izvor nije isto što i deset prihvaćenih ponuda. Zato prikazujemo broj uzoraka i razinu pouzdanosti.</p></div></div></div></section>
   <section className="panel calc-no-print" aria-labelledby="calc-next-title" style={{marginTop:22}}>
    <div className="eyebrow">Sljedeći korak</div><h2 id="calc-next-title">Od procjene do projekta</h2>
+   {osijekScope&&<div className="calc-note" style={{margin:"12px 0 16px",padding:14,background:"#edf4e9",borderRadius:12}}>
+     <p style={{margin:"0 0 8px"}}><strong>Pilot · kupaonica u Osijeku</strong></p>
+     <p className="calc-muted">Prenesi odabrane kupaonske radove i količine u opis za izvođače. Cijene, izvori i ostali radovi ostaju ovdje. Bez računa i bez slanja.</p>
+     <Link href={osijekScope.href} className="btn light" prefetch={false}>Pregledaj opseg kupaonice ↗</Link>
+   </div>}
    <p className="muted">{projectCity?<>Prenijet ćemo grad <strong>{projectCity}</strong>. </>:null}Iznos procjene ne prenosi se u projekt. Ako joj se želiš vratiti, spremi je u ovoj kartici ili kao PDF prije nastavka. U projektu sam postavljaš budžet.</p>
    <Link className="btn lime" href={projectHref}>Pripremi projekt ↗</Link>
   </section>
