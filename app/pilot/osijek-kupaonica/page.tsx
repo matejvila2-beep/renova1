@@ -1,19 +1,40 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatPilotBrief, parsePilotBrief, PILOT_EXTRAS, PILOT_ID, PILOT_TIMING } from "@/lib/osijek-bathroom-pilot";
+
+import { parseOsijekScopeHandoff, type PilotScopeLine } from "@/lib/osijek-scope-handoff";
 
 export default function BathroomPilot() {
   const [area, setArea] = useState("");
   const [start, setStart] = useState("flex");
   const [extras, setExtras] = useState<string[]>([]);
   const [copyStatus, setCopyStatus] = useState("");
+  const [imported, setImported] = useState<PilotScopeLine[]>([]);
+  const [removed, setRemoved] = useState<number[]>([]);
+  const [reviewed, setReviewed] = useState(false);
+  const [materials, setMaterials] = useState("dogovor");
+  useEffect(() => {
+    const incoming = new URLSearchParams(window.location.search).get("radovi");
+    if (incoming) setImported(parseOsijekScopeHandoff(incoming));
+  }, []);
+  const included = imported.filter((_, index) => !removed.includes(index));
+  const hasScope = included.length > 0;
+  const needsReview = imported.length > 0 && !reviewed;
+  const supply = materials === "ja" ? "Dio ili sav materijal nabavljam ja; potvrditi točan popis." : materials === "izvodac" ? "Materijal nabavlja izvođač; navesti ga odvojeno od rada." : "Dogovoriti tko nabavlja materijal i odvojiti ga od rada.";
   const params = new URLSearchParams({ pilot: PILOT_ID, room: "Kupaonica", start });
   if (area.trim()) params.set("area", area.trim());
   if (extras.length) params.set("extra", extras.join(","));
   const brief = parsePilotBrief(params);
-  const text = brief ? formatPilotBrief(brief) : "";
+  const text = brief ? (hasScope ? [
+    "Obnova kupaonice · Osijek",
+    ...formatPilotBrief(brief).split("\n").slice(1, brief.extras.length ? 4 : 3),
+    "Radovi za pregled (količine provjeriti na licu mjesta):",
+    ...included.map(line => "• " + line.label + ": " + line.quantity.toLocaleString("hr-HR", { maximumFractionDigits: 2 }) + " " + line.unit),
+    "Materijal: " + supply,
+    "Molim navesti je li odvoz uključen, je li PDV uključen, što cijena ne pokriva te okvirni početak i trajanje radova."
+  ].join("\n") : formatPilotBrief(brief)) : "";
   const invalidArea = Boolean(area.trim() && !brief?.area);
 
   function toggle(key: string) {
@@ -22,6 +43,7 @@ export default function BathroomPilot() {
   }
 
   async function copyBrief() {
+    if (needsReview || invalidArea) return;
     try {
       await navigator.clipboard.writeText(text);
       setCopyStatus("Opis je kopiran.");
@@ -46,6 +68,21 @@ export default function BathroomPilot() {
         <section className="pilot-panel" aria-labelledby="pilot-form-title">
           <p className="pilot-step">01 / TVOJA KUPAONICA</p>
           <h2 id="pilot-form-title">Što želiš napraviti?</h2>
+          {imported.length > 0 && <fieldset className="pilot-extras pilot-import">
+            <legend>Radovi iz kalkulatora</legend>
+            <p>Provjeri količine i isključi stavke koje ne pripadaju kupaonici ili se preklapaju. Kvadrati pločica nisu površina poda. Cijene i izvori nisu preneseni.</p>
+            {imported.map((line, index) => <label key={line.id+"-"+index}>
+              <input type="checkbox" checked={!removed.includes(index)} onChange={() => { setRemoved(old => old.includes(index) ? old.filter(x => x !== index) : [...old, index]); setReviewed(false); setCopyStatus(""); }} />
+              <span>{line.label} · <strong>{line.quantity.toLocaleString("hr-HR", { maximumFractionDigits: 2 })} {line.unit}</strong></span>
+            </label>)}
+            {hasScope && <div className="pilot-field">
+              <label htmlFor="pilot-materials">Tko nabavlja materijal?</label>
+              <select id="pilot-materials" value={materials} onChange={(event) => { setMaterials(event.target.value); setCopyStatus(""); }}>
+                <option value="dogovor">Još je za dogovor</option><option value="ja">Ja nabavljam dio ili sve</option><option value="izvodac">Izvođač nabavlja</option>
+              </select>
+            </div>}
+            <label><input type="checkbox" checked={reviewed} onChange={(event) => { setReviewed(event.target.checked); setCopyStatus(""); }} /> Pregledao/la sam popis za svoj upit</label>
+          </fieldset>}
           <div className="pilot-field">
             <label htmlFor="pilot-area">Površina poda (m²)</label>
             <input id="pilot-area" inputMode="decimal" maxLength={5} value={area} onChange={(e) => { setArea(e.target.value); setCopyStatus(""); }} placeholder="npr. 5,5" aria-invalid={invalidArea} aria-describedby="pilot-area-help" />
@@ -71,11 +108,11 @@ export default function BathroomPilot() {
           <p>Traži da izvođač odvoji rad i materijal te jasno navede što nije uključeno.</p>
           <pre aria-label="Pripremljeni opis renovacije">{text}</pre>
           <div className="pilot-actions">
-            <button type="button" className="btn light" disabled={invalidArea} onClick={() => void copyBrief()}>Kopiraj opis</button>
-            {invalidArea ? <span className="pilot-disabled">Ispravi površinu za nastavak.</span> : <Link className="btn lime" href={"/novi-projekt?" + params.toString()}>Prenesi u novi projekt ↗</Link>}
+            <button type="button" className="btn light" disabled={invalidArea || needsReview} onClick={() => void copyBrief()}>Kopiraj opis</button>
+            {invalidArea ? <span className="pilot-disabled">Ispravi površinu za nastavak.</span> : needsReview ? <span className="pilot-disabled">Pregledaj popis prije kopiranja.</span> : <Link className="btn lime" href={"/novi-projekt?" + params.toString()}>{hasScope ? "Otvori osnovni obrazac ↗" : "Prenesi u novi projekt ↗"}</Link>}
           </div>
           <p className="pilot-status" role="status">{copyStatus}</p>
-          <small>Prijenos otvara obrazac. Upit se ne šalje dok ga sam ne potvrdiš.</small>
+          <small>{hasScope ? "Kopiraj opis ako želiš prenijeti označene radove. Osnovni obrazac ne preuzima ovaj popis. Ništa se ne šalje automatski." : "Prijenos otvara obrazac. Upit se ne šalje dok ga sam ne potvrdiš."}</small>
         </section>
       </div>
       <section className="pilot-faq" aria-labelledby="pilot-faq">
@@ -107,6 +144,7 @@ export default function BathroomPilot() {
       .pilot-field small,.pilot-result small,.pilot-extras span{color:#4d6255}.pilot-field input[aria-invalid=true]{border-color:#a3433c}
       .pilot-extras{display:grid;gap:5px;margin:0;padding:0;border:0;min-width:0}.pilot-extras legend{margin-bottom:6px}
       .pilot-extras label{display:flex;align-items:center;gap:9px;min-height:44px;padding:4px 8px;background:#f4f7f2;border-radius:9px}
+      .pilot-import{background:#edf4e9;padding:12px;border-radius:12px;margin:12px 0 18px}.pilot-import p{margin:0 0 6px;font-size:.92rem}.pilot-import .pilot-field{margin:9px 0}.pilot-import .pilot-field label{min-height:0;padding:0}
       .pilot-extras input{width:18px;height:18px;flex-shrink:0;accent-color:#24513d}
       .pilot-extras label:focus-within{outline:2px solid #34764d;outline-offset:2px}
       pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.55;background:#fff;border:1px solid #dfe8df;border-radius:12px;padding:13px}
