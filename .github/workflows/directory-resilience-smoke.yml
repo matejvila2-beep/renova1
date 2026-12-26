@@ -1,0 +1,35 @@
+name: Contractor directory browser smoke
+on:
+  pull_request:
+    paths:
+      - 'app/izvodaci/**'
+      - 'tests/directory-resilience/**'
+      - '.github/workflows/directory-resilience-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify mobile directory with synthetic outages
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund --no-save @playwright/test@1.58.2 @sparticuz/chromium@158.0.1
+          export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_ANON_KEY=local-quote-test
+          export NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000 APP_URL=http://127.0.0.1:3000
+          npm run build
+          npm run start -- --hostname 127.0.0.1 > "$RUNNER_TEMP/public-profile-next.log" 2>&1 &
+          for _ in {1..30}; do
+            if curl -fsS "$APP_URL/izvodaci" >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          curl -fsS "$APP_URL/izvodaci" >/dev/null
+          node tests/directory-resilience/smoke.mjs
