@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'app/projekt/**'
+      - 'app/dashboard/**'
       - 'lib/project-next-action.ts'
       - 'tests/project/**'
       - '.github/workflows/renova-project.yml'
@@ -17,3 +18,4 @@ jobs:
         with:
           node-version: '24'
       - run: node tests/project/project-next-action.cjs
+      - run: node tests/project/dashboard-optional.cjs
