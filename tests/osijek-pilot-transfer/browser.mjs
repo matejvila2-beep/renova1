@@ -24,7 +24,11 @@ try{
  let writes=0;
  page.on("request",r=>{if(new URL(r.url()).pathname.includes("/rest/v1/projects")&&r.method()==="POST")writes++;});
  await fillPilot(page);
- const preview=await page.getByLabel("Pripremljeni opis renovacije").textContent();
+ const previewLabel=page.getByLabel("Pripremljeni opis renovacije");
+ await expect(previewLabel).toBeHidden();
+ await page.getByText("Pregledaj pripremljeni opis",{exact:true}).click();
+ await expect(previewLabel).toBeVisible();
+ const preview=await previewLabel.textContent();
  assert.ok(preview.includes("6,5")&&!preview.includes("18,25"));
  await page.getByRole("button",{name:/Pripremi prijenos opisa/}).click();
  await page.waitForURL("**/novi-projekt?**");
@@ -83,5 +87,6 @@ try{
  await blocked.getByRole("button",{name:/Pripremi prijenos opisa/}).click();
  await expect(blocked.getByRole("status")).toContainText("Kopiraj opis");
  await expect(blocked.getByRole("button",{name:"Kopiraj opis"})).toBeEnabled();
+ await expect(blocked.getByLabel("Pripremljeni opis renovacije")).toBeVisible();
  console.log("PASS: Osijek signed-in mobile pilot transfer, explicit apply, existing text preserved, no publication, blocked storage fallback.");
 }finally{await browser.close();}
