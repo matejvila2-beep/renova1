@@ -1,0 +1,19 @@
+name: Auth email template renderer
+on:
+  push:
+    branches: [docs/renova-auth-email-hr]
+  pull_request:
+    paths:
+      - 'supabase/templates/**'
+      - 'tests/auth-email/**'
+      - '.github/workflows/auth-email-template-smoke.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: GO111MODULE=off go test -v ./tests/auth-email
