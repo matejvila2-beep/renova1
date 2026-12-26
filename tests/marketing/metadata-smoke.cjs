@@ -7,7 +7,8 @@ async function check(){
   const res=await fetch(base+route);
   assert.equal(res.status,200,route);
   const html=await res.text();
-  const url=canonical+route;
+  // Next emits the root canonical without a trailing slash.
+  const url=route==="/"?canonical:canonical+route;
   assert.ok(html.includes('rel="canonical" href="'+url+'"'),route+" missing canonical");
   assert.ok(html.includes('property="og:url" content="'+url+'"'),route+" wrong share URL");
   if(route!=="/")assert.ok(!html.includes('rel="canonical" href="'+canonical+'/"'),route+" wrong homepage canonical");
