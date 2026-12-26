@@ -17,7 +17,7 @@ async function account(name,role){
  return {id:user.id,email,password,db};
 }
 async function project(owner,title,status){
- return ok(await ops.from("projects").insert({client_id:owner.id,title,property_type:"Kupaonica",city:"Osijek",area_m2:7,status}).select("id").single(),title).id;
+ return ok(await owner.db.from("projects").insert({client_id:owner.id,title,property_type:"Kupaonica",city:"Osijek",area_m2:7,status}).select("id").single(),title).id;
 }
 const owner=await account("DashboardOwner","client");
 const contractor=await account("DashboardContractor","contractor");
