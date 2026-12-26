@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
-import {execFileSync} from "node:child_process";
+import {execFile,execFileSync} from "node:child_process";
 import {createClient} from "@supabase/supabase-js";
 import {createServerClient} from "@supabase/ssr";
 const api=new URL(process.env.API_URL),app=new URL(process.env.APP_URL);
@@ -47,7 +47,11 @@ assert.equal(plan.status,200);assert.match(plan.headers.get("cache-control"),/pr
 const output=await plan.json();assert.equal(output.room,"bathroom");assert.equal(output.phases.length,3);assert.ok(output.phases.some(p=>p.title==="Dogovori pregled prije oblaganja"));
 assert.equal((await request(owner,"POST",{room:"kitchen",scope:"renovation",details:"unrequested"})).status,400);
 assert.equal((await request(owner,"POST",{room:"kitchen",scope:"renovation"},"https://other.invalid")).status,403);
-const revoke=()=>sql(`update renova_private.inspiration_plan_test_entitlements set status='revoked' where user_id='${owner.id}';`);
+const revoke=()=>new Promise((resolve,reject)=>{
+ const child=execFile("docker",["exec","-i",db,"psql","-X","-q","-U","postgres","-d","postgres","-v","ON_ERROR_STOP=1"],{timeout:10_000},
+  (err)=>err?reject(err):resolve());
+ child.stdin.end(`set lock_timeout='3s'; set statement_timeout='5s'; update renova_private.inspiration_plan_test_entitlements set status='revoked' where user_id='${owner.id}';`);
+});
 if(process.env.CHECK_INSPIRATION_BROWSER==="true"){
  console.log("Direct signed-in HTTP and scope checks passed; exercising released mobile UI.");
  const {chromium,expect}=await import("@playwright/test");
@@ -58,7 +62,7 @@ if(process.env.CHECK_INSPIRATION_BROWSER==="true"){
    const context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,deviceScaleFactor:2});
    context.setDefaultTimeout(15_000);
    context.setDefaultNavigationTimeout(20_000);
-   await context.route("**/*",route=>["127.0.0.1","localhost"].includes(new URL(route.request().url()).hostname)?route.continue():route.abort());
+   await context.route(url=>!["127.0.0.1","localhost"].includes(url.hostname),route=>route.abort());
    await context.addCookies(who.cookie.split("; ").map(part=>{
     const ix=part.indexOf("=");return {name:part.slice(0,ix),value:decodeURIComponent(part.slice(ix+1)),url:app.origin};
    }));
@@ -92,14 +96,16 @@ if(process.env.CHECK_INSPIRATION_BROWSER==="true"){
   assert.equal(ownerPosts,1);
   console.log("Mobile owner rendered a plan from an explicit HTTP POST; revoking the fixture.");
 
-  revoke();
+  await revoke();
+  console.log("Disposable database entitlement revoked.");
   const revokedPost=ownerView.page.waitForResponse(r=>r.request().method()==="POST"&&r.url()===target.href);
   await generate.click();
   const rejected=await revokedPost;assert.equal(rejected.status(),403);assert.deepEqual(await rejected.json(),{status:"locked"});
+  console.log("Actual mobile POST returned status-only 403 after revocation.");
   await expect(title).toHaveCount(0);await expect(phase).toHaveCount(0);await expect(planForm).toHaveCount(0);
   await expect(ownerView.page.getByText("Pristup osobnom planu trenutačno nije dostupan.",{exact:false})).toBeVisible();
   assert.equal(ownerPosts,2);
-  await ownerView.context.close();
+  console.log("Revoked mobile UI removed the protected plan and the form.");
 
   for(const [restricted,isContractor] of [[calculatorOnly,false],[trade,true]]){
    const view=await signedIn(restricted);
@@ -126,7 +132,7 @@ if(process.env.CHECK_INSPIRATION_BROWSER==="true"){
    },target.pathname);
    assert.deepEqual(denied,{code:403,body:{status:"locked"}});
    assert.equal(posts,1);
-   await view.context.close();
+   console.log(isContractor?"Mobile contractor offers no client plan and POST denied.":"Mobile calculator-only client offers no Inspiration plan and POST denied.");
   }
   console.log("PASS genuine signed-in mobile Chromium: explicit render/POST, real granted plan, revocation removes plan and form; calculator-only and contractor cannot start.");
  }finally{await browser.close();}
