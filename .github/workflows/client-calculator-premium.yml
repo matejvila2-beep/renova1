@@ -1,0 +1,39 @@
+name: RENOVA Client Calculator Entitlement
+on:
+  pull_request:
+    paths:
+      - 'app/api/calculator/premium/**'
+      - 'lib/client-calculator-premium.server.ts'
+      - 'supabase/migrations/*client_calculator*'
+      - 'tests/client-calculator/**'
+      - '.github/workflows/client-calculator-premium.yml'
+permissions:
+  contents: read
+jobs:
+  private-client-calculator:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify the guarded server route and calculation
+        run: node tests/client-calculator/premium-route.cjs
+      - name: Verify private client entitlement in disposable PostgreSQL
+        env:
+          PGHOST: '127.0.0.1'
+          PGUSER: postgres
+          PGPASSWORD: local-ci-only
+        run: psql -X -f tests/client-calculator/entitlement.sql
