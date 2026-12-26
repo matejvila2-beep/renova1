@@ -1,0 +1,53 @@
+name: RENOVA Client Calculator Test Checkout
+on:
+  push:
+    branches: [internal-renova-client-calculator-test-checkout, internal-renova-calculator-checkout-rebased]
+  pull_request:
+    paths:
+      - 'app/api/calculator/premium/checkout/**'
+      - 'app/api/webhooks/stripe-calculator-test/**'
+      - 'lib/client-calculator-checkout.server.ts'
+      - 'supabase/migrations/*client_calculator_test_checkout*'
+      - 'tests/client-calculator/checkout*'
+      - '.github/workflows/client-calculator-checkout.yml'
+permissions:
+  contents: read
+jobs:
+  test-checkout:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: '127.0.0.1'
+      PGUSER: postgres
+      PGPASSWORD: local-ci-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - run: node tests/client-calculator/checkout.cjs
+      - run: node tests/client-calculator/checkout-auth.cjs
+      - run: npx tsc --noEmit --incremental false
+      - run: psql -X -f tests/client-calculator/checkout.sql
+      - name: Two simultaneous attempts reserve a single order
+        shell: bash
+        run: |
+          set -euo pipefail
+          reserve() { psql -XAt -v ON_ERROR_STOP=1 -c "select public.reserve_client_calculator_test_order('00000000-0000-0000-0000-000000000004','price_test',990)->>'id'"; }
+          reserve > "$RUNNER_TEMP/renova-order-first" & a=$!
+          reserve > "$RUNNER_TEMP/renova-order-second" & b=$!
+          wait "$a" "$b"
+          grep -Eq '^[0-9a-f-]{36}$' "$RUNNER_TEMP/renova-order-first"
+          diff "$RUNNER_TEMP/renova-order-first" "$RUNNER_TEMP/renova-order-second"

@@ -23,3 +23,13 @@
 .extra {margin-top:18px;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .extra>summary {font-weight:700;color:var(--green);cursor:pointer}
 .extra[open]>summary {margin-bottom:14px}
+
+.premiumState {grid-column:1/-1;border-top:1px solid #6f8c7c;padding-top:12px;min-width:0}
+.premiumFree {margin:8px 0;color:#e0eacd}
+.privateReport {margin-top:16px;padding:clamp(12px,3vw,20px);background:#f5f8ee;border-radius:12px;color:#183d2e;overflow-wrap:anywhere}
+.privateReportHeader {display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.privateReport h4,.privatePhase h5,.privatePhase h6 {font-family:Manrope,sans-serif;margin:0;font-size:1rem}
+.privatePhase {padding:14px 0;border-top:1px solid #c9d6c3}
+.privatePhase a {color:#265940;text-decoration:underline;text-underline-offset:2px}
+.privatePhase ul {padding-inline-start:20px;line-height:1.55}
+.privatePhase li {margin:5px 0}
