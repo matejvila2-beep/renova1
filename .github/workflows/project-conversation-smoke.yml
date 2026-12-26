@@ -8,6 +8,9 @@ on:
       - '.github/workflows/project-conversation-smoke.yml'
       - 'app/projekt/**'
       - 'app/dashboard/page.tsx'
+      - 'app/novi-projekt/page.tsx'
+      - 'app/prijava/page.tsx'
+      - 'lib/osijek-bathroom-pilot.ts'
 permissions:
   contents: read
 jobs:

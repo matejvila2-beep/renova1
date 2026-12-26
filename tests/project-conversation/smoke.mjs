@@ -112,5 +112,56 @@ try{
  const anonymousRead=await anon.from("project_messages").select("id").eq("project_id",id);
  assert.ok(anonymousRead.error||anonymousRead.data.length===0);
  assert.ok((await anon.from("project_messages").insert({project_id:id,sender_id:owner.id,body:"Synthetic blocked"})).error);
+ // The launch path uses two real sessions against the disposable stack, without stubbing writes.
+ const pilotTitle="Synthetic Osijek launch inquiry";
+ await client.goto(app.origin+"/novi-projekt?pilot=osijek-kupaonica&room=Kupaonica&start=flex&area=5%2C5");
+ await client.getByLabel("Naziv projekta",{exact:true}).fill(pilotTitle,{timeout:15000});
+ await expect(client.getByLabel("Površina m²",{exact:true})).toHaveValue("5.5");
+ await client.getByRole("checkbox",{name:/^MessageContractor/}).check();
+ await client.getByRole("button",{name:"Pošalji upit i objavi projekt",exact:true}).click();
+ await client.waitForURL(/\/projekt\/[a-f0-9-]+(?:\?.*)?$/,{timeout:20000});
+ const pilotPath=new URL(client.url()).pathname,pilotId=pilotPath.split("/").pop();
+ await expect(client.getByRole("heading",{name:pilotTitle,exact:true})).toBeVisible();
+ assert.notEqual(pilotId,id);
+ const notices=ok(await contractor.db.from("notifications").select("id,href").eq("project_id",pilotId).eq("notification_type","new_project_inquiry"),"Directed inquiry notice");
+ assert.equal(notices.length,1);
+ assert.equal(notices[0].href,pilotPath);
+ assert.deepEqual(ok(await otherContractor.db.from("notifications").select("id").eq("project_id",pilotId),"No unrelated notification"),[]);
+ await worker.goto(app.origin+"/dashboard");
+ const noticeCard=worker.locator(".item").filter({hasText:"Novi upit za ponudu"}).filter({hasText:pilotTitle});
+ await expect(noticeCard).toBeVisible({timeout:15000});
+ await noticeCard.getByRole("link",{name:"Otvori →",exact:true}).click();
+ await expect(worker.getByRole("heading",{name:"Sastavi ponudu"})).toBeVisible({timeout:15000});
+ const lineName="Sintetičko postavljanje pločica";
+ await worker.getByLabel("Naziv rada / materijala",{exact:true}).fill(lineName);
+ await worker.getByLabel("Količina",{exact:true}).fill("5,5");
+ await worker.getByLabel("Jedinica",{exact:true}).fill("m²");
+ await worker.getByLabel("Cijena po jedinici (€)",{exact:true}).fill("20");
+ await worker.getByLabel("Stopa PDV-a",{exact:true}).selectOption("25");
+ // Set the intended net-price mode explicitly instead of depending on the gross-price default.
+ await worker.getByRole("checkbox",{name:"Cijena uključuje PDV",exact:true}).uncheck();
+ const submitQuote=worker.getByRole("button",{name:/^Pošalji ponudu klijentu/});
+ await expect(submitQuote).toBeEnabled();
+ await submitQuote.click();
+ await expect(worker.getByRole("heading",{name:"Moja ponuda za ovaj projekt"})).toBeVisible({timeout:15000});
+ const clientNotice=ok(await owner.db.from("notifications").select("id,href").eq("project_id",pilotId).eq("notification_type","new_quote"),"Client's quote notification");
+ assert.equal(clientNotice.length,1);
+ assert.ok(clientNotice[0].href.startsWith(pilotPath));
+ // Same-document hash navigation would leave the original empty quote list mounted.
+ await client.goto(app.origin+"/dashboard");
+ const received=client.locator(".item").filter({hasText:"Stigla je nova ponuda"}).filter({hasText:pilotTitle});
+ await expect(received).toBeVisible({timeout:15000});
+ await received.getByRole("link",{name:"Otvori →",exact:true}).click();
+ await expect(client).toHaveURL(new RegExp(pilotPath+"(?:#.*)?$"));
+ const quoteList=client.locator("#ponude");
+ await expect(quoteList.getByRole("heading",{name:"Usporedba ponuda",exact:true})).toBeVisible({timeout:15000});
+ await expect(quoteList.getByText("MessageContractor",{exact:true}).first()).toBeVisible();
+ await expect(quoteList.getByText(/137,50|137,5/).first()).toBeVisible();
+ await expect(quoteList.getByText(new RegExp("^"+lineName))).toBeVisible();
+ const sent=ok(await owner.db.from("quotes").select("total_eur,status").eq("project_id",pilotId).single(),"Owner reads submitted quote");
+ assert.equal(Number(sent.total_eur),137.5);
+ assert.equal(sent.status,"sent");
+ assert.deepEqual(ok(await otherClient.db.from("quotes").select("id").eq("project_id",pilotId),"Unrelated client cannot read the quote"),[]);
+ console.log("PASS real mobile: direct Osijek inquiry, assigned contractor notification, itemized quote with VAT, owner comparison, unrelated account isolated.");
  console.log("PASS real browser: dashboard deep links, client and accepted contractor send/read, no access for unrelated accounts or guest");
 }finally{await browser.close();}
