@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {createClient} from "@supabase/supabase-js";
 import {chromium,expect} from "@playwright/test";
+import bundledChromium from "@sparticuz/chromium";
 const app=new URL(process.env.APP_URL), api=new URL(process.env.API_URL);
 for(const url of [app,api])assert.equal(url.hostname,"127.0.0.1");
 const ops=createClient(api.href,process.env.SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
 const email="draft-"+randomUUID()+"@renova.invalid", password=randomUUID();
 const {data,error}=await ops.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{role:"client",full_name:"Synthetic Client"}});
 assert.ifError(error);
-const browser=await chromium.launch();
+const browser=await chromium.launch({executablePath:await bundledChromium.executablePath(),args:bundledChromium.args,headless:true});
 try{
  const page=await browser.newPage();
  const form="/novi-projekt", title="Synthetic kitchen draft", city="Osijek";
