@@ -25,8 +25,15 @@ try{
  await page.locator('input[type="email"]').fill(owner.email);
  await page.locator('input[type="password"]').fill(owner.password);
  await page.locator("form").filter({has:page.locator('input[type="password"]')}).getByRole("button",{name:"Prijavi se",exact:true}).click();
+ const newItem=page.locator("summary").filter({hasText:"Dodaj stavku"});
  const title=page.getByLabel("Naslov",{exact:true});
+ await expect(title).toBeHidden();
+ await newItem.click();
  await title.fill("Synthetic first task",{timeout:20000});
+ await newItem.click();
+ await expect(title).toBeHidden();
+ await newItem.click();
+ await expect(title).toHaveValue("Synthetic first task");
  await page.getByLabel("Rok (neobavezno)",{exact:true}).fill("2027-01-21");
  await page.getByRole("button",{name:"Spremi stavku",exact:true}).click();
  await expect(page.getByRole("heading",{name:"Synthetic first task"})).toBeVisible();
@@ -125,6 +132,8 @@ try{
  const target=transferPage.getByLabel("Naslov",{exact:true});
  const prepare=transferPage.getByRole("button",{name:"Pripremi privatnu bilješku",exact:true});
  await expect(prepare).toBeEnabled({timeout:20000});
+ await expect(target).toBeHidden();
+ await transferPage.locator("summary").filter({hasText:"Dodaj stavku"}).click();
  await expect(target).toHaveValue("");
  const noteId="Popis radova iz kalkulatora";
  assert.deepEqual(ok(await owner.db.from(table).select("id").eq("title",noteId)),[]);
@@ -132,6 +141,8 @@ try{
  await expect(prepare).toBeDisabled();
  await expect(target).toHaveValue("Nespremljeni unos");
  await target.fill("");
+ await transferPage.locator("summary").filter({hasText:"Dodaj stavku"}).click();
+ await expect(target).toBeHidden();
  await prepare.click();
  await expect(target).toBeFocused();
  await expect(target).toHaveValue(noteId);
