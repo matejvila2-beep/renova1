@@ -17,30 +17,7 @@ async function account(label,role){
  assert.ok(!error&&data.user,"Create local synthetic account: "+label);
  const id=data.user.id;
  assert.match(id,/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
- if(role==="admin")function highlight(body){
- return body.match(/<p class="notice"[^>]*><strong>Najviše pregleda[\s\S]*?<\/p>/)?.[0]??"";
-}
-const peak=highlight(html);
-assert.match(peak,/Najviše pregleda u završenom danu/);
-assert.match(peak,new RegExp(dailyTraffic.data[11].day));
-sql(`insert into public.site_pageviews(session_id,path,created_at)
- select '${sessionA}','/',now() from generate_series(1,5);
- insert into public.site_pageviews(session_id,path,created_at)
- select '${sessionB}','/',(((now() at time zone 'Europe/Zagreb')::date - 3)::timestamp + interval '12 hours') at time zone 'Europe/Zagreb' from generate_series(1,3);`);
-const tied=highlight(await (await get(path,owner.cookie)).text());
-assert.match(tied,/izjednačeni završeni dani/);
-assert.ok(tied.includes(dailyTraffic.data[10].day)&&tied.includes(dailyTraffic.data[11].day));
-assert.ok(!tied.includes(dailyTraffic.data[13].day),"Incomplete today excluded even when it has more views");
-sql("truncate public.site_pageviews;");
-const empty=await (await get(path,owner.cookie)).text();
-assert.match(empty,/U tih 14 dana nema zabilježenih pregleda/);
-assert.equal(highlight(empty),"");
-sql(`insert into public.site_pageviews(session_id,path) values ('${sessionA}','/');`);
-const todayOnly=await (await get(path,owner.cookie)).text();
-assert.match(todayOnly,/Pregledi su zasad zabilježeni samo danas/);
-assert.equal(highlight(todayOnly),"");
-console.log("Passed busiest completed day, tie, today exclusion, and zero traffic card.");
-sql(`update public.profiles set role='admin' where id='${id}';`);
+ if(role==="admin")sql(`update public.profiles set role='admin' where id='${id}';`);
  const jar=new Map();
  const db=createServerClient(local,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,{cookies:{
   getAll:()=>[...jar].map(([name,value])=>({name,value})),
@@ -116,6 +93,29 @@ for (const person of [otherAdmin,client]) for(const target of [path,"/admin","/a
  assert.equal(r.status,404,"Unapproved account blocked at "+target);
  assert.ok(!(await r.text()).includes("<h1>Vlasnički pregled RENOVA</h1>"));
 }
+function highlight(body){
+ return body.match(/<p class="notice"[^>]*><strong>Najviše pregleda[\s\S]*?<\/p>/)?.[0]??"";
+}
+const peak=highlight(html);
+assert.match(peak,/Najviše pregleda u završenom danu/);
+assert.match(peak,new RegExp(dailyTraffic.data[11].day));
+sql(`insert into public.site_pageviews(session_id,path,created_at)
+ select '${sessionA}','/',now() from generate_series(1,5);
+ insert into public.site_pageviews(session_id,path,created_at)
+ select '${sessionB}','/',(((now() at time zone 'Europe/Zagreb')::date - 3)::timestamp + interval '12 hours') at time zone 'Europe/Zagreb' from generate_series(1,3);`);
+const tied=highlight(await (await get(path,owner.cookie)).text());
+assert.match(tied,/izjednačeni završeni dani/);
+assert.ok(tied.includes(dailyTraffic.data[10].day)&&tied.includes(dailyTraffic.data[11].day));
+assert.ok(!tied.includes(dailyTraffic.data[13].day),"Incomplete today excluded even when it has more views");
+sql("truncate public.site_pageviews;");
+const empty=await (await get(path,owner.cookie)).text();
+assert.match(empty,/U tih 14 dana nema zabilježenih pregleda/);
+assert.equal(highlight(empty),"");
+sql(`insert into public.site_pageviews(session_id,path) values ('${sessionA}','/');`);
+const todayOnly=await (await get(path,owner.cookie)).text();
+assert.match(todayOnly,/Pregledi su zasad zabilježeni samo danas/);
+assert.equal(highlight(todayOnly),"");
+console.log("Passed busiest completed day, tie, today exclusion, and zero traffic card.");
 sql(`update public.profiles set role='client' where id='${owner.id}';`);
 assert.equal((await get(path,owner.cookie)).status,404,"Same confirmed owner cookie loses access if DB role is removed");
 console.log("Passed genuine Auth/Next owner-only aggregate dashboard, empty private row disclosure, checked legacy route gate, and immediate database role removal.");
