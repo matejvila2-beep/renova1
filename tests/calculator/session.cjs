@@ -1,0 +1,16 @@
+const assert=require("node:assert/strict");
+const {readFileSync}=require("node:fs");
+const {stripTypeScriptTypes}=require("node:module");
+const pure=path=>stripTypeScriptTypes(readFileSync(path,"utf8")).replace(/^import .*$/gm,"").replace(/^export /gm,"");
+const {parseSavedEstimate:p,matchSavedEstimate:m}=new Function(pure("lib/calculator-planning.ts")+"\n"+pure("lib/calculator-session-estimate.ts")+"\nreturn {parseSavedEstimate,matchSavedEstimate};")();
+const now=123456789;
+const good={version:1,savedAt:now-50,region:"Osijek",lines:[{id:"old",quantity:1},{id:"active",quantity:4.25},{id:"unit-changed",quantity:2.5}]};
+assert.deepEqual(p(JSON.stringify(good),now),good);
+const catalog=[{id:"active",unit:"m²",price:50},{id:"unit-changed",unit:"kom"}];
+assert.deepEqual(m(good,catalog),{lines:[{benchmark:catalog[0],quantity:4.25}],missing:2});
+for(const patch of [{version:2},{savedAt:now+1},{savedAt:now-24*3600000},{region:""},{lines:[]},{lines:Array(41).fill(good.lines[0])},{lines:[{id:"bad/ID",quantity:1}]},{lines:[{id:"old",quantity:1.123}]}])assert.equal(p(JSON.stringify({...good,...patch}),now),null);
+assert.equal(p('{',now),null);
+const extra=p(JSON.stringify({...good,secret:"do not retain",lines:[{id:"active",quantity:4.25,price:999}]}),now);
+assert.equal("secret" in extra,false);
+assert.equal("price" in extra.lines[0],false);
+console.log("Calculator session: freshness, bounds, no prices and replay against active catalog passed.");

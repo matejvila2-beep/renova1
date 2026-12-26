@@ -4,6 +4,7 @@ on:
     paths:
       - 'app/kalkulator/**'
       - 'lib/calculator-planning.ts'
+      - 'lib/calculator-session-estimate.ts'
       - 'tests/calculator/**'
       - '.github/workflows/calculator-browser.yml'
 permissions:

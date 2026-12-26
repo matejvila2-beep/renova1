@@ -66,6 +66,23 @@ const sample = [
    await page.getByText("Redoslijed od pripreme do primopredaje").waitFor();
    assert.equal(await page.getByRole("button",{name:/kupi|plati/i}).count(),0);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
+   await page.getByRole("button",{name:"Spremi u ovoj kartici",exact:true}).click();
+   await page.getByText("Procjena je spremljena u ovoj kartici. Ne šalje se na RENOVA račun.",{exact:true}).waitFor();
+   const saved=await page.evaluate(()=>JSON.parse(sessionStorage.getItem("renova:calculator-estimate:v1")));
+   assert.deepEqual(saved.lines,[{id:"b",quantity:2}]);
+   assert.equal(saved.region,"Osijek");
+   await page.unroute("**/rest/v1/price_benchmarks?*");
+   await page.route("**/rest/v1/price_benchmarks?*", route=>route.fulfill({json:sample.map(row=>row.id==="b"?{...row,price_min_eur:26,price_max_eur:26}:row),headers:{"access-control-allow-origin":"*"}}));
+   await page.reload();
+   await page.getByText("Još nema stavki. Odaberi radove i dodaj ih u procjenu.",{exact:true}).waitFor();
+   await page.getByRole("button",{name:"Vrati spremljenu procjenu",exact:true}).click();
+   assert.match(await page.locator(".calc-total").innerText(),/52,00/);
+   assert.equal(await page.getByRole("link",{name:/Pripremi projekt/}).getAttribute("href"),"/novi-projekt?city=Osijek");
+   await page.getByRole("button",{name:"Obriši spremljenu kopiju",exact:true}).click();
+   assert.match(await page.locator(".calc-total").innerText(),/52,00/);
+   await page.reload();
+   await page.getByText("Još nema stavki. Odaberi radove i dodaj ih u procjenu.",{exact:true}).waitFor();
+   assert.equal(await page.getByRole("button",{name:"Vrati spremljenu procjenu",exact:true}).count(),0);
    await page.close();
   }
   console.log("Chromium calculator smoke: 375/412/1366 px passed.");
