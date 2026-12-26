@@ -46,7 +46,19 @@ export default async function VlasnickiPregled(){
    return {recentViews:n(totals.recent_views),priorViews:n(totals.prior_views),recentSessions:n(totals.recent_sessions),priorSessions:n(totals.prior_sessions)};
   }catch{return null;}
  };
- const [periods,traffic]=await Promise.all([Promise.all(comparison),readTraffic()]);
+ const readDaily=async()=>{
+  try{
+   const {data,error}=await db.rpc("get_owner_public_traffic_daily");
+   if(error||!Array.isArray(data)||data.length!==14)return null;
+   const safe=(n:unknown):n is number=>typeof n==="number"&&Number.isSafeInteger(n)&&n>=0;
+   return data.map(row=>{
+    if(!row||typeof row.day!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(row.day)||!safe(row.pageviews)||!safe(row.sessions))throw Error("Invalid daily aggregate");
+    return {day:row.day,pageviews:row.pageviews,sessions:row.sessions};
+   });
+  }catch{return null;}
+ };
+ const [periods,traffic,daily]=await Promise.all([Promise.all(comparison),readTraffic(),readDaily()]);
+ const dailyMax=Math.max(1,...(daily??[]).map(d=>Math.max(d.pageviews,d.sessions)));
  const number=(count:number|null)=>count===null?"Nedostupno":count.toLocaleString("hr-HR");
  const unavailable=stats.some(s=>s.count===null)||periods.some(p=>p.recent===null||p.prior===null)||!traffic||Object.values(traffic).some(n=>n===null);
  return <main className="page"><div className="wrap">
@@ -76,6 +88,26 @@ export default async function VlasnickiPregled(){
     <article><h3>Prethodnih 7 dana</h3><p>Pregledi: <strong>{number(traffic?.priorViews??null)}</strong></p><p>Jedinstvene sesije: <strong>{number(traffic?.priorSessions??null)}</strong></p></article>
    </div>
    {traffic?.recentViews===0&&<p className="muted">U zadnjih 7 dana nema zabilježenih pregleda podržanih javnih stranica.</p>}
+  </section>
+  <section className="panel" aria-labelledby="dnevni-trend" style={{marginTop:24}}>
+   <h2 id="dnevni-trend">Dnevni promet · 14 dana</h2>
+   <p className="muted">Dani po hrvatskom vremenu; današnji dan još traje. Sesija se broji jednom po danu pa dnevne brojke nisu ukupan broj jedinstvenih sesija za razdoblje.</p>
+   {!daily?<p role="status">Dnevne brojke trenutačno nisu dostupne.</p>:<>
+    {daily.every(d=>d.pageviews===0)&&<p className="muted">U tih 14 dana nema zabilježenih pregleda podržanih javnih stranica.</p>}
+    <div style={{overflowX:"auto"}}>
+     <table style={{width:"100%",borderCollapse:"collapse",fontVariantNumeric:"tabular-nums"}}>
+      <caption style={{textAlign:"left",paddingBottom:8}}>Pregledi i jedinstvene sesije po danu</caption>
+      <thead><tr style={{textAlign:"left"}}><th scope="col">Datum</th><th scope="col">Pregledi</th><th scope="col">Sesije</th></tr></thead>
+      <tbody>{daily.map(d=><tr key={d.day} style={{borderTop:"1px solid #d6e0d9"}}>
+       <th scope="row" style={{textAlign:"left",padding:"7px 10px 7px 0"}}><time dateTime={d.day}>{d.day.slice(8)}.{d.day.slice(5,7)}.</time></th>
+       {([d.pageviews,d.sessions] as const).map((count,index)=><td key={index} style={{padding:"7px 10px 7px 0",width:"36%"}}>
+        <span>{number(count)}</span>
+        {count>0&&<span aria-hidden="true" style={{display:"block",marginTop:3,height:4,width:`${(count/dailyMax)*100}%`,minWidth:3,borderRadius:4,background:index===0?"#166049":"#3978a8"}}/>}
+       </td>)}
+      </tr>)}</tbody>
+     </table>
+    </div>
+   </>}
   </section>
   {unavailable&&<p role="status" className="muted">Dio brojki nije dostupan. Ponovno učitaj stranicu za novi pokušaj.</p>}
  </div></main>;
