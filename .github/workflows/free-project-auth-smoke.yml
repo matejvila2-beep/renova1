@@ -1,7 +1,7 @@
 name: RENOVA Free Project Auth Smoke
 on:
   push:
-    branches: [internal-renova-free-contractor-interest]
+    branches: [internal-renova-free-interest-repeat]
   pull_request:
     paths:
       - 'tests/free-project/**'
