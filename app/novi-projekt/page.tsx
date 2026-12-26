@@ -195,7 +195,12 @@ export default function NoviProjekt(){
   }catch{if(active)setAuthState("error");}})();
   return()=>{active=false;};
  },[]);
- useEffect(()=>{let active=true;const params=new URLSearchParams(window.location.search);const ideaTitle=(params.get("idea")||"").trim().slice(0,100);const ideaStyle=(params.get("style")||"").trim().slice(0,60);const ideaRoom=params.get("room");
+ useEffect(()=>{let active=true;const params=new URLSearchParams(window.location.search);
+  if(requestedTransfer(window.location.search)){
+   const pending=readCalculatorTransfer("inquiry");setCalculatorTransfer(pending);
+   if(!pending)setCalculatorStatus("Popis više nije dostupan u ovoj kartici.");
+  }
+  const ideaTitle=(params.get("idea")||"").trim().slice(0,100);const ideaStyle=(params.get("style")||"").trim().slice(0,60);const ideaRoom=params.get("room");
  const optionsRoom=ideaRoom&&Object.hasOwn(starterScopes,ideaRoom)?ideaRoom:"Stan";
  const scope=validStarterScopes(params.get("scope"),optionsRoom);
  setStarterScope(scope.map(([key])=>key));
