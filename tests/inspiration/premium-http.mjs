@@ -100,8 +100,11 @@ if(process.env.CHECK_INSPIRATION_BROWSER==="true"){
   console.log("Disposable database entitlement revoked.");
   const revokedPost=ownerView.page.waitForResponse(r=>r.request().method()==="POST"&&r.url()===target.href);
   await generate.click();
-  const rejected=await revokedPost;assert.equal(rejected.status(),403);assert.deepEqual(await rejected.json(),{status:"locked"});
-  console.log("Actual mobile POST returned status-only 403 after revocation.");
+  const rejected=await revokedPost;assert.equal(rejected.status(),403);
+  assert.match(rejected.headers()["cache-control"],/private, no-store/);
+  // The released component intentionally does not consume denial bodies. Inspect
+  // headers here; the separate authenticated fetch below consumes and checks JSON.
+  console.log("Actual mobile POST returned 403 after revocation.");
   await expect(title).toHaveCount(0);await expect(phase).toHaveCount(0);await expect(planForm).toHaveCount(0);
   await expect(ownerView.page.getByText("Pristup osobnom planu trenutačno nije dostupan.",{exact:false})).toBeVisible();
   assert.equal(ownerPosts,2);
@@ -136,7 +139,7 @@ if(process.env.CHECK_INSPIRATION_BROWSER==="true"){
   }
   console.log("PASS genuine signed-in mobile Chromium: explicit render/POST, real granted plan, revocation removes plan and form; calculator-only and contractor cannot start.");
  }finally{await browser.close();}
-}else{revoke();}
+}else{await revoke();}
 
 const denied=await request(owner,"POST");assert.equal(denied.status,403);assert.deepEqual(await denied.json(),{status:"locked"});
 console.log("PASS genuine Next HTTP + GoTrue + PostgreSQL: own Inspiration plan only, calculator-only client and contractor denied, no payload after revocation.");
