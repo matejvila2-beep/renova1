@@ -1,0 +1,12 @@
+const assert=require("node:assert/strict");
+const {readFileSync}=require("node:fs");
+const {stripTypeScriptTypes}=require("node:module");
+const pure=stripTypeScriptTypes(readFileSync("lib/quote-decimal.ts","utf8")).replace(/^export /gm,"");
+const p=new Function(pure+"\nreturn readQuoteDecimal;")();
+assert.deepEqual(p("2,50"),{value:2.5,precise:true});
+assert.deepEqual(p("15.50"),{value:15.5,precise:true});
+assert.deepEqual(p("1,999"),{value:1.999,precise:false});
+assert.deepEqual(p("0,00"),{value:0,precise:true});
+assert.deepEqual(p("100000000,00"),{value:100000000,precise:true});
+for(const value of ["","-2","1.000,00","1e3","1 000"])assert.ok(Number.isNaN(p(value).value));
+console.log("Quote decimal input supports comma and dot, with no silent rounding or grouping.");
