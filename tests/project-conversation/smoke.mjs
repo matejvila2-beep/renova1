@@ -131,8 +131,8 @@ try{
  const noticeCard=worker.locator(".item").filter({hasText:"Novi upit za ponudu"}).filter({hasText:pilotTitle});
  await expect(noticeCard).toBeVisible({timeout:15000});
  const respond=noticeCard.getByRole("link",{name:"Javi dostupnost →",exact:true});
- const quote=noticeCard.getByRole("link",{name:"Sastavi ponudu →",exact:true});
- await expect(quote).toHaveAttribute("href",pilotPath+"#sastavi-ponudu");
+ const composeQuote=noticeCard.getByRole("link",{name:"Sastavi ponudu →",exact:true});
+ await expect(composeQuote).toHaveAttribute("href",pilotPath+"#sastavi-ponudu");
  await respond.click();
  await expect(worker).toHaveURL(app.origin+pilotPath+"#razgovor");
  const projectMessage=worker.getByLabel("Poruka",{exact:true});
@@ -144,7 +144,7 @@ try{
  await expect(projectMessage).toHaveValue("Hvala na upitu! Trenutačno ne mogu preuzeti ovaj posao.");
  assert.deepEqual(ok(await owner.db.from("project_messages").select("id").eq("project_id",pilotId),"Draft was not sent"),[]);
  await worker.goto(app.origin+"/dashboard");
- await quote.click();
+ await composeQuote.click();
  await expect(worker).toHaveURL(app.origin+pilotPath+"#sastavi-ponudu");
  await expect(worker.getByRole("heading",{name:"Sastavi ponudu"})).toBeInViewport({timeout:15000});
  const lineName="Sintetičko postavljanje pločica";
