@@ -58,6 +58,11 @@ export default async function VlasnickiPregled(){
   }catch{return null;}
  };
  const [periods,traffic,daily]=await Promise.all([Promise.all(comparison),readTraffic(),readDaily()]);
+ // The SQL RPC orders Zagreb calendar days oldest to newest; today is incomplete.
+ const completedDays=daily?.slice(0,-1)??[];
+ const busiestCount=Math.max(0,...completedDays.map(d=>d.pageviews));
+ const busiestDays=busiestCount>0?completedDays.filter(d=>d.pageviews===busiestCount):[];
+ const dateLabel=(date:string)=>date.slice(8)+"."+date.slice(5,7)+".";
  const dailyMax=Math.max(1,...(daily??[]).map(d=>Math.max(d.pageviews,d.sessions)));
  const number=(count:number|null)=>count===null?"Nedostupno":count.toLocaleString("hr-HR");
  const unavailable=stats.some(s=>s.count===null)||periods.some(p=>p.recent===null||p.prior===null)||!traffic||Object.values(traffic).some(n=>n===null);
@@ -94,12 +99,16 @@ export default async function VlasnickiPregled(){
    <p className="muted">Dani po hrvatskom vremenu; današnji dan još traje. Sesija se broji jednom po danu pa dnevne brojke nisu ukupan broj jedinstvenih sesija za razdoblje.</p>
    {!daily?<p role="status">Dnevne brojke trenutačno nisu dostupne.</p>:<>
     {daily.every(d=>d.pageviews===0)&&<p className="muted">U tih 14 dana nema zabilježenih pregleda podržanih javnih stranica.</p>}
+    {busiestDays.length>0?<p className="notice" style={{margin:"12px 0"}}>
+     <strong>{busiestDays.length===1?"Najviše pregleda u završenom danu":"Najviše pregleda · izjednačeni završeni dani"}</strong>
+     {": "+number(busiestCount)+" · "}{busiestDays.map(d=><time dateTime={d.day} key={d.day} style={{display:"inline-block",marginRight:8}}>{dateLabel(d.day)}</time>)}
+    </p>:daily.some(d=>d.pageviews>0)&&<p className="muted">Pregledi su zasad zabilježeni samo danas. Usporedba počinje nakon završetka dana.</p>}
     <div style={{overflowX:"auto"}}>
      <table style={{width:"100%",borderCollapse:"collapse",fontVariantNumeric:"tabular-nums"}}>
       <caption style={{textAlign:"left",paddingBottom:8}}>Pregledi i jedinstvene sesije po danu</caption>
       <thead><tr style={{textAlign:"left"}}><th scope="col">Datum</th><th scope="col">Pregledi</th><th scope="col">Sesije</th></tr></thead>
       <tbody>{daily.map(d=><tr key={d.day} style={{borderTop:"1px solid #d6e0d9"}}>
-       <th scope="row" style={{textAlign:"left",padding:"7px 10px 7px 0"}}><time dateTime={d.day}>{d.day.slice(8)}.{d.day.slice(5,7)}.</time></th>
+       <th scope="row" style={{textAlign:"left",padding:"7px 10px 7px 0"}}><time dateTime={d.day}>{dateLabel(d.day)}</time></th>
        {([d.pageviews,d.sessions] as const).map((count,index)=><td key={index} style={{padding:"7px 10px 7px 0",width:"36%"}}>
         <span>{number(count)}</span>
         {count>0&&<span aria-hidden="true" style={{display:"block",marginTop:3,height:4,width:`${(count/dailyMax)*100}%`,minWidth:3,borderRadius:4,background:index===0?"#166049":"#3978a8"}}/>}
