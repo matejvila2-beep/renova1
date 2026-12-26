@@ -74,8 +74,8 @@ if(process.env.CHECK_INSPIRATION_BROWSER==="true"){
   const planForm=ownerView.page.getByRole("form",{name:"Pripremi osobni plan",exact:true});
   await expect(planForm).toBeVisible();
   assert.equal(ownerPosts,0,"Rendering the page must not start a plan");
-  await planForm.getByLabel("Prostorija",{exact:true}).selectOption("bathroom");
-  await planForm.getByLabel("Opseg",{exact:true}).selectOption("renovation");
+  await planForm.getByLabel("Prostorija").selectOption("bathroom");
+  await planForm.getByLabel("Opseg").selectOption("renovation");
   const generate=planForm.getByRole("button",{name:"Složi plan",exact:true});
   const firstPost=ownerView.page.waitForResponse(r=>r.request().method()==="POST"&&r.url()===target.href);
   await generate.click();
