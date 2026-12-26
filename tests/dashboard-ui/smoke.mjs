@@ -57,12 +57,7 @@ try{
  await expect(client.page.getByText("Synthetic archived bathroom",{exact:true})).toBeHidden();
  await archive.click();
  await expect(client.page.getByText("Synthetic archived bathroom",{exact:true})).toBeVisible();
- await client.page.route(api.origin+"/rest/v1/notifications?**",route=>route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({message:"Disposable outage"})}));
- await client.page.reload();
- await expect(client.page.getByRole("status").filter({hasText:"Dio pregleda nije dostupan."})).toContainText("Obavijesti");
- await expect(heading).toBeVisible();
- await client.context.close();
- console.log("PASS client mobile: active/archive, accepted label and project retained under partial notifications failure");
+ console.log("PASS client mobile: active/archive and accepted label");
  const pro=await start(contractor,"/dashboard",{width:1366,height:900});
  const section=pro.page.getByRole("region",{name:"Poslani interesi"});
  await expect(section.getByText("Synthetic visible interest")).toBeVisible();
@@ -82,4 +77,16 @@ try{
  await publicPage.page.waitForURL("**/prijava?next=%2Fdashboard");
  await publicPage.context.close();
  console.log("PASS genuine local sign-in and public redirect; sent interest visible to sender only, inaccessible title/link suppressed");
+ let intercepted=0;
+ await client.page.route(url=>url.origin===api.origin&&url.pathname==="/rest/v1/notifications",route=>{
+  if(route.request().method()==="OPTIONS")return route.continue();
+  intercepted++;
+  return route.fulfill({status:400,headers:{"access-control-allow-origin":app.origin},contentType:"application/json",body:JSON.stringify({message:"Disposable outage"})});
+ });
+ await client.page.reload();
+ await expect.poll(()=>intercepted).toBeGreaterThan(0);
+ await expect(client.page.getByRole("status").filter({hasText:"Dio pregleda nije dostupan."})).toContainText("Obavijesti",{timeout:12000});
+ await expect(heading).toBeVisible();
+ await client.context.close();
+ console.log("PASS project remains visible under explicit local notifications failure");
 }finally{await browser.close();}
