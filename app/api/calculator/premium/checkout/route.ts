@@ -44,6 +44,9 @@ export async function POST(request:Request){
     if(order.error||order.data?.status==="unavailable")return json("unavailable",503);
     if(order.data?.status!=="open")return json(order.data?.status==="ready"?"ready":"pending",409);
     const destination=await createCalculatorTestSession(stripe,auth.config,order.data,auth.id);
-    return destination?json("test",200,{url:destination}):json("pending",409);
+    if(!destination)return json("pending",409);
+    const bound=await db.rpc("bind_client_calculator_test_session",{p_order:order.data.id,p_user:auth.id,p_session:destination.id});
+    if(bound.error)return json("unavailable",503);
+    return bound.data===true?json("test",200,{url:destination.url}):json("pending",409);
   }catch{return json("unavailable",503);}
 }

@@ -31,10 +31,10 @@ begin
     insert into renova_private.client_calculator_checkout_orders(user_id,price_id,amount)
       values(p_user,p_price,p_amount) returning * into o;
   end if;
-  -- Same-price/payload only, within Stripe's idempotency retention. Never silently start a second order.
-  if o.price_id is distinct from p_price or o.amount is distinct from p_amount or o.created_at<now()-interval '3 hours'
+  -- Same-price/payload only. The caller never silently starts a second order.
+  if o.price_id is distinct from p_price or o.amount is distinct from p_amount
     then return jsonb_build_object('status','pending'); end if;
-  return jsonb_build_object('status','open','id',o.id,'createdAt',o.created_at);
+  return jsonb_build_object('status','open','id',o.id,'createdAt',o.created_at,'sessionId',o.session_id);
 end;
 $$;
 
@@ -87,3 +87,21 @@ returns uuid language sql stable security definer set search_path='' as $$
 $$;
 revoke all on function public.lookup_client_calculator_test_order(uuid) from public,anon,authenticated;
 grant execute on function public.lookup_client_calculator_test_order(uuid) to service_role;
+
+
+-- Bind the returned Checkout Session before sharing its URL, so later tries can retrieve
+-- that same open session without relying on an expiring provider idempotency key.
+create function public.bind_client_calculator_test_session(p_order uuid,p_user uuid,p_session text)
+returns boolean language plpgsql security definer set search_path='' as $$
+begin
+  if p_session is null or not exists(select 1 from renova_private.client_calculator_environment where singleton and not livemode)
+  then return false; end if;
+  perform 1 from public.profiles where id=p_user and role='client' for update;
+  if not found then return false; end if;
+  update renova_private.client_calculator_checkout_orders set session_id=p_session
+  where id=p_order and user_id=p_user and state='open' and (session_id is null or session_id=p_session);
+  return found;
+end;
+$$;
+revoke all on function public.bind_client_calculator_test_session(uuid,uuid,text) from public,anon,authenticated;
+grant execute on function public.bind_client_calculator_test_session(uuid,uuid,text) to service_role;

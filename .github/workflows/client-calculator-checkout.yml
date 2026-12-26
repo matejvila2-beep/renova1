@@ -38,6 +38,7 @@ jobs:
           node-version: '24'
       - run: npm install --no-audit --no-fund
       - run: node tests/client-calculator/checkout.cjs
+      - run: node tests/client-calculator/checkout-auth.cjs
       - run: npx tsc --noEmit --incremental false
       - run: psql -X -f tests/client-calculator/checkout.sql
       - name: Two simultaneous attempts reserve a single order

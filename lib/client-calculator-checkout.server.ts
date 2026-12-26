@@ -53,18 +53,19 @@ export async function verifiedCalculatorPrice(stripe: Stripe, config: Pick<Calcu
     objectId(p.product) !== config.productId) throw new Error("price");
   return p.unit_amount;
 }
-export async function createCalculatorTestSession(stripe: Stripe, config: Pick<CalculatorBillingConfig,"origin"|"priceId">, order: {id:string;createdAt:string}, user: string) {
+export async function createCalculatorTestSession(stripe: Stripe, config: Pick<CalculatorBillingConfig,"origin"|"priceId">, order: {id:string;createdAt:string;sessionId?:string|null}, user: string) {
   const created = Math.floor(new Date(order.createdAt).getTime() / 1000);
-  if (!uuid.test(order.id) || !uuid.test(user) || !Number.isFinite(created) || created < Date.now()/1000-20*60) return null;
+  if (!uuid.test(order.id) || !uuid.test(user) || !Number.isFinite(created) ||
+    (order.sessionId ? !/^cs_test_[A-Za-z0-9_]+$/.test(order.sessionId) : created < Date.now()/1000-20*60)) return null;
   const metadata={flow, order:order.id};
-  const s = await stripe.checkout.sessions.create({
+  const s = order.sessionId ? await stripe.checkout.sessions.retrieve(order.sessionId) : await stripe.checkout.sessions.create({
     mode:"payment",line_items:[{price:config.priceId,quantity:1}],
     client_reference_id:order.id,metadata,payment_intent_data:{metadata},
     expires_at:created+60*60,success_url:config.origin+"/kalkulator",cancel_url:config.origin+"/kalkulator",
   },{idempotencyKey:"renova-calculator-sandbox:"+order.id});
-  if (s.livemode !== false || s.mode !== "payment" || s.client_reference_id !== order.id || s.status !== "open" || !s.url) return null;
+  if (s.livemode !== false || s.mode !== "payment" || s.client_reference_id !== order.id || s.metadata?.flow!==flow || s.metadata.order!==order.id || s.status !== "open" || !s.url) return null;
   const checkout = new URL(s.url);
-  return checkout.protocol==="https:"&&checkout.hostname==="checkout.stripe.com"&&checkout.pathname.startsWith("/c/pay/cs_test_")?s.url:null;
+  return checkout.protocol==="https:"&&checkout.hostname==="checkout.stripe.com"&&checkout.pathname.startsWith("/c/pay/cs_test_")?{id:s.id,url:s.url}:null;
 }
 
 export type CalculatorEvent = {p_event:string;p_order:string;p_user:string;p_session:string;p_payment:string|null;p_price:string;p_amount:number;p_action:"paid"|"held"|"closed"};

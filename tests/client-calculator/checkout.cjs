@@ -49,8 +49,12 @@ const send=(event,broken=false)=>{
  stripeAccount="acct_wrong";await assert.rejects(M.verifiedCalculatorPrice(stripe,config),/account/);stripeAccount="acct_fixture";
  returnedPrice={...price,type:"recurring"};await assert.rejects(M.verifiedCalculatorPrice(stripe,config),/price/);returnedPrice={...price};
  const order={id,createdAt:new Date().toISOString()};
- assert.match(await M.createCalculatorTestSession(stripe,config,order,user),/^https:\/\/checkout.stripe.com/);
+ assert.match((await M.createCalculatorTestSession(stripe,config,order,user)).url,/^https:\/\/checkout.stripe.com/);
  await M.createCalculatorTestSession(stripe,config,order,user);
+ returnedSession={...session,status:"open",url:"https://checkout.stripe.com/c/pay/cs_test_fixture"};
+ assert.equal((await M.createCalculatorTestSession(stripe,config,{...order,sessionId:session.id},user)).id,session.id);
+ returnedSession={...session};
+ assert.equal(createCalls.length,2);
  assert.deepEqual(createCalls[0],createCalls[1]);assert.equal(createCalls[0][0].mode,"payment");
  assert.equal(createCalls[0][0].client_reference_id,id);assert.deepEqual(createCalls[0][0].line_items,[{price:price.id,quantity:1}]);
  assert.equal(createCalls[0][0].success_url,base+"/kalkulator");

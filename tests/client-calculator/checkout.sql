@@ -37,25 +37,27 @@ begin
  if o is null or o<>(public.reserve_client_calculator_test_order(u,'price_test',990)->>'id')::uuid then raise exception 'duplicate reservation'; end if;
  if public.reserve_client_calculator_test_order(u,'price_test',999)->>'status'<>'pending' then raise exception 'new terms replaced old order'; end if;
  if public.lookup_client_calculator_test_order(o)<>u then raise exception 'owner lookup mismatch'; end if;
- if public.apply_client_calculator_test_checkout_event('evt_bad_user',o,other,'cs_test_first','pi_first','price_test',990,'paid')
- or public.apply_client_calculator_test_checkout_event('evt_bad_price',o,u,'cs_test_first','pi_first','price_else',990,'paid')
- or public.apply_client_calculator_test_checkout_event('evt_bad_amount',o,u,'cs_test_first','pi_first','price_test',10,'paid')
+ if public.apply_client_calculator_test_checkout_event('evt_baduser',o,other,'cs_test_first','pi_first','price_test',990,'paid')
+ or public.apply_client_calculator_test_checkout_event('evt_badprice',o,u,'cs_test_first','pi_first','price_else',990,'paid')
+ or public.apply_client_calculator_test_checkout_event('evt_badamount',o,u,'cs_test_first','pi_first','price_test',10,'paid')
  then raise exception 'wrong binding accepted'; end if;
+ if not public.bind_client_calculator_test_session(o,u,'cs_test_first') or public.bind_client_calculator_test_session(o,u,'cs_test_wrong')
+ then raise exception 'Checkout Session binding was not durable'; end if;
  if not public.apply_client_calculator_test_checkout_event('evt_first',o,u,'cs_test_first','pi_first','price_test',990,'paid') then raise exception 'paid rejected'; end if;
  if not public.apply_client_calculator_test_checkout_event('evt_first',o,u,'cs_test_first','pi_first','price_test',990,'paid') then raise exception 'duplicate not acknowledged'; end if;
  if public.reserve_client_calculator_test_order(u,'price_test',990)->>'status'<>'ready' then raise exception 'second purchase prompt while entitled'; end if;
- if public.apply_client_calculator_test_checkout_event('evt_bad_session',o,u,'cs_test_other','pi_first','price_test',990,'held')
- or public.apply_client_calculator_test_checkout_event('evt_bad_pi',o,u,'cs_test_first','pi_other','price_test',990,'held')
+ if public.apply_client_calculator_test_checkout_event('evt_badsession',o,u,'cs_test_other','pi_first','price_test',990,'held')
+ or public.apply_client_calculator_test_checkout_event('evt_badpi',o,u,'cs_test_first','pi_other','price_test',990,'held')
  then raise exception 'unrelated reversal accepted'; end if;
  if not public.apply_client_calculator_test_checkout_event('evt_hold',o,u,'cs_test_first','pi_first','price_test',990,'held') then raise exception 'hold rejected'; end if;
  if not public.apply_client_calculator_test_checkout_event('evt_late',o,u,'cs_test_first','pi_first','price_test',990,'paid') then raise exception 'late event not acknowledged'; end if;
  n:=(public.reserve_client_calculator_test_order(u,'price_test',990)->>'id')::uuid;
  if n is null or n=o then raise exception 'held access was regranted / repeat purchase impossible'; end if;
  if not public.apply_client_calculator_test_checkout_event('evt_second',n,u,'cs_test_second','pi_second','price_test',990,'paid') then raise exception 'new purchase rejected'; end if;
- if not public.apply_client_calculator_test_checkout_event('evt_old_dispute',o,u,'cs_test_first','pi_first','price_test',990,'held') then raise exception 'old hold not acknowledged'; end if;
+ if not public.apply_client_calculator_test_checkout_event('evt_olddispute',o,u,'cs_test_first','pi_first','price_test',990,'held') then raise exception 'old hold not acknowledged'; end if;
  o:=(public.reserve_client_calculator_test_order(other,'price_test',990)->>'id')::uuid;
- if not public.apply_client_calculator_test_checkout_event('evt_early_hold',o,other,'cs_test_order','pi_order','price_test',990,'held')
- or not public.apply_client_calculator_test_checkout_event('evt_paid_after_hold',o,other,'cs_test_order','pi_order','price_test',990,'paid')
+ if not public.apply_client_calculator_test_checkout_event('evt_earlyhold',o,other,'cs_test_order','pi_order','price_test',990,'held')
+ or not public.apply_client_calculator_test_checkout_event('evt_paidafterhold',o,other,'cs_test_order','pi_order','price_test',990,'paid')
  then raise exception 'early hold flow not accepted'; end if;
  n:=(public.reserve_client_calculator_test_order(other,'price_test',990)->>'id')::uuid;
  if not public.apply_client_calculator_test_checkout_event('evt_expired',n,other,'cs_test_expired',null,'price_test',990,'closed')
