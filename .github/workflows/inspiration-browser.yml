@@ -4,7 +4,9 @@ on:
     branches: [feature/client-inspiration-studio, feature/share-inspiration-shortlist]
   pull_request:
     paths:
+      - 'app/home.tsx'
       - 'app/inspiracija/**'
+      - 'public/inspiracija/**'
       - 'tests/inspiration/**'
       - '.github/workflows/inspiration-browser.yml'
 permissions:
