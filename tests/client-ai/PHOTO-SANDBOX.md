@@ -13,3 +13,9 @@ The provider receives only a sanitized image with a generic filename and a prese
 Primary provider references:
 - https://vercel.com/ai-gateway/models/openai/gpt-image-2
 - https://vercel.com/docs/ai-gateway/observability-and-spend/budgets
+
+## Live provider probe, 2026-12-26
+
+The direct probe used a short-lived USD 1 capped Gateway key, an original synthetic room illustration and the branch's exact fixed public search payload. It was not a deployed Preview or checkout test. Gateway accepted the native web search and returned no unambiguous exact-package prices for the two sample URLs; the interface must continue to show no price in that case. Metered usage was about USD 0.03. Do not rely on the request's maximum tool calls setting as a hard charge cap; observed provider output showed more than one search action record. Main production was not changed.
+
+The GPT Image 2 edit request was rejected because purchased Gateway credits are required for that model on this team. Next isolated release candidate targets [FLUX.1 Kontext Pro](https://vercel.com/ai-gateway/models/bfl/flux-kontext-pro), a model the Gateway documents as eligible for included credits and supporting the [image-edits endpoint](https://vercel.com/docs/ai-gateway/modalities/image-generation/openai#editing-images). This is not a successful live FLUX test. Perform one explicitly authorized synthetic edit, with no automatic fallback or retry. Before any real homeowner photo, review provider retention and model-specific privacy terms; free eligibility is not a privacy guarantee. Do not create another key or buy credits without authorization. The fixture continues to test local behavior and does not call either provider.
