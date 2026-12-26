@@ -1,7 +1,7 @@
 name: RENOVA Client AI Planner Isolation
 on:
   push:
-    branches: [internal-renova-client-ai-gateway]
+    branches: [internal-renova-client-ai-gateway, internal-renova-client-photo-budget]
 permissions:
   contents: read
 jobs:
@@ -66,6 +66,7 @@ jobs:
           {
             cat .ai-profile-fixtures/tests/free-project/schema.sql
             cat supabase/migrations/20261226060000_client_ai_plan_test_entitlements.sql
+            cat tests/client-ai/photo-sandbox.sql
             cat <<'SQL'
           create table public.price_benchmarks(id int,item_name text,region text,unit text,scope text,source_url text,observed_on date,valid_until date,price_min_eur numeric,price_max_eur numeric,price_is_floor boolean,is_active boolean);
           grant select on public.price_benchmarks to authenticated;
@@ -77,6 +78,8 @@ jobs:
           export NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000 APP_URL=http://127.0.0.1:3000
           export VERCEL_ENV=development RENOVA_CLIENT_AI_PLAN_TEST_READY=true RENOVA_CLIENT_AI_PLAN_TEST_ORIGIN="$APP_URL" RENOVA_CLIENT_AI_PLAN_TEST_DATABASE_URL="$API_URL"
           export RENOVA_CLIENT_AI_PLAN_FIXTURE=true NEXT_PUBLIC_RENOVA_CLIENT_AI_PLAN_TEST_UI=true
+          export RENOVA_CLIENT_PHOTO_FIXTURE=true
+          node tests/client-ai/photo-fixture.mjs &
           node tests/client-ai/fixture.mjs &
           npm run build
           if grep -R -F -q 'Potvrdi tlocrt, zaštitu prostora i opseg radova' .next/static; then echo 'Premium content leaked in a browser asset'; exit 1; fi
