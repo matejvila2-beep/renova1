@@ -246,7 +246,7 @@ export default function NoviProjekt(){
     const {data,error}=await db.from("projects").insert({client_id:user.id,title:cleanTitle,property_type:type,city:cleanCity,area_m2:areaValue,budget_eur:budgetValue,description:cleanDescription||null,status:"open"}).select("id").single();
     if(error)throw error;projectId=data.id;
    }
-   if(projectId){try{sessionStorage.removeItem(draftPrefix+user.id);setDraftFound(false);}catch{/* Project has already been created. */}}
+   if(projectId){if(calculatorApplied&&calculatorTransfer)clearCalculatorTransfer("inquiry",calculatorTransfer.id);try{sessionStorage.removeItem(draftPrefix+user.id);setDraftFound(false);}catch{/* Project has already been created. */}}
    const start=new Date();const rows=preview.map(item=>({project_id:projectId,created_by:user.id,phase:item.phase,title:item.title,weight:item.weight,planned_start:addDays(start,item.days),planned_end:addDays(start,item.days+item.duration),estimated_cost_eur:0}));
    const {error:taskError}=await db.from("project_tasks").insert(rows);
    if(taskError){location.href="/projekt/"+projectId+"?plan=greska";return;}
