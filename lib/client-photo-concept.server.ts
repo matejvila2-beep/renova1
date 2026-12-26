@@ -51,6 +51,7 @@ export function providerRequest(jpeg:Buffer,input:ConceptInput){
  // sanitized pixels are sent: no filename, budget, measurements, address or URLs.
  const body=new FormData();
  body.set("model","openai/gpt-image-2");
+ body.set("n","1");body.set("quality","low");body.set("size","1024x1024");body.set("output_format","jpeg");
  body.set("image",new Blob([new Uint8Array(jpeg)],{type:"image/jpeg"}),"room.jpg");
  body.set("prompt",[
   "Create an original concept visualization for this bathroom, using the supplied photo only as layout/reference.",
@@ -61,20 +62,26 @@ export function providerRequest(jpeg:Buffer,input:ConceptInput){
  return body;
 }
 
-export async function fixtureImage(body:FormData):Promise<Buffer|null>{
- // No actual gateway request is possible in this slice. This fixture implements
- // the compatible response shape; provider quota and retention review are separate.
+type ImageTransport={mode:"fixture"}|{mode:"sandbox";key:string};
+export async function renderClientConcept(body:FormData,transport:ImageTransport):Promise<Buffer|null>{
+ const fixture=transport.mode==="fixture";
  try{
-  const result=await fetch("http://127.0.0.1:18767/v1/images/edits",{method:"POST",body,redirect:"error",cache:"no-store",signal:AbortSignal.timeout(6000)});
-  const n=Number(result.headers.get("content-length"));
-  if(!result.ok||!Number.isInteger(n)||n<=0||n>2_350_000||!result.body)return null;
-  const reader=result.body.getReader();
-  const parts:Uint8Array[]=[];let total=0;
+  const result=await fetch(fixture?"http://127.0.0.1:18767/v1/images/edits":"https://ai-gateway.vercel.sh/v1/images/edits",{
+   method:"POST",body,redirect:"error",cache:"no-store",
+   headers:transport.mode==="sandbox"?{Authorization:"Bearer "+transport.key}:undefined,
+   signal:AbortSignal.timeout(fixture?6000:48_000)
+  });
+  const n=result.headers.get("content-length"),cap=2_350_000;
+  if(!result.ok||(n!==null&&(!/^\d+$/.test(n)||Number(n)<=0||Number(n)>cap))||!result.body)return null;
+  const reader=result.body.getReader(),parts:Uint8Array[]=[];let total=0;
   try { for(;;){const {done,value}=await reader.read();if(done)break;total+=value.length;
-    if(total>2_350_000){await reader.cancel();return null;}parts.push(value);} }
+    if(total>cap){await reader.cancel();return null;}parts.push(value);} }
   finally {reader.releaseLock();}
-  const b64=JSON.parse(Buffer.concat(parts).toString("utf8"))?.data?.[0]?.b64_json;
+  const entries=JSON.parse(Buffer.concat(parts).toString("utf8"))?.data;
+  if(!Array.isArray(entries)||entries.length!==1)return null;
+  const b64=entries[0]?.b64_json;
   if(typeof b64!=="string"||b64.length>2_300_000||!/^[A-Za-z0-9+/]+={0,2}$/.test(b64))return null;
-  return sanitizedJpeg(Buffer.from(b64,"base64"),"image/jpeg");
+  const bytes=Buffer.from(b64,"base64"),mime=bytes[0]===137?"image/png":"image/jpeg";
+  return sanitizedJpeg(bytes,mime);
  }catch{return null;}
 }
