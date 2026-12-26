@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { savePilotDescription } from "@/lib/osijek-pilot-transfer";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatPilotBrief, parsePilotBrief, PILOT_EXTRAS, PILOT_ID, PILOT_TIMING } from "@/lib/osijek-bathroom-pilot";
 
 import { parseOsijekScopeHandoff, type PilotScopeLine } from "@/lib/osijek-scope-handoff";
@@ -45,6 +45,7 @@ export default function BathroomPilot() {
   }, [preferredDate, today, dateLabel]);
   const [extras, setExtras] = useState<string[]>([]);
   const [copyStatus, setCopyStatus] = useState("");
+  const previewRef = useRef<HTMLDetailsElement>(null);
   const [imported, setImported] = useState<PilotScopeLine[]>([]);
   const [removed, setRemoved] = useState<number[]>([]);
   const [reviewed, setReviewed] = useState(false);
@@ -88,6 +89,7 @@ export default function BathroomPilot() {
     if (!needsTransfer || needsReview || invalidArea || !checkDateNow()) return;
     const token = savePilotDescription(text);
     if (!token) {
+      if (previewRef.current) previewRef.current.open = true;
       setTransferStatus("Ne mogu prenijeti cijeli opis u ovom pregledniku. Kopiraj opis pa ga zalijepi u osnovni obrazac.");
       return;
     }
@@ -103,6 +105,7 @@ export default function BathroomPilot() {
       await navigator.clipboard.writeText(text);
       setCopyStatus("Opis je kopiran.");
     } catch {
+      if (previewRef.current) previewRef.current.open = true;
       setCopyStatus("Kopiranje nije dostupno. Opis možeš označiti i kopirati ručno.");
     }
   }
@@ -163,19 +166,20 @@ export default function BathroomPilot() {
             <small id="pilot-preferred-date-help">Ako upišeš datum, on zamjenjuje okvirni početak u opisu. Datum ne rezervira termin.</small>
             {dateNotice && <small role="alert">{dateNotice}</small>}
           </div>
-          <fieldset className="pilot-extras">
-            <legend>Dodatne želje <span>(neobavezno)</span></legend>
-            {PILOT_EXTRAS.map(([key, label]) => <label key={key}>
-              <input type="checkbox" checked={extras.includes(key)} onChange={() => toggle(key)} />{label}
-            </label>)}
-          </fieldset>
+          <details className="pilot-disclosure">
+            <summary>Dodatne želje <small>{extras.length ? extras.length+" odabrano" : "Neobavezno"}</small></summary>
+            <fieldset className="pilot-extras" aria-label="Dodatne želje">
+              {PILOT_EXTRAS.map(([key, label]) => <label key={key}>
+                <input type="checkbox" checked={extras.includes(key)} onChange={() => toggle(key)} />{label}
+              </label>)}
+            </fieldset>
+          </details>
         </section>
 
         <section className="pilot-panel pilot-result" aria-labelledby="pilot-result-title">
           <p className="pilot-step">02 / TVOJ OPIS</p>
           <h2 id="pilot-result-title">Isti opis za svaku ponudu.</h2>
           <p>Traži da izvođač odvoji rad i materijal te jasno navede što nije uključeno.</p>
-          <pre aria-label="Pripremljeni opis renovacije">{text}</pre>
           <div className="pilot-actions">
             <button type="button" className="btn light" disabled={invalidArea || needsReview} onClick={() => void copyBrief()}>Kopiraj opis</button>
             {invalidArea ? <span className="pilot-disabled">Ispravi površinu za nastavak.</span> : needsReview ? <span className="pilot-disabled">Pregledaj popis prije kopiranja.</span> : needsTransfer ? <button type="button" className="btn lime" onClick={transferBrief}>Pripremi prijenos opisa ↗</button> : <Link className="btn lime" href={"/novi-projekt?" + params.toString()}>Prenesi u novi projekt ↗</Link>}
@@ -183,6 +187,10 @@ export default function BathroomPilot() {
           </div>
           <p className="pilot-status" role="status">{transferStatus || copyStatus}</p>
           <small>{needsTransfer ? "U istom tabu nakon prijave možeš dodati ovaj opis u projekt. Ništa se ne šalje automatski." : "Prijenos otvara obrazac. Upit se ne šalje dok ga sam ne potvrdiš."}</small>
+          <details ref={previewRef} className="pilot-disclosure">
+            <summary>Pregledaj pripremljeni opis</summary>
+            <pre aria-label="Pripremljeni opis renovacije">{text}</pre>
+          </details>
         </section>
       </div>
       <section className="pilot-faq" aria-labelledby="pilot-faq">
@@ -208,6 +216,11 @@ export default function BathroomPilot() {
       .pilot-notice{background:#edf3e6;color:#244b36;padding:13px 15px;border-radius:12px;line-height:1.55}
       .pilot-grid{display:grid;grid-template-columns:1fr 1.12fr;gap:14px;scroll-margin-top:16px}
       .pilot-panel{min-width:0;background:#fff;border:1px solid #dfe8df;border-radius:20px;padding:clamp(17px,4vw,36px)}
+      .pilot-disclosure{margin:12px 0 0;padding:0 12px;border:1px solid #dfe8df;border-radius:12px;background:#fff}
+      .pilot-disclosure summary{min-height:44px;padding:12px 0;cursor:pointer;font-weight:750;color:#254938}
+      .pilot-disclosure summary small{margin-left:7px;font-size:.81rem;font-weight:500;color:#4d6255}
+      .pilot-disclosure summary:focus-visible{outline:2px solid #34764d;outline-offset:3px}
+      .pilot-disclosure[open]{padding-bottom:10px}
       .pilot-panel h2{margin:.25em 0 .45em}.pilot-result{background:#f3f6f0}.pilot-result p{line-height:1.5}
       .pilot-field{display:grid;gap:5px;margin-bottom:16px}.pilot-field label,.pilot-extras legend{font-weight:750}
       .pilot-field input,.pilot-field select{width:100%;min-height:44px;font-size:16px}
