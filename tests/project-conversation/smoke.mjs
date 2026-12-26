@@ -32,6 +32,7 @@ async function session(actor){
  const context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});
  await context.route("**/*",route=>["127.0.0.1","localhost"].includes(new URL(route.request().url()).hostname)?route.continue():route.abort());
  const page=await context.newPage();
+ page.on("response",response=>{const url=new URL(response.url());if(url.origin===api.origin&&url.pathname.startsWith("/rest/v1/")&&response.status()>=400)console.log("Local PostgREST",url.pathname,response.status());});
  if(actor){
   await page.goto(app.origin+"/prijava?mode=login&next=%2Fdashboard");
   await page.getByLabel("E-mail",{exact:true}).fill(actor.email);
