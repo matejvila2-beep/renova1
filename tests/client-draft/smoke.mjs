@@ -76,7 +76,8 @@ try{
   await route.fulfill({status:422,json:{message:"Synthetic validation fixture, not written"}});
  });
  await save.click();
- await expect(page.getByText("Synthetic validation fixture, not written")).toBeVisible();
+ await expect.poll(()=>parsedPayload?.area_m2).toBe(18.25);
+ await expect(page.getByText("Greška pri kreiranju projekta.",{exact:true})).toBeVisible();
  assert.equal(parsedPayload?.area_m2,18.25);
  assert.equal(parsedPayload?.budget_eur,4500.5);
  const after=await owner.from("projects").select("id").eq("client_id",data.user.id);
