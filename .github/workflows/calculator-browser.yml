@@ -1,5 +1,7 @@
 name: RENOVA Calculator Browser
 on:
+  push:
+    branches: [internal-renova-client-calculator-combined]
   pull_request:
     paths:
       - 'app/kalkulator/**'
