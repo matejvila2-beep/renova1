@@ -15,8 +15,8 @@ function step(s: State, action: Action): State {
   return {...s, sent:s.sent+1, draft:false, notice:"Ponuda je poslana samo u ovoj probi."};
  }
  if (action === "project" && s.profile === "client"){
-  if (!s.paid && s.active >= 1) return {...s, notice:"Na besplatnom računu možeš voditi jedan aktivni projekt. Dovrši postojeći ili isprobaj Premium."};
-  return {...s, active:s.active+1, notice:"Dodan je primjer aktivnog projekta."};
+  if (!s.paid && s.active >= 1) return {...s, notice:"Na besplatnom računu možeš imati jedan aktivni upit. Završi postojeći ili isprobaj Premium. Privatni planovi ne ulaze u limit."};
+  return {...s, active:s.active+1, notice:"Dodan je primjer aktivnog upita."};
  }
  if (action === "plan" && s.profile === "client"){
   if (!s.paid) return {...s, notice:"Detaljan plan je dio Premiuma. Osnovni kalkulator i tvoj projekt ostaju dostupni."};
@@ -27,8 +27,8 @@ function step(s: State, action: Action): State {
 
 const plans = {
  client:{
-  free:["Besplatan kalkulator, okvirni budžet i trajanje","Jedan aktivni projekt uz osnovne zadatke i bilješke","Upiti, ponude i poruke"],
-  paid:["Više aktivnih projekata","Budžet kupaonice po fazama: rad, materijal i rezerva","Checklista materijala i mjera te plan za izvoz"],
+  free:["Besplatan kalkulator, okvirni budžet i trajanje","Jedan aktivni upit izvođačima","Privatni planovi, poruke i pregled ponuda"],
+  paid:["Više istodobnih upita izvođačima","Budžet kupaonice po fazama: rad, materijal i rezerva","Checklista materijala i mjera te plan za izvoz"],
   name:"Premium", tagline:"Od okvirne procjene do plana po kojem možeš krenuti u radove."
  },
  contractor:{
@@ -57,7 +57,7 @@ export default function PackagesPreview() {
   <small>ISPROBAJ U PRAKSI</small><h2>{contractor?"Slanje ponuda":"Moj projekt"}</h2>
   <p>Paket u probi: <strong>{s.paid?p.name:"Besplatno"}</strong></p>
   {contractor ? <><p><strong>{s.sent} / {limit(s.paid)}</strong> poslanih ponuda ovaj mjesec.</p>{s.draft && <p>Nacrt ponude: obnova kupaonice.</p>}<button type="button" onClick={()=>act("send")}>Pošalji probnu ponudu</button></> :
-   <><p>Aktivni projekti: <strong>{s.active}</strong>. Poruke, zadaci i stare ponude ostaju dostupni.</p><div className="actions"><button type="button" onClick={()=>act("project")}>Dodaj probni projekt</button><button type="button" onClick={()=>act("plan")}>Otvori detaljan plan</button></div></>}
+   <><p>Aktivni upiti: <strong>{s.active}</strong>. Privatni planovi, zadaci, poruke i stare ponude ostaju dostupni.</p><div className="actions"><button type="button" onClick={()=>act("project")}>Dodaj probni upit</button><button type="button" onClick={()=>act("plan")}>Otvori detaljan plan</button></div></>}
   <button type="button" className="secondary" onClick={()=>act("upgrade")}>{s.paid?"Vrati besplatni paket":"Isprobaj "+p.name+" bez naplate"}</button>
   <p role="status">{s.notice}</p>
   {s.planOpen && <div className="example"><strong>Budžet po fazama: primjer kupaonice</strong><ul><li>Priprema i demontaža: 450 €</li><li>Instalacije: 900 €</li><li>Pločice i završni radovi: 1.050 €</li><li>Rezerva: 240 €. Odvoz provjeriti u ponudi.</li></ul></div>}
