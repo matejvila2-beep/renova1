@@ -50,6 +50,8 @@ try{
  await expect(remove).toHaveCount(0);
  await expect(page.getByRole("button",{name:"Objavi projekt i izradi plan",exact:true})).toBeVisible();
  await city.fill("Osijek");
+ await expect(first).toBeHidden();
+ await directory.click();
  await expect(first).not.toBeChecked();
  assert.equal(writes,0);
  console.log("PASS: real local client; changing city never hides a selected recipient; remove works out of filter, count/action resets, no send.");
