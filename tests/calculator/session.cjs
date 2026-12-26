@@ -14,3 +14,17 @@ const extra=p(JSON.stringify({...good,secret:"do not retain",lines:[{id:"active"
 assert.equal("secret" in extra,false);
 assert.equal("price" in extra.lines[0],false);
 console.log("Calculator session: freshness, bounds, no prices and replay against active catalog passed.");
+
+const transfer=new Function(pure("lib/calculator-planning.ts")+"\n"+pure("lib/calculator-session-estimate.ts")+"\n"+pure("lib/calculator-planner-handoff.ts")+"\nreturn {parsePlannerHandoff,buildPlannerHandoff,plannerNote};")();
+const time=20000000;
+const entry={benchmark:{item_name:"Pločice\npod",unit:"m²",price_min_eur:1234,source_url:"https://fixture.invalid"},quantity:4.5};
+const handoff=transfer.buildPlannerHandoff("Osijek",[entry],time);
+assert.deepEqual(handoff.lines,[{label:"Pločice pod",unit:"m²",quantity:4.5}]);
+assert.match(transfer.plannerNote(handoff).body,/Pločice pod · 4,5 m²/);
+assert.ok(!JSON.stringify(handoff).includes("1234")&&!JSON.stringify(handoff).includes("fixture.invalid"));
+assert.equal(transfer.parsePlannerHandoff(JSON.stringify(handoff),time+30*60*1000),null);
+assert.equal(transfer.parsePlannerHandoff(JSON.stringify(handoff),time-1),null);
+assert.equal(transfer.buildPlannerHandoff("Osijek",Array(41).fill(entry),time),null);
+assert.equal(transfer.buildPlannerHandoff("Osijek",[{...entry,benchmark:{...entry.benchmark,unit:"kom"}}],time),null);
+assert.equal(transfer.buildPlannerHandoff("Osijek",Array(40).fill({...entry,benchmark:{...entry.benchmark,item_name:"A".repeat(155)}}),time),null);
+console.log("Calculator-to-planner: quantities, safe text, expiry, no pricing and note limits passed.");
