@@ -131,6 +131,11 @@ export default function Kalkulator(){
    </div></aside>
   </div>
    <DurationPreview/>
+   <section id="calc-premium-title" className="panel calc-no-print" style={{marginTop:16}}>
+    <p className="eyebrow">PREMIUM U PRIPREMI</p><h2>Od okvirnog budžeta do plana kupaonice</h2>
+    <p className="muted">Razdijeli svoj budžet po fazama, provjeri materijale i mjere te preuzmi plan kao CSV. Osnovna procjena i postojeći izvoz ostaju besplatni.</p>
+    <Link className="btn light" href="/kalkulator/premium-plan">Pogledaj Premium plan</Link>
+   </section>
    <details className={compact.disclosure+" "+compact.standalone+" calc-no-print"}><summary>Kako čitati procjenu</summary><div className="list"><div className="item"><div><strong>Raspon, ne obećanje cijene</strong><p className="muted">Ukupni iznos je zbroj donjih i gornjih granica iz objavljenih izvora. Konačnu cijenu potvrđuje izvođač nakon pregleda prostora.</p></div></div><div className="item"><div><strong>Regionalna i nacionalna cijena nisu isto</strong><p className="muted">Lokalni podaci imaju jasno označeno područje. Nacionalni podaci služe samo kao usporedba.</p></div></div><div className="item"><div><strong>Uzorak je važan</strong><p className="muted">Jedan javni izvor nije isto što i deset prihvaćenih ponuda. Zato prikazujemo broj uzoraka i razinu pouzdanosti.</p></div></div></div></details>
   <section className="panel calc-no-print" aria-labelledby="calc-next-title" style={{marginTop:22}}>
    <div className="eyebrow">Sljedeći korak</div><h2 id="calc-next-title">Od procjene do projekta</h2>
