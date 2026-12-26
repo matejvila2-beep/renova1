@@ -37,7 +37,7 @@ const sessionA=randomUUID(),sessionB=randomUUID(),sessionC=randomUUID(),privateP
 sql(`insert into public.site_pageviews(session_id,path,referrer_host,created_at) values
  ('${sessionA}','/','synthetic-referrer.invalid',now()-interval '1 hour'),
  ('${sessionA}','/izvodac/profil',null,now()-interval '2 hours'),
- ('${sessionB}','/kalkulator',null,now()-interval '3 hours'),
+ ('${sessionB}','/ai',null,now()-interval '3 hours'),
  ('${sessionC}','/inspiracija',null,now()-interval '8 days'),
  ('${sessionC}','${privatePath}',null,now()-interval '1 day'),
  ('${sessionB}','/admin/pregled',null,now()-interval '1 day'),
