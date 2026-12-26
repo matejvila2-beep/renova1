@@ -2,7 +2,7 @@ name: Disposable private client planner browser test
 on:
   pull_request:
     paths:
-      - 'app/privatni-planer/**
+      - 'app/privatni-planer/**'
       - 'app/dashboard/page.tsx'
       - 'supabase/migrations/20261226020500_private_client_planner.sql'
       - 'tests/private-client-planner/**'
