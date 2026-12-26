@@ -164,7 +164,8 @@ export default function NoviProjekt(){
   try{
    const {data,error}=await createClient().auth.getUser();
    if(error||data.user?.id!==draftOwner){setDraftOwner(null);setDraftFound(false);return;}
-   if(hasProjectHandoff(new URLSearchParams(window.location.search)))return;
+   const currentParams=new URLSearchParams(window.location.search);
+   if(hasProjectHandoff(currentParams)&&!(action==="save"&&currentParams.get("pilot")==="osijek-kupaonica"&&parsePilotBrief(currentParams)))return;
    const key=draftPrefix+draftOwner;
    if(action==="clear"){sessionStorage.removeItem(key);setDraftFound(false);setDraftStatus("Nacrt je uklonjen iz ove kartice.");return;}
    if(action==="save"){
@@ -182,7 +183,8 @@ export default function NoviProjekt(){
  useEffect(()=>{let active=true;setLoginHref(projectLoginHref());
   (async()=>{try{const db=createClient();const {data,error}=await db.auth.getSession();
    if(active)setAuthState(error?"error":data.session?"ready":"guest");
-   if(!error&&data.session&&!hasProjectHandoff(new URLSearchParams(window.location.search))){
+   const initialParams=new URLSearchParams(window.location.search);
+   if(!error&&data.session&&(!hasProjectHandoff(initialParams)||(initialParams.get("pilot")==="osijek-kupaonica"&&parsePilotBrief(initialParams)))){
     try{
      const {data:verified,error:verifyError}=await db.auth.getUser();const owner=verified.user?.id;
      if(!active||verifyError||!owner)return;
@@ -323,7 +325,7 @@ export default function NoviProjekt(){
     <p className="muted" style={{margin:"0 0 10px"}}>Spremi unesena polja na najviše 12 sati, samo u ovoj kartici. Ne spremaj osjetljive podatke. Odabir izvođača ne sprema se.</p>
     <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
      <button type="button" className="light" disabled={draftBusy||busy||draftEmpty} onClick={()=>void manageDraft("save")}>{draftFound?"Zamijeni spremljeni nacrt":"Spremi nacrt"}</button>
-     {draftFound&&<><button type="button" className="light" disabled={draftBusy||busy||!draftEmpty} onClick={()=>void manageDraft("restore")}>Učitaj nacrt</button><button type="button" className="light" disabled={draftBusy||busy} onClick={()=>void manageDraft("clear")}>Ukloni nacrt</button></>}
+     {draftFound&&!pilotIntent&&<><button type="button" className="light" disabled={draftBusy||busy||!draftEmpty} onClick={()=>void manageDraft("restore")}>Učitaj nacrt</button><button type="button" className="light" disabled={draftBusy||busy} onClick={()=>void manageDraft("clear")}>Ukloni nacrt</button></>}
     </div>
     {draftFound&&!draftEmpty&&<p className="muted" style={{margin:"6px 0 0"}}>Učitavanje je moguće samo u praznom obrascu.</p>}
     {draftStatus&&<p role="status" style={{margin:"6px 0 0"}}>{draftStatus}</p>}
@@ -339,7 +341,7 @@ export default function NoviProjekt(){
    <button type="button" className="light" aria-label={"Ukloni primatelja: "+name} onClick={()=>setSelectedContractors(current=>current.filter(value=>value!==id))}>Ukloni</button>
   </li>;
  })}</ul>
- </div>}{contractorListState==="loading"?<p className="muted" role="status">Učitavamo popis izvođača…</p>:contractorListState==="error"?<p className="notice" role="status">Popis izvođača trenutačno nije dostupan. Možeš nastaviti uređivati upit ili ga spremiti kao nacrt.</p>:visibleContractors.length===0?<div className="notice" role="status"><strong>{city.trim()?"Na Renovi još nema profila izvođača za ovaj grad.":"Na Renovi još nema dostupnih profila izvođača."}</strong><p style={{margin:"6px 0 0"}}>Ne moraš objaviti upit da zadržiš unesene podatke. {draftOwner&&<a href="#nacrt-upita">Idi na spremanje nacrta</a>}</p></div>:<CompactDetails label={`Dostupni izvođači za odabir (${visibleContractors.length})`} initiallyOpen={visibleContractors.length<=4}><div className="list">{visibleContractors.map(c=><label key={c.user_id} className="item" style={{display:"flex",gap:10,alignItems:"center"}}><input type="checkbox" checked={selectedContractors.includes(c.user_id)} disabled={!selectedContractors.includes(c.user_id)&&selectedContractors.length>=10} onChange={e=>setSelectedContractors(current=>e.target.checked?[...current,c.user_id]:current.filter(id=>id!==c.user_id))}/><span><strong>{c.company_name}</strong><small className="muted" style={{display:"block"}}>{(c.services||[]).slice(0,4).join(" · ")} · {(c.service_areas||[]).slice(0,4).join(", ")}</small></span></label>)}</div></CompactDetails>}{selectedContractors.length>0&&<small className="muted">{selectedContractors.length}/10 odabranih</small>}</section><div className="field"><label htmlFor="project-description">Opis radova</label><textarea id="project-description" maxLength={3000} value={description} onChange={e=>setDescription(e.target.value)}/></div>{pilotTransfer&&<div className="notice">
+ </div>}{contractorListState==="loading"?<p className="muted" role="status">Učitavamo popis izvođača…</p>:contractorListState==="error"?<p className="notice" role="status">Popis izvođača trenutačno nije dostupan. Možeš nastaviti uređivati upit ili ga spremiti kao nacrt.</p>:visibleContractors.length===0?<div className="notice" role="status"><strong>{city.trim()?"Na Renovi još nema profila izvođača za ovaj grad.":"Na Renovi još nema dostupnih profila izvođača."}</strong><p style={{margin:"6px 0 0"}}>{draftOwner?<>Ne moraš objaviti upit da zadržiš unesene podatke. <a href="#nacrt-upita">Idi na spremanje nacrta</a></>:<>Ako još nisi spreman za objavu, možeš <Link href="/moji-planovi">započeti privatni projekt</Link> bez slanja.</>}</p></div>:<CompactDetails label={`Dostupni izvođači za odabir (${visibleContractors.length})`} initiallyOpen={visibleContractors.length<=4}><div className="list">{visibleContractors.map(c=><label key={c.user_id} className="item" style={{display:"flex",gap:10,alignItems:"center"}}><input type="checkbox" checked={selectedContractors.includes(c.user_id)} disabled={!selectedContractors.includes(c.user_id)&&selectedContractors.length>=10} onChange={e=>setSelectedContractors(current=>e.target.checked?[...current,c.user_id]:current.filter(id=>id!==c.user_id))}/><span><strong>{c.company_name}</strong><small className="muted" style={{display:"block"}}>{(c.services||[]).slice(0,4).join(" · ")} · {(c.service_areas||[]).slice(0,4).join(", ")}</small></span></label>)}</div></CompactDetails>}{selectedContractors.length>0&&<small className="muted">{selectedContractors.length}/10 odabranih</small>}</section><div className="field"><label htmlFor="project-description">Opis radova</label><textarea id="project-description" maxLength={3000} value={description} onChange={e=>setDescription(e.target.value)}/></div>{pilotTransfer&&<div className="notice">
  {pilotTransfer.text?<><p>Pripremljeni opis iz pilota spreman je za dodavanje. Tvoj ručno uneseni opis ostaje sačuvan.</p><button className="btn light" type="button" onClick={()=>{
  const text=pilotTransfer.text;
  if(!text)return;
