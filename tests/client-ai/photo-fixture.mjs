@@ -10,7 +10,7 @@ createServer(async(req,res)=>{
   const form=await new Response(Buffer.concat(raw),{headers:{"Content-Type":req.headers["content-type"]}}).formData();
   const image=form.get("image"),prompt=form.get("prompt");
   const metadata=await sharp(Buffer.from(await image.arrayBuffer())).metadata();
-  if([...form.keys()].sort().join()!=="image,model,prompt"||image.name!=="room.jpg"||metadata.format!=="jpeg"||metadata.exif||metadata.xmp||metadata.iptc||
+  if([...form.keys()].sort().join()!=="image,model,n,output_format,prompt,quality,size"||form.get("n")!=="1"||form.get("quality")!=="low"||form.get("size")!=="1024x1024"||form.get("output_format")!=="jpeg"||image.name!=="room.jpg"||metadata.format!=="jpeg"||metadata.exif||metadata.xmp||metadata.iptc||
     typeof prompt!=="string"||!prompt.includes("bathroom")||prompt.includes("45,00")||prompt.includes("private-name")||form.get("model")!=="openai/gpt-image-2")throw Error();
   res.writeHead(200,{"content-type":"application/json","content-length":Buffer.byteLength(out)});res.end(out);
  }catch{res.writeHead(400);res.end("Invalid fixture request");}
