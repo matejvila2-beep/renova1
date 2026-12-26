@@ -5,6 +5,7 @@ const moduleText = stripTypeScriptTypes(readFileSync("lib/calculator-planning.ts
 const {matchesCalculatorSearch:s,readCalculatorQuantity:q,calculatorLineCents:c,estimateCalculatorTiming:t,estimateLaminateTiming:l,estimatePaintTiming:p} = new Function(moduleText+"\nreturn {matchesCalculatorSearch,readCalculatorQuantity,calculatorLineCents,estimateCalculatorTiming,estimateLaminateTiming,estimatePaintTiming};")();
 assert.equal(s("  PLOCICE    kuPaOnIca  ","Pločice","Kupaonica"),true);
 assert.equal(s("uredaj","Uređaj"),true);
+assert.equal(s("uticnica","Montaža utičnice na postojećem izvodu"),true);
 assert.equal(s("Zadar","Zagreb"),false);
 assert.equal(s("","Kupaonica"),true);
 assert.equal(q("4,50","m²"),4.5);
