@@ -5,6 +5,8 @@ import {useParams} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
 import ExternalQuotePanel from "./external-quote-panel";
 
+import { getProjectNextAction, getQuoteSaveError } from "@/lib/project-next-action";
+
 type ProjectUpdate={id:string;title:string;body:string|null;photo_paths:string[];created_at:string};
 type ProjectTask={id:string;phase:string;title:string;weight:number;is_completed:boolean;created_by:string;created_at:string;planned_start:string|null;planned_end:string|null;estimated_cost_eur:number};
 type ProjectExpense={id:string;category:string;title:string;vendor:string|null;amount_eur:number;expense_date:string;notes:string|null;created_by:string;receipt_path:string|null;receipt_url?:string|null};
@@ -20,6 +22,10 @@ const newItem=():WorkItem=>({key:crypto.randomUUID(),name:"",quantity:"1",unit:"
 export default function Projekt(){
  const {id}=useParams<{id:string}>();
  const [project,setProject]=useState<any>(null);
+ const [loadState,setLoadState]=useState<"loading"|"unavailable"|"error"|"ready">("loading");
+ const [retryCount,setRetryCount]=useState(0);
+ const [quoteDecision,setQuoteDecision]=useState<string|null>(null);
+ const [messageBusy,setMessageBusy]=useState(false);
  const [profile,setProfile]=useState<any>(null);
  const [quotes,setQuotes]=useState<Quote[]>([]);
  const [interests,setInterests]=useState<ContractorInterest[]>([]);
@@ -50,6 +56,7 @@ export default function Projekt(){
  const [expenseBusy,setExpenseBusy]=useState(false);
  const [items,setItems]=useState<WorkItem[]>([newItem()]);
  const [quoteBusy,setQuoteBusy]=useState(false);
+ const [quoteSaveError,setQuoteSaveError]=useState("");
  const [description,setDescription]=useState("");
  const [note,setNote]=useState("");
  const [msg,setMsg]=useState("");
@@ -64,10 +71,11 @@ export default function Projekt(){
 
  async function load(){
   const db=createClient();
-  const {data:{user}}=await db.auth.getUser();
-  if(!user){location.href="/prijava";return;}
+  const {data:{user},error:authError}=await db.auth.getUser();
+  if(authError&&authError.name!=="AuthSessionMissingError"&&authError.status!==401)throw authError;
+  if(!user){location.href="/prijava?next="+encodeURIComponent("/projekt/"+encodeURIComponent(id));return;}
   const [p,me,q,u,m,ex,member,rv]=await Promise.all([
-   db.from("projects").select("*").eq("id",id).single(),
+   db.from("projects").select("*").eq("id",id).maybeSingle(),
    db.from("profiles").select("*").eq("id",user.id).single(),
    db.from("quotes").select("*").eq("project_id",id).order("created_at",{ascending:false}),
    db.from("project_updates").select("*").eq("project_id",id).order("created_at",{ascending:false}),
@@ -76,7 +84,9 @@ export default function Projekt(){
    db.from("project_members").select("user_id").eq("project_id",id).eq("user_id",user.id).maybeSingle(),
       db.from("contractor_reviews").select("*").eq("project_id",id).maybeSingle()
   ]);
-  if(p.error)throw p.error;if(me.error)throw me.error;if(q.error)throw q.error;if(u.error)throw u.error;if(m.error)throw m.error;
+  if(p.error)throw p.error;
+  if(!p.data){setProject(null);setLoadState("unavailable");return;}
+  if(me.error)throw me.error;if(q.error)throw q.error;if(u.error)throw u.error;if(m.error)throw m.error;
   const {data:taskRows,error:taskError}=await db.from("project_tasks").select("*").eq("project_id",id).order("created_at",{ascending:true});
   if(taskError)throw taskError;
   const contractorIds=Array.from(new Set((q.data||[]).map((item:any)=>item.contractor_id).filter(Boolean)));
@@ -111,9 +121,13 @@ export default function Projekt(){
   setProject(p.data);setProfile(me.data);setReview(rv.data);setQuotes(enrichedQuotes);setQuoteLineItems((lineRows||[]) as QuoteLineItem[]);setUpdates(u.data||[]);setTasks((taskRows||[]) as ProjectTask[]);setMessages(m.data||[]);setExpenses(expensesWithUrls);
   const paths=(u.data||[]).flatMap((item:ProjectUpdate)=> (item.photo_paths||[]).map(path=>({path,title:item.title,created_at:item.created_at})));
   const signed=await Promise.all(paths.map(async (photo:any)=>{const {data,error}=await db.storage.from("project-photos").createSignedUrl(photo.path,3600);return error?null:{...photo,url:data.signedUrl};}));
-  setPhotos(signed.filter(Boolean) as Photo[]);
+  setPhotos(signed.filter(Boolean) as Photo[]);setLoadState("ready");
  }
- useEffect(()=>{if(new URLSearchParams(window.location.search).get("plan")==="greska")setError("Projekt je kreiran, ali početni raspored nije spremljen. Možeš ručno dodati zadatke u projektu.");load().catch(e=>setError(e.message));},[id]);
+ useEffect(()=>{
+  setProject(null);setLoadState("loading");setError("");setSuccess("");
+  if(new URLSearchParams(window.location.search).get("plan")==="greska")setError("Projekt je spremljen bez početnog rasporeda. Zadatke možeš dodati ručno.");
+  load().catch(()=>{setLoadState("error");setError("");});
+ },[id,retryCount]);
 
  const lineItems=useMemo(()=>items.map(item=>({...item,quantityNumber:Number(item.quantity),priceNumber:Number(item.unitPrice),vatRateNumber:Number(item.vatRate)})),[items]);
  const roundMoney=(value:number)=>Math.round((value+Number.EPSILON)*100)/100;
@@ -169,7 +183,7 @@ export default function Projekt(){
  }
 
  async function offer(e:React.FormEvent){
-  e.preventDefault();setError("");setSuccess("");setQuoteBusy(true);
+  e.preventDefault();if(quoteBusy)return;setError("");setSuccess("");setQuoteSaveError("");setQuoteBusy(true);
   try{
    if(validItems.length!==items.length||items.length===0)throw new Error("Provjeri sve stavke radova.");
    if(!Number.isFinite(total)||total<=0)throw new Error("Ukupna cijena mora biti veća od 0 €.");
@@ -177,9 +191,9 @@ export default function Projekt(){
    const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("Prijava je istekla.");
    const fullDescription=[description.trim()||"Ponuda radova i materijala.", "",`NETO: ${formatEUR(totalNet)}`,`PDV: ${formatEUR(totalVat)}`,`UKUPNO S PDV-om: ${formatEUR(total)}`].join("\n").slice(0,2950);
    const {error}=await db.rpc("submit_contractor_quote",{p_project_id:id,p_total_eur:Number(total.toFixed(2)),p_description:fullDescription,p_items:pricedItems.map(item=>({name:item.name.trim(),category:item.category,quantity:item.quantityNumber,unit:item.unit.trim(),unit_price_eur:Number(item.priceNumber.toFixed(2)),vat_rate_percent:Number(item.vatRate),price_includes_vat:item.priceIncludesVat,line_total_eur:Number(item.gross.toFixed(2))}))});
-   if(error)throw error;
-   setItems([newItem()]);setDescription("");setSuccess("Ponuda je poslana klijentu.");await load();
-  }catch(e){setError(e instanceof Error?e.message:"Greška pri slanju ponude.");}
+   if(error){setQuoteSaveError(getQuoteSaveError(error));return;}
+   setItems([newItem()]);setDescription("");setSuccess("Ponuda je spremljena u projektu.");await load().catch(()=>setError("Ponuda je spremljena, ali prikaz nije osvježen. Ponovno učitaj projekt prije slanja nove ponude."));
+  }catch(e){setQuoteSaveError(e instanceof Error?e.message:"Spremanje ponude nije potvrđeno.");}
   finally{setQuoteBusy(false);}
  }
  async function expressInterest(e:React.FormEvent){
@@ -189,7 +203,7 @@ export default function Projekt(){
   if(interestEnd&&interestEnd<todayString){setError("Završetak radova ne može biti u prošlosti.");return;}
   if(interestStart&&interestEnd&&interestEnd<interestStart){setError("Završetak radova ne može biti prije početka.");return;}
   setInterestBusy(true);
-  try{const db=createClient();const {error}=await db.rpc("express_contractor_interest",{p_project_id:id,p_start_date:interestStart||null,p_end_date:interestEnd||null,p_message:interestMessage.trim()||null});if(error)throw error;setSuccess("Interes je poslan klijentu. On odlučuje želi li nastaviti s tobom.");await load();}
+  try{const db=createClient();const {error}=await db.rpc("express_contractor_interest",{p_project_id:id,p_start_date:interestStart||null,p_end_date:interestEnd||null,p_message:interestMessage.trim()||null});if(error)throw error;setSuccess("Iskaz interesa spremljen je u projektu.");await load().catch(()=>setError("Iskaz interesa spremljen je, ali prikaz nije osvježen."));}
   catch(e){setError(e instanceof Error?e.message:"Ne mogu poslati interes.");}finally{setInterestBusy(false);}
  }
  async function decideInterest(interestId:string,decision:"accepted"|"declined"){
@@ -199,8 +213,17 @@ export default function Projekt(){
  }
  async function decide(qid:string,status:string){
   setError("");setSuccess("");
-  try{const db=createClient();const {error}=await db.from("quotes").update({status}).eq("id",qid);if(error)throw error;setSuccess(status==="accepted"?"Ponuda je prihvaćena.":"Ponuda je odbijena.");await load();}
-  catch(e){setError(e instanceof Error?e.message:"Greška pri odluci.");}
+  if(quoteDecision)return;
+  setQuoteDecision(qid);
+  try{
+   const db=createClient();
+   const {data,error}=await db.from("quotes").update({status}).eq("id",qid).eq("project_id",id).eq("status","sent").select("id,status").maybeSingle();
+   if(error)throw error;
+   if(data?.id!==qid||data.status!==status){setError("Odluka nije potvrđena. Ponovno učitaj ponude i provjeri njihov trenutačni status.");await load();return;}
+   setSuccess(status==="accepted"?"Ponuda je prihvaćena.":"Ponuda je odbijena.");
+   await load().catch(()=>setError("Odluka je spremljena, ali prikaz nije osvježen. Ponovno učitaj projekt prije nove odluke."));
+  }catch(e){setError(e instanceof Error?e.message:"Greška pri odluci.");}
+  finally{setQuoteDecision(null);}
  }
  async function markProjectCompleted(){
   setError("");setSuccess("");
@@ -306,10 +329,14 @@ export default function Projekt(){
   popup.document.close();
  }
  async function postMessage(e:React.FormEvent){
-  e.preventDefault();setError("");setSuccess("");
+  e.preventDefault();if(messageBusy||!msg.trim())return;
+  setError("");setSuccess("");setMessageBusy(true);
   try{const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("Prijava je istekla.");
-   const {error}=await db.from("project_messages").insert({project_id:id,sender_id:user.id,body:msg.trim()});if(error)throw error;setMsg("");await load();
+   const {error}=await db.from("project_messages").insert({project_id:id,sender_id:user.id,body:msg.trim()});if(error)throw error;
+   setMsg("");setSuccess("Poruka je spremljena u razgovoru.");
+   await load().catch(()=>setError("Poruka je spremljena, ali razgovor nije osvježen. Ponovno učitaj projekt prije ponovnog slanja."));
   }catch(e){setError(e instanceof Error?e.message:"Greška pri slanju poruke.");}
+  finally{setMessageBusy(false);}
  }
  async function postUpdate(e:React.FormEvent){
   e.preventDefault();setError("");setSuccess("");setUploading(true);
@@ -334,10 +361,17 @@ export default function Projekt(){
    setError(e instanceof Error?e.message:"Greška pri objavi ažuriranja.");
   }finally{setUploading(false);}
  }
- if(!project)return <main className="page"><div className="wrap"><Link href="/dashboard">← Moje renovacije</Link><p>{error||"Učitavam projekt…"}</p></div></main>;
+ if(!project)return <main className="page"><div className="wrap"><Link href="/dashboard">← Moje renovacije</Link><div className="panel" style={{marginTop:20}}>
+  {loadState==="loading"?<p role="status">Učitavam projekt…</p>:loadState==="unavailable"?<><h1>Projekt nije dostupan</h1><p>Projekt ne postoji ili ga ovaj račun ne može otvoriti.</p><Link className="btn" href="/dashboard">Otvori moje renovacije</Link></>:<><h1>Projekt se nije učitao</h1><p role="alert">Dio podataka nije dostupan. Pokušaj ponovno prije nove odluke.</p><button type="button" onClick={()=>setRetryCount(n=>n+1)}>Pokušaj ponovno</button></>}
+ </div></div></main>;
  const client=profile?.role==="client";
  const ownQuote=quotes.find(q=>q.contractor_id===profile?.id);
- const projectStatusLabel=({open:"Otvoren za ponude",quoted:"Ponuda prihvaćena",in_progress:"Radovi u tijeku",completed:"Dovršen",cancelled:"Otkazan"} as Record<string,string>)[project.status]||"Status projekta";
+ const ownInterest=interests.find(i=>i.contractor_id===profile?.id);
+ const hasAcceptedQuote=quotes.some(q=>q.status==="accepted");
+ const next=getProjectNextAction({status:project.status,role:profile?.role,isOwner:client&&project.client_id===profile?.id,isMember:isProjectMember,
+  quoteCount:quotes.length,sentQuotes:quotes.filter(q=>q.status==="sent").length,acceptedQuote:hasAcceptedQuote,ownQuoteStatus:ownQuote?.status,
+  ownInterestStatus:ownInterest?.status,pendingInterests:interests.filter(i=>i.status==="pending").length,hasReview:!!review});
+ const projectStatusLabel=({open:"Otvoren za ponude",quoted:hasAcceptedQuote?"Ponuda prihvaćena":"Ponude u obradi",in_progress:"Radovi u tijeku",completed:"Dovršen",cancelled:"Otkazan"} as Record<string,string>)[project.status]||"Status projekta";
  const comparableQuotes=quotes.filter(q=>q.status==="sent"||q.status==="accepted");
  const sortedQuotes=[...comparableQuotes].sort((a,b)=>Number(a.total_eur)-Number(b.total_eur));
  const lowestQuote=sortedQuotes[0];
@@ -346,8 +380,12 @@ export default function Projekt(){
  return <main className="page"><div className="wrap">
   <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><Link href="/dashboard">← Moje renovacije</Link></nav>
   <header className="pagehead"><div className="eyebrow">{project.city} · {project.property_type}</div><h1>{project.title}</h1><p className="muted">{project.area_m2} m² · {projectStatusLabel} · {project.progress_percent}% dovršeno</p><div className="progress"><span style={{width:project.progress_percent+"%"}}/></div></header>
-  {error&&<div className="notice error" style={{marginBottom:14}}>{error}</div>}{success&&<div className="notice" style={{marginBottom:14}}>{success}</div>}
-  <section className="section"><div className="sectionhead"><div><h2>Napredak projekta</h2><p className="muted">Postotak se automatski računa prema težini dovršenih zadataka.</p></div><strong style={{fontSize:28}}>{project.progress_percent||0}%</strong></div>
+  {error&&<div role="alert" className="notice error" style={{marginBottom:14}}>{error}</div>}{success&&<div role="status" className="notice" style={{marginBottom:14}}>{success}</div>}
+  {next&&<section aria-labelledby="sljedeci-korak" className="panel" style={{marginBottom:16,borderLeft:"4px solid #34764d",display:"flex",gap:14,flexWrap:"wrap",alignItems:"center",justifyContent:"space-between"}}>
+   <div style={{flex:"1 1 16rem",minWidth:0}}><span className="eyebrow">{next.label} · SLJEDEĆI KORAK</span><h2 id="sljedeci-korak" style={{margin:"6px 0"}}>{next.title}</h2><p className="muted" style={{margin:0}}>{next.description}</p></div>
+   {next.target&&next.action&&<a className="btn" href={next.target}>{next.action}</a>}
+  </section>}
+  <section className="section" id="plan-radova"><div className="sectionhead"><div><h2>Napredak projekta</h2><p className="muted">Postotak se automatski računa prema težini dovršenih zadataka.</p></div><strong style={{fontSize:28}}>{project.progress_percent||0}%</strong></div>
    <div className="progress" style={{height:12,marginBottom:16}}><span style={{width:(project.progress_percent||0)+"%"}}/></div>
    <div className="panel" style={{marginBottom:14}}><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><strong>{tasks.filter(t=>t.is_completed).length} od {tasks.length} zadataka dovršeno</strong><span className="muted">{tasks.reduce((sum,t)=>sum+Number(t.weight),0)>0?Math.round(tasks.filter(t=>t.is_completed).reduce((sum,t)=>sum+Number(t.weight),0)/tasks.reduce((sum,t)=>sum+Number(t.weight),0)*100):0}% po težini</span></div></div>
    {tasks.length===0&&<p className="muted">Još nema zadataka. Dodajte faze i radove kako bi se napredak počeo računati.</p>}
@@ -356,7 +394,7 @@ export default function Projekt(){
   </section>
 <div className="panel" style={{marginBottom:16}}><h3>Planirani troškovi radova</h3><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><strong>{plannedCosts>0?formatEUR(plannedCosts):"Još nema unesenih procjena"}</strong><span className="muted">Zbroj ručno unesenih procjena zadataka</span></div>{project.budget_eur&&plannedCosts>0&&<p className="muted">Razlika prema budžetu: {formatEUR(Number(project.budget_eur)-plannedCosts)}</p>}</div>
   <div className="panel"><h2>Opis projekta</h2><p>{project.description||"Nema dodatnog opisa."}</p><p className="muted">Budžet: {project.budget_eur?Number(project.budget_eur).toLocaleString("hr-HR")+" €":"Nije naveden"}</p></div>
-  {client?<section className="section"><h2>Usporedba ponuda</h2>
+  {client?<section className="section" id="ponude"><h2>Usporedba ponuda</h2>
    {comparableQuotes.length>0&&<div className="grid2" style={{marginBottom:16}}>
     <div className="panel"><small className="muted">Najpovoljnija ponuda</small><h2 style={{margin:"8px 0"}}>{Number(lowestQuote?.total_eur||0).toLocaleString("hr-HR")} €</h2><strong>{lowestQuote?.company_name}</strong></div>
     <div className="panel"><small className="muted">Prosjek pristiglih ponuda</small><h2 style={{margin:"8px 0"}}>{averageQuote.toLocaleString("hr-HR",{maximumFractionDigits:2})} €</h2><span className="muted">{comparableQuotes.length} {comparableQuotes.length===1?"ponuda":comparableQuotes.length<5?"ponude":"ponuda"} za usporedbu</span></div>
@@ -384,13 +422,14 @@ export default function Projekt(){
        </div>:<p className="notice" style={{margin:"12px 0"}}>Ponuda nema strukturiranu razradu stavki. Ukupan iznos je prikazan, ali opseg radova i materijala nije moguće detaljno usporediti.</p>}
        <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center",marginTop:10}}><button type="button" className="light" onClick={()=>exportQuotePdf(q)}>Ispiši / Spremi kao PDF</button>{q.id===lowestQuote?.id&&<span className="pill">Najniža aktivna ponuda</span>}</div>
       </div>
-      {q.status==="sent"&&project.status!=="quoted"&&<div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button onClick={()=>decide(q.id,"accepted")}>Prihvati</button><button className="light" onClick={()=>decide(q.id,"rejected")}>Odbij</button></div>}
+      {q.status==="sent"&&project.status==="open"&&<div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" disabled={!!quoteDecision} onClick={()=>decide(q.id,"accepted")}>{quoteDecision===q.id?"Spremam…":"Prihvati"}</button><button type="button" className="light" disabled={!!quoteDecision} onClick={()=>decide(q.id,"rejected")}>Odbij</button></div>}
      </div>;
-    })}{quotes.length===0&&<p className="muted">Još nema pristiglih ponuda.</p>}</div>
+    })}{quotes.length===0&&<p className="muted">Još nema ponuda spremljenih kroz RENOVU. Ponudu koju već imaš možeš dodati ispod.</p>}</div>
     <ExternalQuotePanel projectId={id} clientId={profile.id} budgetEur={project.budget_eur==null?null:Number(project.budget_eur)} city={project.city||""}/>
     <p className="muted" style={{fontSize:12,marginTop:12}}>Usporedba prikazuje cijene i opise koje su poslali izvođači. Prije prihvaćanja provjeri opseg radova, materijale i rokove.</p>
-  </section>:profile?.role==="contractor"&&project.status==="open"&&!ownQuote&&<div className="panel" style={{marginTop:24}}>
+  </section>:profile?.role==="contractor"&&project.status==="open"&&!ownQuote&&<div className="panel" id="sastavi-ponudu" style={{marginTop:24}}>
    <h2>Sastavi ponudu</h2>
+   {quoteSaveError&&<p className="notice error" role="alert">{quoteSaveError}{quoteSaveError.startsWith("Dovrši javni profil")&&<> <Link href="/izvodac-profil">Otvori profil izvođača</Link></>}</p>}
    <p className="muted">Unesi radove, količine, jedinične cijene i uvjete ponude. Ukupni iznos izračunava se automatski iz tvojih stavki.</p>
    <form className="form" onSubmit={offer}>
     <div className="field"><label>Stavke radova i materijala</label>
@@ -417,7 +456,7 @@ export default function Projekt(){
     </div>
        </form>
   </div>}
-  {profile?.role==="contractor"&&quotes.filter(q=>q.contractor_id===profile.id).length>0&&<section className="section"><h2>Moja ponuda za ovaj projekt</h2><div className="list">{quotes.filter(q=>q.contractor_id===profile.id).map(q=><div className="item" key={q.id}><div style={{minWidth:0}}><strong>{formatEUR(Number(q.total_eur))}</strong><p className="muted">{q.status==="sent"?"Čeka odgovor klijenta":q.status==="accepted"?"Klijent je prihvatio ponudu":q.status==="rejected"?"Klijent je odabrao drugu ponudu":q.status}</p></div><button type="button" className="light" onClick={()=>exportQuotePdf(q)}>Ispiši / Spremi kao PDF</button></div>)}</div>{ownQuote?.status==="sent"&&<p className="notice" role="status">Ponuda je već poslana. Ne možeš poslati drugu ponudu za isti projekt; pričekaj odgovor klijenta.</p>}</section>}
+  {profile?.role==="contractor"&&quotes.filter(q=>q.contractor_id===profile.id).length>0&&<section className="section" id="moja-ponuda"><h2>Moja ponuda za ovaj projekt</h2><div className="list">{quotes.filter(q=>q.contractor_id===profile.id).map(q=><div className="item" key={q.id}><div style={{minWidth:0}}><strong>{formatEUR(Number(q.total_eur))}</strong><p className="muted">{q.status==="sent"?"Čeka odgovor klijenta":q.status==="accepted"?"Klijent je prihvatio ponudu":q.status==="rejected"?"Ponuda nije prihvaćena":q.status}</p></div><button type="button" className="light" onClick={()=>exportQuotePdf(q)}>Ispiši / Spremi kao PDF</button></div>)}</div>{ownQuote?.status==="sent"&&<p className="notice" role="status">Ponuda je već poslana. Ne možeš poslati drugu ponudu za isti projekt; pričekaj odgovor klijenta.</p>}</section>}
   {client&&<section className="section"><h2>Troškovi projekta</h2>
    <div style={{display:"flex",justifyContent:"flex-end",marginBottom:12}}><button type="button" className="light" onClick={exportExpenseReport}>Izvezi izvještaj / Spremi kao PDF</button></div>
    <div className="grid2" style={{marginBottom:16}}>
@@ -455,11 +494,11 @@ export default function Projekt(){
     {photos.length>0&&<div className="section"><h2>Fotografije projekta</h2><p className="muted">Fotografije su dostupne članovima ovog projekta.</p><div className="cards" style={{gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))"}}>{photos.map(photo=><a href={photo.url} target="_blank" rel="noreferrer" key={photo.path}><img src={photo.url} alt={"Fotografija projekta: "+photo.title} style={{width:"100%",height:190,objectFit:"cover",borderRadius:14}}/><small className="muted">{photo.title}</small></a>)}</div></div>}
   </section>
   {profile?.role==="contractor"&&project.status==="open"&&!ownQuote&&<section className="section"><div className="panel"><h2>Zainteresiran sam za ovaj posao</h2><p className="muted">Pošalji klijentu iskaz interesa i predloži kada možeš početi. Klijent vidi podatke projekta i odlučuje želi li nastaviti s tobom. Ovo nije prihvaćena ponuda niti ti daje pravo mijenjati projekt.</p><form className="form" onSubmit={expressInterest}><div className="grid2"><div className="field"><label>Mogući početak rada</label><input type="date" min={new Date().getFullYear()+"-"+String(new Date().getMonth()+1).padStart(2,"0")+"-"+String(new Date().getDate()).padStart(2,"0")} value={interestStart} onChange={e=>setInterestStart(e.target.value)}/></div><div className="field"><label>Procijenjeni završetak</label><input type="date" min={interestStart||new Date().getFullYear()+"-"+String(new Date().getMonth()+1).padStart(2,"0")+"-"+String(new Date().getDate()).padStart(2,"0")} value={interestEnd} onChange={e=>setInterestEnd(e.target.value)}/></div></div><div className="field"><label>Poruka klijentu</label><textarea rows={3} maxLength={1500} value={interestMessage} onChange={e=>setInterestMessage(e.target.value)} placeholder="Npr. Zainteresirani smo za izvođenje radova. Možemo doći na izmjeru…"/></div><button disabled={interestBusy}>{interestBusy?"Šaljem…":"Pošalji iskaz interesa"}</button></form></div></section>}
-  {client&&interests.length>0&&<section className="section"><h2>Izvođači zainteresirani za projekt</h2><div className="list">{interests.map(item=><article className="panel" key={item.id}><strong>{item.company_name}</strong><p className="muted">{item.proposed_start_date?"Predloženi početak: "+new Date(item.proposed_start_date+"T12:00:00").toLocaleDateString("hr-HR"):"Početak nije predložen"}{item.proposed_end_date?" · Završetak: "+new Date(item.proposed_end_date+"T12:00:00").toLocaleDateString("hr-HR"):""}</p>{item.message&&<p style={{whiteSpace:"pre-wrap"}}>{item.message}</p>}{item.status==="pending"?<div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button disabled={interestBusy} onClick={()=>decideInterest(item.id,"accepted")}>Prihvati interes</button><button className="light" disabled={interestBusy} onClick={()=>decideInterest(item.id,"declined")}>Odbij</button></div>:<span className="pill">{item.status==="accepted"?"Prihvaćen interes":"Odbijen interes"}</span>}</article>)}</div></section>}
+  {client&&interests.length>0&&<section className="section" id="interesi"><h2>Izvođači zainteresirani za projekt</h2><div className="list">{interests.map(item=><article className="panel" key={item.id}><strong>{item.company_name}</strong><p className="muted">{item.proposed_start_date?"Predloženi početak: "+new Date(item.proposed_start_date+"T12:00:00").toLocaleDateString("hr-HR"):"Početak nije predložen"}{item.proposed_end_date?" · Završetak: "+new Date(item.proposed_end_date+"T12:00:00").toLocaleDateString("hr-HR"):""}</p>{item.message&&<p style={{whiteSpace:"pre-wrap"}}>{item.message}</p>}{item.status==="pending"?<div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button disabled={interestBusy} onClick={()=>decideInterest(item.id,"accepted")}>Prihvati interes</button><button className="light" disabled={interestBusy} onClick={()=>decideInterest(item.id,"declined")}>Odbij</button></div>:<span className="pill">{item.status==="accepted"?"Prihvaćen interes":"Odbijen interes"}</span>}</article>)}</div></section>}
   {client&&quotes.length>0&&<section className="section"><h2>Usporedba ponuda izvođača</h2><p className="muted">Usporedi ukupne iznose ponuda poslanih kroz RENOVU. Najniža cijena nije automatski najbolja — provjeri opseg, stavke, materijale, PDV, rokove i jamstvo.</p><div className="panel" style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse"}}><thead><tr><th style={{textAlign:"left",padding:10}}>Izvođač</th><th style={{textAlign:"right",padding:10}}>Ukupno</th><th style={{textAlign:"left",padding:10}}>Status</th><th style={{textAlign:"left",padding:10}}>Detalji</th></tr></thead><tbody>{quotes.map(q=><tr key={q.id}><td style={{padding:10,borderTop:"1px solid var(--border,#ddd)"}}>{q.company_name}</td><td style={{padding:10,textAlign:"right",borderTop:"1px solid var(--border,#ddd)"}}><strong>{formatEUR(Number(q.total_eur))}</strong></td><td style={{padding:10,borderTop:"1px solid var(--border,#ddd)"}}>{q.status==="sent"?"Na čekanju":q.status==="accepted"?"Prihvaćena":q.status==="rejected"?"Odbijena":q.status}</td><td style={{padding:10,borderTop:"1px solid var(--border,#ddd)"}}>{q.description?.slice(0,180)||"Bez opisa"}</td></tr>)}</tbody></table></div></section>}
-  {client&&quotes.some(q=>q.status==="accepted")&&<section className="section"><h2>Završetak posla i recenzija</h2><div className="panel">
+  {client&&project.status!=="cancelled"&&quotes.some(q=>q.status==="accepted")&&<section className="section" id="zavrsetak"><h2>Završetak posla i recenzija</h2><div className="panel">
    {project.status!=="completed"?<><p className="muted">Kad izvođač završi dogovorene radove, označi projekt dovršenim. Nakon toga možeš ostaviti ocjenu i recenziju koja će biti prikazana na javnom profilu izvođača.</p><button type="button" onClick={markProjectCompleted}>Označi posao dovršenim</button></>:review?<><strong>Hvala na recenziji!</strong><p className="muted">Tvoja ocjena: {"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</p>{review.comment&&<p>{review.comment}</p>}</>:<form className="form" onSubmit={submitReview}><p>Kako si zadovoljan/na izvedenim radovima?</p><div className="field"><label>Ocjena</label><select value={reviewRating} onChange={e=>setReviewRating(e.target.value)}><option value="5">5 – Odlično</option><option value="4">4 – Vrlo dobro</option><option value="3">3 – Dobro</option><option value="2">2 – Loše</option><option value="1">1 – Vrlo loše</option></select></div><div className="field"><label>Recenzija (neobavezno)</label><textarea maxLength={1500} rows={4} value={reviewComment} onChange={e=>setReviewComment(e.target.value)} placeholder="Opiši iskustvo s izvođačem…"/></div><button disabled={reviewBusy}>{reviewBusy?"Objavljujem…":"Objavi recenziju"}</button></form>}
   </div></section>}
-  <section className="section"><h2>Razgovor</h2><div className="panel"><div className="list">{messages.map(m=><article className="item" key={m.id} style={{alignItems:"flex-start",background:m.sender_id===profile?.id?"#f1f5ed":"#fff",borderColor:m.sender_id===profile?.id?"#dce8d3":"var(--line)"}}><div style={{width:"100%",minWidth:0}}><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:7}}><strong>{m.sender_id===profile?.id?"Ti":profile?.role==="contractor"?"Klijent":"Izvođač"}</strong><small className="muted">{new Date(m.created_at).toLocaleString("hr-HR")}</small></div><p style={{margin:0,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{m.body}</p></div></article>)}</div>{(client||isProjectMember)?<form className="form" style={{marginTop:18}} onSubmit={postMessage}><div className="field"><label>Poruka</label><textarea required maxLength={5000} value={msg} onChange={e=>setMsg(e.target.value)}/></div><button>Pošalji poruku</button></form>:<p className="muted" style={{marginTop:14}}>Razgovor se otvara nakon što klijent prihvati tvoj iskaz interesa ili ponudu.</p>}</div></section>
+  <section className="section" id="razgovor"><h2>Razgovor</h2><div className="panel"><div className="list">{messages.map(m=><article className="item" key={m.id} style={{alignItems:"flex-start",background:m.sender_id===profile?.id?"#f1f5ed":"#fff",borderColor:m.sender_id===profile?.id?"#dce8d3":"var(--line)"}}><div style={{width:"100%",minWidth:0}}><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:7}}><strong>{m.sender_id===profile?.id?"Ti":profile?.role==="contractor"?"Klijent":"Izvođač"}</strong><small className="muted">{new Date(m.created_at).toLocaleString("hr-HR")}</small></div><p style={{margin:0,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{m.body}</p></div></article>)}</div>{(client||isProjectMember)?<form className="form" style={{marginTop:18}} onSubmit={postMessage}>{messages.length===0&&<p className="muted">Još nema spremljenih poruka.</p>}<div className="field"><label htmlFor="project-message">Poruka</label><textarea id="project-message" required maxLength={5000} value={msg} onChange={e=>setMsg(e.target.value)}/></div><button disabled={messageBusy||!msg.trim()}>{messageBusy?"Spremam…":"Pošalji poruku"}</button></form>:<p className="muted" style={{marginTop:14}}>Razgovor trenutačno nije dostupan ovom računu za projekt.</p>}</div></section>
  </div></main>;
 }
