@@ -70,7 +70,7 @@ export async function POST(request:Request){
   // Both provider calls must follow the one-attempt reservation. Search takes only fixed public product data.
   const key=allowed.transport.mode==="sandbox"&&process.env.RENOVA_CLIENT_PHOTO_WEB_SEARCH_READY==="true"?allowed.transport.key:null;
   const [image,materials]=await Promise.all([
-   renderClientConcept(providerRequest(jpeg,input),allowed.transport),
+   renderClientConcept(providerRequest(jpeg,input,allowed.transport.mode),allowed.transport),
    key?searchMaterials(key,today):Promise.resolve([]),
   ]);
   return NextResponse.json({status:"ready",mode:allowed.transport.mode,options,
