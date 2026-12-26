@@ -4,6 +4,7 @@ import {execFileSync} from "node:child_process";
 import {createClient} from "@supabase/supabase-js";
 import {createServerClient} from "@supabase/ssr";
 import {chromium,expect} from "@playwright/test";
+import sharp from "sharp";
 const app="http://127.0.0.1:3000", api=new URL(process.env.API_URL);
 assert.equal(api.hostname,"127.0.0.1");
 assert.equal(process.env.GITHUB_ACTIONS,"true");
@@ -41,10 +42,38 @@ try {
    await expect(form.getByRole("heading",{name:"Preostali koraci"})).toBeVisible();
    await expect(form.getByText(/50,00.*60,00/)).toBeVisible();
    await expect(form.getByRole("link",{name:"Izvor",exact:true})).toHaveAttribute("href","https://fixture.invalid/removal");
+   const concept=page.getByRole("region",{name:"Probni koncept iz fotografije i budžeta"});
+   await expect(concept).toBeVisible();
+   const render=concept.getByRole("button",{name:"Prikaži probni koncept"});
+   await expect(render).toBeDisabled();
+   await concept.getByLabel("Budžet u eurima",{exact:true}).fill("45,00");
+   await concept.getByLabel("Površina poda (4–6 m²)",{exact:true}).fill("5,00");
+   const image=await sharp({create:{width:40,height:30,channels:3,background:"#918475"}}).jpeg().toBuffer();
+   await concept.getByLabel("Fotografija kupaonice").setInputFiles({name:"private-name.jpg",mimeType:"image/jpeg",buffer:image});
+   await expect(concept.getByRole("img",{name:"Lokalni pregled odabrane fotografije"})).toBeVisible();
+   await expect(render).toBeDisabled();
+   await concept.getByRole("checkbox").check();
+   const conceptResponse=page.waitForResponse(r=>r.url()===app+"/api/ai/client-photo-concept"&&r.request().method()==="POST");
+   await render.click();assert.equal((await conceptResponse).status(),200);
+   await expect(concept.getByRole("heading",{name:"Simulirani vizualni koncept"})).toBeVisible();
+   await concept.locator("summary",{hasText:"Širi obuhvat"}).click();
+   await expect(concept.getByText("Već poznati dio premašuje uneseni budžet.")).toBeVisible();
+   await expect(concept.getByRole("link",{name:"Izvor cijene",exact:true})).toHaveAttribute("href","https://fixture.invalid/removal");
+   await expect(concept.getByText(/2025-01-01/)).toBeVisible();
+   assert.ok(await concept.getByText(/potrebna ponuda/).count()>0);
+   const badPhoto=await page.evaluate(async () => {
+    const f=new FormData();
+    for(const [k,v] of Object.entries({room:"bathroom",area:"5",budget:"45",scope:"bath-standard",consent:"1"}))f.set(k,v);
+    f.set("image",new Blob(["not a JPEG"],{type:"image/jpeg"}),"photo.jpg");
+    const r=await fetch("/api/ai/client-photo-concept",{method:"POST",body:f});return r.status;
+   });
+   assert.equal(badPhoto,400);
    const malformed=await page.evaluate(async url=>{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({preset:"bath-complex",areaM2:5,completed:0})});return [r.status,await r.json()];},endpoint);
    assert.deepEqual(malformed,[503,{status:"unavailable"}]);
   }else{
    await expect(button).toHaveCount(0);
+   const conceptDenied=await page.evaluate(async()=>{const r=await fetch("/api/ai/client-photo-concept",{method:"POST",body:new FormData()});return r.status;});
+   assert.equal(conceptDenied,403);
    const denied=await page.evaluate(async url=>{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({preset:"bath-standard",areaM2:5,completed:0})});return [r.status,await r.json()];},endpoint);
    assert.deepEqual(denied,[403,{status:"locked"}]);
   }
