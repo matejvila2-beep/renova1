@@ -1,0 +1,6 @@
+.links { display:flex; flex-wrap:wrap; align-items:center; gap:0 12px; }
+.links a { display:inline-flex; min-height:44px; align-items:center; gap:4px; padding:0 4px; border-radius:4px; color:#315b45; font-size:13px; font-weight:700; white-space:nowrap; text-decoration:none; }
+.links a:hover { text-decoration:underline; text-underline-offset:3px; }
+.links a:focus-visible { outline:2px solid #34764d; outline-offset:2px; }
+.footer { border-top:1px solid #dfe7dd; background:#f7f9f4; color:#173f30; }
+.inner { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 16px; max-width:1120px; padding:10px 20px; margin:0 auto; font-size:14px; }

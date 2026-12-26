@@ -1,5 +1,6 @@
 import {marketingMetadata} from "@/lib/marketing-metadata";
 import Link from "next/link";
+import {SocialLinks} from "../social-links";
 
 export const metadata=marketingMetadata("/o-nama");
 
@@ -108,7 +109,7 @@ export default function AboutPage() {
         <footer className="about-footer">
           <Link className="logo" href="/">RENOVA<span>.</span></Link>
           <p>Renovacija, ali pametnije.</p>
-          <div><Link href="/kalkulator">Kalkulator</Link><Link href="/izvodaci">Izvođači</Link><a href="https://www.instagram.com/renova.hr/" target="_blank" rel="noopener noreferrer">Instagram ↗</a></div>
+          <div style={{alignItems:"center", columnGap:16, rowGap:0}}><Link href="/kalkulator">Kalkulator</Link><Link href="/izvodaci">Izvođači</Link><SocialLinks /></div>
         </footer>
       </div>
     </main>
