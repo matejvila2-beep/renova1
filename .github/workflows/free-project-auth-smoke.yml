@@ -33,7 +33,7 @@ jobs:
           trap '(cd "$stack" && supabase stop --no-backup >/dev/null 2>&1 || true)' EXIT
           cd "$stack"
           supabase init >/dev/null
-          if ! supabase start --exclude studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/free-project-supabase.log" 2>&1; then
+          if ! supabase start --exclude studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/free-project-supabase.log" 2>&1; then
             echo "Disposable Supabase could not start."
             docker ps -a --format '{{.Names}} {{.Status}}'
             exit 1
