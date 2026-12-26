@@ -1,0 +1,113 @@
+name: RENOVA Client Calculator Entitlement
+on:
+  push:
+    branches: [internal-renova-client-calculator-combined]
+  pull_request:
+    paths:
+      - 'app/api/calculator/premium/**'
+      - 'lib/client-calculator-premium.server.ts'
+      - 'supabase/migrations/*client_calculator*'
+      - 'tests/client-calculator/**'
+      - '.github/workflows/client-calculator-premium.yml'
+permissions:
+  contents: read
+jobs:
+  private-client-calculator:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify the guarded server route and calculation
+        run: node tests/client-calculator/premium-route.cjs
+      - name: Verify private client entitlement in disposable PostgreSQL
+        env:
+          PGHOST: '127.0.0.1'
+          PGUSER: postgres
+          PGPASSWORD: local-ci-only
+        run: psql -X -f tests/client-calculator/entitlement.sql
+  real-auth-http:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: bb53c0c6087587ac8d5c6cb04d655897752a9c8a
+          path: .free-project-fixtures
+          sparse-checkout: tests/free-project/schema.sql
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
+        with:
+          version: 2.108.0
+      - name: Run real GoTrue + Next cookie-auth against isolated calculator fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          stack="$RUNNER_TEMP/renova-client-calc"
+          mkdir -p "$stack"
+          trap '(cd "$stack" && supabase stop --no-backup >/dev/null 2>&1 || true)' EXIT
+          cd "$stack"
+          supabase init >/dev/null
+          if ! supabase start --exclude studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/calc-supabase.log" 2>&1; then
+            echo "Disposable Supabase could not start."
+            docker ps -a --format '{{.Names}} {{.Status}}'
+            exit 1
+          fi
+          supabase status -o env > "$RUNNER_TEMP/calc-local.env"
+          set -a
+          source "$RUNNER_TEMP/calc-local.env"
+          set +a
+          rm "$RUNNER_TEMP/calc-local.env"
+          [[ "$API_URL" == http://127.0.0.1:* ]]
+          cd "$root"
+          {
+            cat .free-project-fixtures/tests/free-project/schema.sql
+            cat supabase/migrations/20261226014500_client_calculator_entitlement.sql
+            cat <<'SQL'
+          -- Explicit mock public source data in sandbox only; not a pricing fixture shipped to the app.
+          create table public.price_benchmarks (
+            item_name text, region text, unit text, scope text, source_url text, observed_on date, valid_until date,
+            price_min_eur numeric, price_max_eur numeric, price_is_floor boolean, is_active boolean
+          );
+          grant select on public.price_benchmarks to authenticated;
+          insert into public.price_benchmarks values
+            ('Skidanje starih pločica – samo rad','Osijek','m²','Synthetic only','https://fixture.invalid/removal','2025-01-01',null,5,10,false,true),
+            ('Hidroizolacija kupaonice – rad i materijal','Osijek','m²','Synthetic only','https://fixture.invalid/waterproof','2025-01-01',null,5,10,false,true),
+            ('Polaganje podnih pločica – samo rad','Osijek','m²','Synthetic only','https://fixture.invalid/floor','2025-01-01',null,5,10,false,true);
+          notify pgrst, 'reload schema';
+          SQL
+          } | docker exec -i supabase_db_renova-client-calc psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1
+          npm install --no-audit --no-fund --no-save @playwright/test@1.66.1
+          npx playwright install --with-deps chromium
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
+          export NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000 APP_URL=http://127.0.0.1:3000
+          export VERCEL_ENV=development RENOVA_CLIENT_CALCULATOR_TEST_READY=true RENOVA_CLIENT_CALCULATOR_TEST_ORIGIN="$APP_URL" RENOVA_CLIENT_CALCULATOR_TEST_DATABASE_URL="$API_URL"
+          npm run build
+          npm run start -- --hostname 127.0.0.1 > "$RUNNER_TEMP/calc-next.log" 2>&1 &
+          for _ in {1..30}; do
+            if curl -fsS "$APP_URL/api/calculator/premium" >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          curl -fsS "$APP_URL/api/calculator/premium" >/dev/null
+          CHECK_CALC_BROWSER=true node tests/client-calculator/premium-auth-http.mjs
