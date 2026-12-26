@@ -1,0 +1,30 @@
+name: RENOVA Inspiration Browser
+on:
+  push:
+    branches: [feature/client-inspiration-studio]
+  pull_request:
+    paths:
+      - 'app/inspiracija/**'
+      - 'tests/inspiration/**'
+      - '.github/workflows/inspiration-browser.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:3107
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund --no-save playwright@1.66.1
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          node tests/inspiration/isolated-auth.cjs >/tmp/inspiration-auth.log 2>&1 &
+          npm run dev -- --hostname 127.0.0.1 --port 3100 >/tmp/inspiration-next.log 2>&1 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:3100/inspiracija >/dev/null && break; sleep 2; done
+          node tests/inspiration/browser.cjs || { cat /tmp/inspiration-next.log /tmp/inspiration-auth.log; exit 1; }
