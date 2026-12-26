@@ -66,7 +66,7 @@ export default function ClientPhotoConcept(){
    <button type="submit" disabled={!file||!consent} className="btn">{busy?"Pripremam probu…":"Prikaži probni koncept"}</button>
   </fieldset></form>
   <p role="status">{message}</p>
-  {result&&<div><h3>Simulirani vizualni koncept</h3><p>Ovo nije stvarna AI obrada tvoje fotografije, tehnički nacrt ni jamstvo izvedivosti.</p>
+  {result&&<div><h3>Simulirani vizualni koncept</h3><p>Ovo nije stvarna AI obrada tvoje fotografije, tehnički nacrt ni jamstvo izvedivosti. Slika ne potvrđuje da se takav izgled može ostvariti u tvom budžetu.</p>
    <img src={result.image} alt="Sintetički primjer vizualnog koncepta" style={{width:"100%",maxWidth:650,height:"auto"}} />
    <h3>Što možeš provjeriti prema budžetu</h3>
    {result.options.map(option=><details key={option.preset} style={{marginBottom:12}}><summary style={{cursor:"pointer",minHeight:44}}>{option.title}</summary>
