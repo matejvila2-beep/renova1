@@ -142,7 +142,17 @@ export default function Projekt(){
  const totalNet=roundMoney(pricedItems.reduce((sum,item)=>sum+item.net,0));
  const totalVat=roundMoney(pricedItems.reduce((sum,item)=>sum+item.vat,0));
  const total=roundMoney(pricedItems.reduce((sum,item)=>sum+item.gross,0));
- const validItems=lineItems.filter(item=>item.name.trim().length>=2&&item.name.trim().length<=70&&item.unit.trim().length>0&&item.unit.trim().length<=8&&Number.isFinite(item.quantityNumber)&&item.quantityNumber>0&&item.quantityNumber<=1000000&&Number.isFinite(item.priceNumber)&&item.priceNumber>=0&&item.priceNumber<=100000000&&["25","13","5","0"].includes(item.vatRate)&&item.unitPrice!=="");
+ const quoteIssues=lineItems.map(item=>{
+  if(item.name.trim().length<2||item.name.trim().length>70)return {field:"name",message:"Unesi naziv od 2 do 70 znakova."};
+  if(!Number.isFinite(item.quantityNumber)||item.quantityNumber<0.01||item.quantityNumber>1000000)return {field:"quantity",message:"Unesi količinu između 0,01 i 1.000.000."};
+  if(!item.unit.trim()||item.unit.trim().length>8)return {field:"unit",message:"Unesi jedinicu mjere do 8 znakova, npr. m² ili kom."};
+  if(!item.unitPrice.trim()||!Number.isFinite(item.priceNumber)||item.priceNumber<0||item.priceNumber>100000000)return {field:"price",message:"Unesi cijenu po jedinici između 0 i 100.000.000 €."};
+  if(!["25","13","5","0"].includes(item.vatRate))return {field:"vat",message:"Odaberi jednu od ponuđenih stopa PDV-a."};
+  return null;
+ });
+ const firstQuoteIssue=quoteIssues.findIndex(Boolean);
+ const quoteTotalIssue=!Number.isFinite(total)||total<=0?"Ukupna cijena mora biti veća od 0 €.":total>100000000?"Ukupna cijena je previsoka. Provjeri unesene iznose.":"";
+ const quoteReady=items.length>0&&firstQuoteIssue===-1&&!quoteTotalIssue;
  function updateItem(key:string,field:keyof WorkItem,value:string){setItems(current=>current.map(item=>item.key===key?{...item,[field]:value}:item));}
  function formatEUR(value:number){return value.toLocaleString("hr-HR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";}
  function exportQuotePdf(q:Quote){
@@ -185,9 +195,7 @@ export default function Projekt(){
  async function offer(e:React.FormEvent){
   e.preventDefault();if(quoteBusy)return;setError("");setSuccess("");setQuoteSaveError("");setQuoteBusy(true);
   try{
-   if(validItems.length!==items.length||items.length===0)throw new Error("Provjeri sve stavke radova.");
-   if(!Number.isFinite(total)||total<=0)throw new Error("Ukupna cijena mora biti veća od 0 €.");
-   if(total>100000000)throw new Error("Ukupna cijena je previsoka. Provjeri unesene iznose.");
+   if(!quoteReady)throw new Error(firstQuoteIssue>=0?"Stavka "+(firstQuoteIssue+1)+": "+quoteIssues[firstQuoteIssue]?.message:quoteTotalIssue||"Dodaj stavku u ponudu.");
    const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("Prijava je istekla.");
    const fullDescription=[description.trim()||"Ponuda radova i materijala.", "",`NETO: ${formatEUR(totalNet)}`,`PDV: ${formatEUR(totalVat)}`,`UKUPNO S PDV-om: ${formatEUR(total)}`].join("\n").slice(0,2950);
    const {error}=await db.rpc("submit_contractor_quote",{p_project_id:id,p_total_eur:Number(total.toFixed(2)),p_description:fullDescription,p_items:pricedItems.map(item=>({name:item.name.trim(),category:item.category,quantity:item.quantityNumber,unit:item.unit.trim(),unit_price_eur:Number(item.priceNumber.toFixed(2)),vat_rate_percent:Number(item.vatRate),price_includes_vat:item.priceIncludesVat,line_total_eur:Number(item.gross.toFixed(2))}))});
@@ -436,14 +444,15 @@ export default function Projekt(){
      <div style={{display:"grid",gap:10}}>
       {items.map((item,index)=><div key={item.key} className="panel" style={{padding:12}}>
        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:8}}><strong>Stavka {index+1}</strong>{items.length>1&&<button type="button" className="light" onClick={()=>setItems(current=>current.filter(row=>row.key!==item.key))}>Ukloni</button>}</div>
-       <div className="field"><label>Naziv rada / materijala</label><input required maxLength={70} value={item.name} placeholder="Npr. Postavljanje keramičkih pločica" onChange={e=>updateItem(item.key,"name",e.target.value)}/></div>
+       <div className="field"><label htmlFor={"quote-name-"+index}>Naziv rada / materijala</label><input id={"quote-name-"+index} aria-describedby={quoteIssues[index]?.field==="name"?"quote-issue-"+index:undefined} required maxLength={70} value={item.name} placeholder="Npr. Postavljanje keramičkih pločica" onChange={e=>updateItem(item.key,"name",e.target.value)}/></div>
        <div className="grid2">
-        <div className="field"><label>Količina</label><input required type="number" min="0.01" step="0.01" value={item.quantity} onChange={e=>updateItem(item.key,"quantity",e.target.value)}/></div>
-        <div className="field"><label>Jedinica</label><input required maxLength={8} value={item.unit} placeholder="m², kom, sat…" onChange={e=>updateItem(item.key,"unit",e.target.value)}/></div>
+        <div className="field"><label htmlFor={"quote-quantity-"+index}>Količina</label><input id={"quote-quantity-"+index} aria-describedby={quoteIssues[index]?.field==="quantity"?"quote-issue-"+index:undefined} required type="number" min="0.01" step="0.01" value={item.quantity} onChange={e=>updateItem(item.key,"quantity",e.target.value)}/></div>
+        <div className="field"><label htmlFor={"quote-unit-"+index}>Jedinica</label><input id={"quote-unit-"+index} aria-describedby={quoteIssues[index]?.field==="unit"?"quote-issue-"+index:undefined} required maxLength={8} value={item.unit} placeholder="m², kom, sat…" onChange={e=>updateItem(item.key,"unit",e.target.value)}/></div>
        </div>
-       <div className="grid2"><div className="field"><label>Vrsta stavke</label><select value={item.category} onChange={e=>updateItem(item.key,"category",e.target.value)}><option value="radovi">Rad</option><option value="materijal">Materijal</option><option value="oprema">Oprema</option><option value="prijevoz">Prijevoz</option><option value="ostalo">Ostalo</option></select></div><div className="field"><label>Stopa PDV-a</label><select value={item.vatRate} onChange={e=>updateItem(item.key,"vatRate",e.target.value)}><option value="25">25%</option><option value="13">13%</option><option value="5">5%</option><option value="0">0%</option></select></div></div>
-       <div className="field"><label>Cijena po jedinici (€)</label><input required type="number" min="0" step="0.01" value={item.unitPrice} placeholder="0,00" onChange={e=>updateItem(item.key,"unitPrice",e.target.value)}/></div>
+       <div className="grid2"><div className="field"><label htmlFor={"quote-category-"+index}>Vrsta stavke</label><select id={"quote-category-"+index} aria-describedby={quoteIssues[index]?.field==="category"?"quote-issue-"+index:undefined} value={item.category} onChange={e=>updateItem(item.key,"category",e.target.value)}><option value="radovi">Rad</option><option value="materijal">Materijal</option><option value="oprema">Oprema</option><option value="prijevoz">Prijevoz</option><option value="ostalo">Ostalo</option></select></div><div className="field"><label htmlFor={"quote-vat-"+index}>Stopa PDV-a</label><select id={"quote-vat-"+index} aria-describedby={quoteIssues[index]?.field==="vat"?"quote-issue-"+index:undefined} value={item.vatRate} onChange={e=>updateItem(item.key,"vatRate",e.target.value)}><option value="25">25%</option><option value="13">13%</option><option value="5">5%</option><option value="0">0%</option></select></div></div>
+       <div className="field"><label htmlFor={"quote-price-"+index}>Cijena po jedinici (€)</label><input id={"quote-price-"+index} aria-describedby={quoteIssues[index]?.field==="price"?"quote-issue-"+index:undefined} required type="number" min="0" step="0.01" value={item.unitPrice} placeholder="0,00" onChange={e=>updateItem(item.key,"unitPrice",e.target.value)}/></div>
        <label style={{display:"flex",gap:8,alignItems:"center"}}><input type="checkbox" checked={item.priceIncludesVat} onChange={e=>setItems(current=>current.map(row=>row.key===item.key?{...row,priceIncludesVat:e.target.checked}:row))}/> Cijena uključuje PDV</label>
+       {quoteIssues[index]&&<p id={"quote-issue-"+index} className="muted" style={{margin:"4px 0",fontSize:14}}>{quoteIssues[index]?.message}</p>}
        <small className="muted">Iznos stavke s PDV-om: {formatEUR(pricedItems.find(row=>row.key===item.key)?.gross||0)} · {item.category==="radovi"?"Rad":item.category==="materijal"?"Materijal":item.category} · PDV {item.vatRate}% {item.priceIncludesVat?"uključen u cijenu":"dodaje se na cijenu"}</small>
       </div>)}
      </div>
@@ -452,7 +461,8 @@ export default function Projekt(){
     <div className="panel"><small className="muted">Obračun ponude</small><div style={{display:"grid",gap:6,marginTop:8}}><div style={{display:"flex",justifyContent:"space-between",gap:12}}><span>Neto iznos</span><strong>{formatEUR(totalNet)}</strong></div><div style={{display:"flex",justifyContent:"space-between",gap:12}}><span>PDV ukupno</span><strong>{formatEUR(totalVat)}</strong></div><div style={{display:"flex",justifyContent:"space-between",gap:12,borderTop:"1px solid var(--border,#ddd)",paddingTop:8}}><strong>Ukupno s PDV-om</strong><strong>{formatEUR(total)}</strong></div></div><small className="muted">Za svaku stavku PDV se računa prema odabranoj stopi i tome je li unesena jedinična cijena već uključivala PDV. Ukupan iznos je iznos za plaćanje.</small></div>
     <div className="field"><label>Opis ponude</label><textarea rows={8} maxLength={1200} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Opiši opseg radova, rok izvođenja, jamstvo, način plaćanja i druge važne uvjete."/><small className="muted">{description.length}/1200 znakova</small></div>
     <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
-          <button type="submit" disabled={quoteBusy||validItems.length!==items.length||total<=0}>{quoteBusy?"Šaljem ponudu…":"Pošalji ponudu klijentu · "+formatEUR(total)}</button>
+          {!quoteReady&&<p id="quote-submit-hint" className="muted" style={{margin:"0 0 6px",flexBasis:"100%"}}>{firstQuoteIssue>=0?<><a href={"#quote-"+quoteIssues[firstQuoteIssue]?.field+"-"+firstQuoteIssue} onClick={event=>{const target=document.getElementById("quote-"+quoteIssues[firstQuoteIssue]?.field+"-"+firstQuoteIssue);if(target){event.preventDefault();target.focus();}}} style={{textDecoration:"underline"}}>Provjeri stavku {firstQuoteIssue+1}</a>: {quoteIssues[firstQuoteIssue]?.message}</>:quoteTotalIssue||"Dodaj stavku prije slanja."}</p>}
+          <button type="submit" aria-describedby={quoteReady?undefined:"quote-submit-hint"} disabled={quoteBusy||!quoteReady}>{quoteBusy?"Šaljem ponudu…":"Pošalji ponudu klijentu · "+formatEUR(total)}</button>
     </div>
        </form>
   </div>}
