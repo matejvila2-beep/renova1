@@ -31,6 +31,7 @@ export default function MyPlan(){
  const lock=useRef(false);
  const titleRef=useRef<HTMLInputElement>(null);
  const draft=drafts[kind];
+ const priorDraft=useRef<typeof draft|null>(null);
 
  useEffect(()=>{
   let active=true;
@@ -70,7 +71,7 @@ export default function MyPlan(){
   setEntries(null);setKind(next);setIndex(0);setConfirmId(null);setError("");setStatus("");
  }
  const setDraft=(next:Partial<typeof draft>)=>setDrafts(current=>({...current,[kind]:{...current[kind],...next}}));
- function clearForm(){setDrafts(current=>({...current,[kind]:empty()}));setEditId(null);}
+ function clearForm(){const restore=editId&&priorDraft.current?priorDraft.current:empty();priorDraft.current=null;setDrafts(current=>({...current,[kind]:restore}));setEditId(null);}
  async function mutate(work:()=>Promise<void>,failure:string){
   if(lock.current)return;
   lock.current=true;setBusy(true);setError("");setStatus("");
@@ -109,7 +110,7 @@ export default function MyPlan(){
   },"Stavka nije uklonjena. Pokušaj ponovno.");
  }
 
- const ready=state==="ready"&&plan&&stats;
+ const ready=state==="ready"&&plan?.id===id.toLowerCase()&&!!stats;
  const suggested=plan?durationEstimate(plan):null;
  const paid=Number(stats?.paid_eur??0),booked=Number(stats?.booked_eur??0);
  const selectedScope=plan?.timing_scope?timingPresets[plan.timing_scope]:null;
@@ -117,14 +118,14 @@ export default function MyPlan(){
  return <main className="page"><div className="wrap">
   <nav className="nav"><Link className="logo" href="/">RENOVA.</Link><Link href="/moji-planovi">← Moji privatni projekti</Link></nav>
   <header className="pagehead">
-   <div className="eyebrow">SAMO ZA TEBE</div><h1 id="glavni-sadrzaj" tabIndex={-1}>{ready?plan.title:"Privatni projekt"}</h1>
+   <div className="eyebrow">SAMO ZA TEBE</div><h1 id="glavni-sadrzaj" tabIndex={-1}>{ready&&plan?plan.title:"Privatni projekt"}</h1>
    {ready&&<p className="muted">Ovaj projekt vidiš samo ti. Ne pojavljuje se u javnim projektima i ne šalje se izvođačima.</p>}
   </header>
   {state==="loading"&&<p role="status">Učitavamo privatni projekt…</p>}
   {state==="denied"&&<p role="alert">Privatni projekti dostupni su klijentskim računima.</p>}
   {state==="missing"&&<p role="alert">Privatni projekt nije dostupan.</p>}
   {state==="error"&&<div className="panel"><p role="alert">Privatni projekt trenutačno nije moguće učitati.</p><button className="light" onClick={()=>{setState("loading");setRefresh(x=>x+1);}}>Pokušaj ponovno</button></div>}
-  {ready&&<>
+  {ready&&plan&&stats&&<>
    <section className={"panel "+styles.standout} aria-labelledby="diy-summary">
     <h2 id="diy-summary">Plan, rok i budžet</h2>
     <div className={styles.grid}>
@@ -173,7 +174,7 @@ export default function MyPlan(){
         {entry.kind==="expense"&&entry.expense_eur!==null&&<p>{formatMoney(Number(entry.expense_eur))} · {entry.expense_state==="paid"?"Plaćeno":"Dogovoreno, neplaćeno"}</p>}
        </div>
        <div className={styles.actions}>
-        <button type="button" className="light" disabled={busy||!!editId} onClick={()=>{setEditId(entry.id);setDraft({title:entry.title,body:entry.body,amount:formatInput(entry.expense_eur),expenseState:entry.expense_state||"booked"});requestAnimationFrame(()=>titleRef.current?.focus());}}>Uredi</button>
+        <button type="button" className="light" disabled={busy||!!editId} onClick={()=>{priorDraft.current=draft;setEditId(entry.id);setDraft({title:entry.title,body:entry.body,amount:formatInput(entry.expense_eur),expenseState:entry.expense_state||"booked"});requestAnimationFrame(()=>titleRef.current?.focus());}}>Uredi</button>
         {confirmId===entry.id?<><button type="button" disabled={busy} onClick={()=>removeEntry(entry)}>Potvrdi uklanjanje</button><button type="button" className="light" disabled={busy} onClick={()=>setConfirmId(null)}>Zadrži</button></>:<button type="button" className="light" disabled={busy} onClick={()=>setConfirmId(entry.id)}>Ukloni</button>}
        </div>
       </li>)}
