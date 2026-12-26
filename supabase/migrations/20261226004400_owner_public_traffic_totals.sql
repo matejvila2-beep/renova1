@@ -22,7 +22,7 @@ begin
       and v.created_at < v_now
       and v.path in (
         '/', '/inspiracija', '/kalkulator', '/izvodaci', '/izvodac/profil',
-        '/o-nama', '/pretplata', '/pilot/osijek-kupaonica',
+        '/o-nama', '/pretplata', '/ai', '/pilot/osijek-kupaonica',
         '/pilot/osijek-kupaonica/budzet', '/pilot/osijek-kupaonica/usporedba'
       )
   );
