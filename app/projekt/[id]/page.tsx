@@ -3,6 +3,7 @@ import Link from "next/link";
 import {useEffect,useMemo,useState} from "react";
 import {useParams} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
+import {parseProjectBudget} from "@/lib/project-form-numbers";
 import {readQuoteDecimal} from "@/lib/quote-decimal";
 import ExternalQuotePanel from "./external-quote-panel";
 
@@ -51,6 +52,7 @@ export default function Projekt(){
  const [expenseCategory,setExpenseCategory]=useState("materijal");
  const [expenseVendor,setExpenseVendor]=useState("");
  const [expenseAmount,setExpenseAmount]=useState("");
+ const [expenseAmountIssue,setExpenseAmountIssue]=useState("");
  const [expenseDate,setExpenseDate]=useState(new Date().toISOString().slice(0,10));
  const [expenseNotes,setExpenseNotes]=useState("");
  const [receiptFile,setReceiptFile]=useState<File|null>(null);
@@ -279,9 +281,11 @@ export default function Projekt(){
  }
  async function addExpense(e:React.FormEvent){
   e.preventDefault();setError("");setSuccess("");
-  const amount=Number(expenseAmount);
+  setExpenseAmountIssue("");
+  const parsedAmount=parseProjectBudget(expenseAmount);
   if(!expenseTitle.trim()||expenseTitle.trim().length<2) {setError("Unesi naziv troška.");return;}
-  if(!Number.isFinite(amount)||amount<=0||amount>100000000){setError("Unesi valjan iznos veći od 0 €.");return;}
+  if(parsedAmount.kind!=="amount"||parsedAmount.amount<=0){setExpenseAmountIssue("Unesi iznos od 0,01 do 100.000.000 € s najviše dvije decimale, npr. 25,50.");document.getElementById("expense-amount")?.focus();return;}
+  const amount=parsedAmount.amount;
   const parsedExpenseDate=new Date(expenseDate+"T12:00:00");
   if(!/^\d{4}-\d{2}-\d{2}$/.test(expenseDate)||Number.isNaN(parsedExpenseDate.getTime())||parsedExpenseDate.toISOString().slice(0,10)!==expenseDate){setError("Unesi valjan datum troška.");return;}
   if(expenseVendor.trim().length>120||expenseNotes.trim().length>1000){setError("Provjeri duljinu podataka o dobavljaču i napomeni.");return;}
@@ -487,7 +491,7 @@ export default function Projekt(){
      </div>
      <div className="field"><label>Naziv troška</label><input required minLength={2} maxLength={120} value={expenseTitle} onChange={e=>setExpenseTitle(e.target.value)} placeholder="Npr. Keramičke pločice"/></div>
      <div className="grid2">
-      <div className="field"><label>Iznos (€)</label><input required type="number" min="0.01" max="100000000" step="0.01" value={expenseAmount} onChange={e=>setExpenseAmount(e.target.value)} placeholder="0,00"/></div>
+      <div className="field"><label htmlFor="expense-amount">Iznos (€)</label><input id="expense-amount" required type="text" inputMode="decimal" maxLength={14} value={expenseAmount} onChange={e=>{setExpenseAmount(e.target.value);setExpenseAmountIssue("");}} placeholder="0,00" aria-invalid={Boolean(expenseAmountIssue)} aria-describedby={expenseAmountIssue?"expense-amount-hint expense-amount-error":"expense-amount-hint"}/><small id="expense-amount-hint" className="muted">Koristi decimalni zarez ili točku, bez razdjelnika tisućica.</small>{expenseAmountIssue&&<p id="expense-amount-error" className="notice error" role="alert">{expenseAmountIssue}</p>}</div>
       <div className="field"><label>Trgovina / izvođač (opcionalno)</label><input maxLength={120} value={expenseVendor} onChange={e=>setExpenseVendor(e.target.value)} placeholder="Naziv dobavljača"/></div>
      </div>
      <div className="field"><label>Račun / potvrda (opcionalno)</label><input id="expense-receipt-input" type="file" accept="application/pdf,image/jpeg,image/png,image/webp,image/heic" onChange={e=>setReceiptFile(e.target.files?.[0]||null)}/><small className="muted">{receiptFile?receiptFile.name:"PDF ili slika, najviše 10 MB"}</small></div>
