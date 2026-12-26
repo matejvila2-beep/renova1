@@ -46,6 +46,28 @@ try{
     await expect(link).toHaveAttribute("href",href);
    }
   }
+  const accordions=page.locator("details.home-disclosure");
+  await expect(accordions).toHaveCount(3);
+  assert.equal(await accordions.locator("summary").count(),3);
+  assert.equal(await page.locator("details.home-disclosure[open]").count(),0);
+  const expanded=page.locator("details#kako");
+  const extraSummary=expanded.locator("summary");
+  if(mobile)await nav.getByRole("button",{name:"Zatvori izbornik"}).click();
+  await extraSummary.focus();
+  await page.keyboard.press("Enter");
+  await expect(expanded.getByRole("link",{name:/Započni svoj projekt/})).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(expanded.getByRole("link",{name:/Započni svoj projekt/})).toBeHidden();
+  await page.goto(app+"/#za-izvodace");
+  const contractors=page.locator("details#za-izvodace");
+  await expect(contractors.getByRole("link",{name:/Izradi besplatan profil/})).toBeVisible();
+  await page.goto(app+"/#inspiracija");
+  const ideas=page.locator("details#inspiracija");
+  await expect(ideas.getByRole("button",{name:/Kupaonica/})).toBeVisible();
+  await ideas.getByRole("button",{name:/Kupaonica/}).click();
+  await expect(ideas.getByRole("link",{name:/Pogledaj ideje/})).toHaveAttribute("href",/kupaonica/);
+  await page.goto(app+"/");
+  if(mobile)await nav.getByRole("button",{name:"Otvori izbornik"}).click();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+" horizontal overflow");
   const tools=page.getByRole("region",{name:"Odaberi što ti treba."});
   for(const [,href] of targets)await expect(tools.locator('a[href="'+href+'"]')).toHaveCount(1);
