@@ -13,6 +13,13 @@ function sample(side: "A" | "B"): Quote {
   return quote;
 }
 
+function rowStatus(row:QuoteRow) {
+  if(row.status==="no")return "nije uključeno";
+  if(row.status==="unknown")return "nije jasno";
+  if(row.status==="yes")return row.amount.trim()===""?"upiši iznos":toCents(row.amount)===null?"ispravi iznos":"ima cijenu";
+  return "bez unosa";
+}
+
 function RowFields({side,rowKey,name,row,change}: {side:"A"|"B";rowKey:RowKey;name:string;row:QuoteRow;change:(r:QuoteRow)=>void}) {
   const invalid = row.amount.trim() !== "" && toCents(row.amount) === null;
   const errorId = "quote-error-" + side + "-" + rowKey;
@@ -110,10 +117,14 @@ export default function CompareBathroomQuotes() {
         </label>)}</div>
       </section>
       <section id="quote-input" tabIndex={-1} aria-label="Uređivanje stavki u ponudama">
-        {QUOTE_ITEMS.map(([key,label])=><section className="quote-row" key={key} aria-labelledby={"row-"+key}>
-          <h2 id={"row-"+key}>{label}</h2>
-          <RowFields side="A" rowKey={key} name={label} row={a.rows[key]} change={(row)=>update("A",key,row)} />
-          <RowFields side="B" rowKey={key} name={label} row={b.rows[key]} change={(row)=>update("B",key,row)} />
+        {QUOTE_ITEMS.map(([key,label],index)=><section className="quote-row" key={key} aria-labelledby={"row-"+key}>
+          <details open={index===0||undefined}>
+            <summary><span id={"row-"+key} className="quote-row-title">{label}</span><small>A: {rowStatus(a.rows[key])} · B: {rowStatus(b.rows[key])}</small></summary>
+            <div className="quote-row-grid">
+              <RowFields side="A" rowKey={key} name={label} row={a.rows[key]} change={(row)=>update("A",key,row)} />
+              <RowFields side="B" rowKey={key} name={label} row={b.rows[key]} change={(row)=>update("B",key,row)} />
+            </div>
+          </details>
         </section>)}
       </section>
       <section className="quote-questions" aria-labelledby="questions-title">
@@ -188,8 +199,12 @@ export default function CompareBathroomQuotes() {
       .quote-compare .quote-results h2,.quote-compare .quote-vat h2{margin:0 0 9px}.quote-compare .quote-results p{margin:6px 0;line-height:1.55}
       .quote-compare .quote-results small{display:block;color:#4d6255}
       .quote-compare .quote-vat>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-      .quote-compare .quote-row{display:grid;grid-template-columns:1fr 1.15fr 1.15fr;align-items:start;gap:10px;background:white;border:1px solid #dfe8df;border-radius:14px;padding:clamp(11px,3vw,20px);margin:10px 0}
-      .quote-compare .quote-row h2{font-size:1.08rem;margin:5px 0}
+      .quote-compare .quote-row{background:white;border:1px solid #dfe8df;border-radius:14px;padding:0 clamp(11px,3vw,20px);margin:8px 0}
+      .quote-compare .quote-row summary{min-height:44px;padding:10px 0;cursor:pointer;color:#254938}
+      .quote-compare .quote-row summary:focus-visible{outline:2px solid #34764d;outline-offset:3px}
+      .quote-compare .quote-row-title{font-size:1.05rem;font-weight:750;margin-left:4px}
+      .quote-compare .quote-row summary small{display:block;color:#4d6255;padding-left:17px}
+      .quote-compare .quote-row-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px;padding:2px 0 14px}
       .quote-compare .quote-fields,.quote-compare .quote-label{display:grid;gap:4px;min-width:0}.quote-compare .quote-fields{gap:7px}
       .quote-compare .quote-label{font-size:.88rem;font-weight:700;color:#254938}
       .quote-compare select,.quote-compare input{width:100%;min-width:0;min-height:44px;font-size:16px}
@@ -210,7 +225,7 @@ export default function CompareBathroomQuotes() {
       .quote-compare .quote-copy-note:empty{display:none}
       @media(max-width:680px){.quote-compare .quote-question-grid{grid-template-columns:minmax(0,1fr)}}
       .quote-compare .quote-finish{margin-top:22px;padding:20px;background:#f3f6f0;border-radius:15px}
-      @media(max-width:720px){.quote-compare .quote-row{grid-template-columns:repeat(2,minmax(0,1fr))}.quote-compare .quote-row h2{grid-column:1/-1}}
+      @media(max-width:350px){.quote-compare .quote-row-grid{grid-template-columns:minmax(0,1fr)}}
     `}</style>
   </main>;
 }
