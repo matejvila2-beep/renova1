@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import {inspirationRoomHref} from "@/lib/inspiration-room";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 const HERO_POSTER="https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=";
@@ -19,6 +19,7 @@ export default function Home() {
   const [signedIn, setSignedIn] = useState(false);
   const [activeSpace, setActiveSpace] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuToggle = useRef<HTMLButtonElement>(null);
   const [heroVideoEligible, setHeroVideoEligible] = useState(false);
   const [heroVideoPaused, setHeroVideoPaused] = useState(false);
 
@@ -49,9 +50,18 @@ export default function Home() {
     <main className="home-modern">
       <a className="home-skip" href="#kako">Preskoči na korake renovacije</a>
       <div className="wrap">
-        <nav className="nav">
+        <nav className="nav"
+          onKeyDown={(event) => {
+            if (event.key !== "Escape" || !mobileMenuOpen) return;
+            event.preventDefault();
+            setMobileMenuOpen(false);
+            mobileMenuToggle.current?.focus();
+          }}
+          onBlur={(event) => {
+            if (mobileMenuOpen && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setMobileMenuOpen(false);
+          }}>
           <Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link>
-          <button className="mobile-menu-toggle" type="button" aria-label={mobileMenuOpen ? "Zatvori izbornik" : "Otvori izbornik"} aria-expanded={mobileMenuOpen} aria-controls="renova-main-navigation" onClick={() => setMobileMenuOpen((open) => !open)}><span /> <span /> <span /></button>
+          <button ref={mobileMenuToggle} className="mobile-menu-toggle" type="button" aria-label={mobileMenuOpen ? "Zatvori izbornik" : "Otvori izbornik"} aria-expanded={mobileMenuOpen} aria-controls="renova-main-navigation" onClick={() => setMobileMenuOpen((open) => !open)}><span /> <span /> <span /></button>
           <div id="renova-main-navigation" className={mobileMenuOpen ? "navlinks menu-open" : "navlinks"} aria-label="Glavna navigacija">
             <div className="mobile-menu-heading">
               <span className="mobile-menu-eyebrow">DOBRO DOŠAO U RENOVU</span>

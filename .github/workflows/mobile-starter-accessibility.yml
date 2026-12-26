@@ -1,0 +1,35 @@
+name: RENOVA Mobile Starter Accessibility
+on:
+  pull_request:
+    paths:
+      - 'app/home.tsx'
+      - 'tests/mobile-starter/**'
+      - '.github/workflows/mobile-starter-accessibility.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [before,patched]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: test-isolated-anon-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund --no-save playwright@1.66.1
+      - run: npx playwright install --with-deps chromium webkit
+      - if: matrix.source == 'before'
+        run: BASELINE_LIVE=true node tests/mobile-starter/focus.cjs
+      - if: matrix.source == 'patched'
+        run: |
+          npm run build
+          npm run start -- --hostname 127.0.0.1 --port 3100 >/tmp/mobile-starter.log 2>&1 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:3100 >/dev/null && break; sleep 2; done
+          node tests/mobile-starter/focus.cjs
