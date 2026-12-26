@@ -2,6 +2,7 @@
 import {useState} from "react";
 import {estimateCalculatorTiming,timingPresets,type TimingPreset} from "@/lib/calculator-planning";
 import styles from "./planning.module.css";
+import PremiumDuration from "./premium-duration";
 import ExtraDuration from "./extra-duration";
 
 export default function DurationPreview(){
@@ -27,8 +28,9 @@ export default function DurationPreview(){
    </div>
    <ExtraDuration/>
    <div className={styles.premium} aria-labelledby="calc-premium-title">
-    <div><span className={styles.badge}>Premium · u pripremi</span><h3 id="calc-premium-title">Cijeli plan, fazu po fazu</h3><p>Za usporedbu ponuda nije dovoljan samo ukupan iznos. Detaljni plan pokazuje gdje treba provjeriti što je uključeno, gdje nastaje čekanje i koje stavke još nemaju potvrđenu cijenu.</p><p className={styles.availability}>Kupnja još nije dostupna. Osnovni kalkulator i ispis ostaju besplatni.</p></div>
+    <div><span className={styles.badge}>Premium · detaljni plan</span><h3 id="calc-premium-title">Cijeli plan, fazu po fazu</h3><p>Za usporedbu ponuda nije dovoljan samo ukupan iznos. Detaljni plan pokazuje gdje treba provjeriti što je uključeno, gdje nastaje čekanje i koje stavke još nemaju potvrđenu cijenu.</p></div>
     <div className={styles.sample}><span className="calc-tag">Besplatan uvid · prva faza</span><strong>{detail.phase}</strong><p>{detail.phasePreview}</p><details><summary>Pogledaj što donosi Premium</summary><ul><li>Redoslijed od pripreme do primopredaje</li><li>Rad odvojeno od tehnološkog čekanja</li><li>Troškovnik po fazama uz izvore i otvorene stavke</li><li>Popis pitanja za provjeru ponude</li></ul></details></div>
+    <div className={styles.premiumState}><PremiumDuration preset={preset} area={area} unknowns={unknowns}/></div>
    </div>
  </section>;
 }
