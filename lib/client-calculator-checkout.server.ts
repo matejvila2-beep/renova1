@@ -59,7 +59,7 @@ export async function createCalculatorTestSession(stripe: Stripe, config: Pick<C
     (order.sessionId ? !/^cs_test_[A-Za-z0-9_]+$/.test(order.sessionId) : created < Date.now()/1000-20*60)) return null;
   const metadata={flow, order:order.id};
   const s = order.sessionId ? await stripe.checkout.sessions.retrieve(order.sessionId) : await stripe.checkout.sessions.create({
-    mode:"payment",line_items:[{price:config.priceId,quantity:1}],
+    mode:"payment",adaptive_pricing:{enabled:false},line_items:[{price:config.priceId,quantity:1}],
     client_reference_id:order.id,metadata,payment_intent_data:{metadata},
     expires_at:created+60*60,success_url:config.origin+"/kalkulator",cancel_url:config.origin+"/kalkulator",
   },{idempotencyKey:"renova-calculator-sandbox:"+order.id});
@@ -111,7 +111,8 @@ export async function reconcileCalculatorTestEvent(
   const s=await stripe.checkout.sessions.retrieve(sid);
   const order=s.metadata?.order||"";
   if(s.id!==sid||s.livemode!==false||s.mode!=="payment"||s.metadata?.flow!==flow||!uuid.test(order)||
-    s.client_reference_id!==order||s.currency!=="eur"||!s.amount_total||s.amount_total!==s.amount_subtotal) return null;
+    s.client_reference_id!==order||s.currency!=="eur"||!s.amount_total||s.amount_total!==s.amount_subtotal||
+    (s.presentment_details&&(s.presentment_details.presentment_currency!=="eur"||s.presentment_details.presentment_amount!==s.amount_total))) return null;
   const user=await getOwner(order);
   if(!user)return null;
   const lines=await stripe.checkout.sessions.listLineItems(s.id,{limit:2});
@@ -127,6 +128,7 @@ export async function reconcileCalculatorTestEvent(
   const charge=pi.latest_charge;
   if(pi.id!==payment||pi.livemode!==false||pi.metadata.flow!==flow||pi.metadata.order!==order||
     pi.status!=="succeeded"||pi.currency!=="eur"||pi.amount_received!==s.amount_total||
+    (pi.presentment_details&&(pi.presentment_details.presentment_currency!=="eur"||pi.presentment_details.presentment_amount!==s.amount_total))||
     !charge||typeof charge==="string"||charge.livemode!==false||!charge.paid||!charge.captured||
     charge.currency!=="eur"||charge.amount_captured!==s.amount_total||objectId(charge.payment_intent)!==payment) return null;
   if(reversing){

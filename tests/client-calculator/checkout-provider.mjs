@@ -34,7 +34,7 @@ createServer(async(req,res)=>{
    assert.equal(key,"renova-calculator-sandbox:"+id);
    if(idempotency.has(key))return send(200,idempotency.get(key));
    assert.match(id,/^[a-f0-9-]{36}$/);
-   assert.equal(p.get("mode"),"payment");assert.equal(p.get("line_items[0][price]"),price.id);
+   assert.equal(p.get("mode"),"payment");assert.equal(p.get("adaptive_pricing[enabled]"),"false");assert.equal(p.get("line_items[0][price]"),price.id);
    assert.equal(p.get("line_items[0][quantity]"),"1");assert.equal(p.get("success_url"),"http://127.0.0.1:3000/kalkulator");
    const metadata={flow:p.get("metadata[flow]"),order:p.get("metadata[order]")};
    assert.equal(metadata.flow,"renova_calculator_preview_v1");assert.equal(metadata.order,id);

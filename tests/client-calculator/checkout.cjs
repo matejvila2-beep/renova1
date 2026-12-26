@@ -56,7 +56,7 @@ const send=(event,broken=false)=>{
  returnedSession={...session};
  assert.equal(createCalls.length,2);
  assert.deepEqual(createCalls[0],createCalls[1]);assert.equal(createCalls[0][0].mode,"payment");
- assert.equal(createCalls[0][0].client_reference_id,id);assert.deepEqual(createCalls[0][0].line_items,[{price:price.id,quantity:1}]);
+ assert.deepEqual(createCalls[0][0].adaptive_pricing,{enabled:false});assert.equal(createCalls[0][0].client_reference_id,id);assert.deepEqual(createCalls[0][0].line_items,[{price:price.id,quantity:1}]);
  assert.equal(createCalls[0][0].success_url,base+"/kalkulator");
  let count=providerCalls;
  assert.equal((await send(packet("checkout.session.completed",session),true)).status,400);
@@ -64,6 +64,8 @@ const send=(event,broken=false)=>{
  assert.equal((await send(packet("checkout.session.completed",session,{api_version:"2024-06-20"}))).status,503);
  assert.equal(providerCalls,count);
  returnedSession={...session,payment_status:"unpaid"};
+ assert.equal((await send(packet("checkout.session.completed",session))).status,200);assert.equal(stored.length,0);
+ returnedSession={...session,presentment_details:{presentment_currency:"usd",presentment_amount:1100}};
  assert.equal((await send(packet("checkout.session.completed",session))).status,200);assert.equal(stored.length,0);
  returnedSession={...session};returnedPrice={...price,id:"price_other"};
  assert.equal((await send(packet("checkout.session.async_payment_succeeded",session))).status,200);assert.equal(stored.length,0);
