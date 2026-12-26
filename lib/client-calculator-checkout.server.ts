@@ -96,6 +96,7 @@ export async function reconcileCalculatorTestEvent(
       break;
     default: return null;
   }
+  if(event.api_version!=="2026-12-16.endive")throw new Error("unexpected Stripe event version");
   await verifyCalculatorTestAccount(stripe,config);
   let pi:Stripe.PaymentIntent|undefined;
   if(piFromEvent){

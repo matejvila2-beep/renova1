@@ -32,7 +32,7 @@ const db={rpc:async(name,command)=>{
   assert.equal(name,"apply_client_calculator_test_checkout_event");stored.push(command);return dbFailure?{error:{}}:{data:true};
 }};
 const route=new Function("NextResponse",...Object.keys(M),"calculatorBillingClients",read("app/api/webhooks/stripe-calculator-test/route.ts")+"\nreturn {POST};")({json:Response.json.bind(Response)},...Object.values(M),()=>({stripe,db}));
-const packet=(type,object,base={})=>({id:"evt_fixture",livemode:false,type,data:{object},...base});
+const packet=(type,object,base={})=>({id:"evt_fixture",api_version:"2026-12-16.endive",livemode:false,type,data:{object},...base});
 const send=(event,broken=false)=>{
  const payload=JSON.stringify(event);
  const signature=stripeSdk.webhooks.generateTestHeaderString({payload:broken?payload+" ":payload,secret:signatureSecret});
@@ -61,6 +61,7 @@ const send=(event,broken=false)=>{
  let count=providerCalls;
  assert.equal((await send(packet("checkout.session.completed",session),true)).status,400);
  assert.equal((await send(packet("checkout.session.completed",session,{livemode:true}))).status,200);
+ assert.equal((await send(packet("checkout.session.completed",session,{api_version:"2024-06-20"}))).status,503);
  assert.equal(providerCalls,count);
  returnedSession={...session,payment_status:"unpaid"};
  assert.equal((await send(packet("checkout.session.completed",session))).status,200);assert.equal(stored.length,0);
