@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import { chromium, devices, expect } from "@playwright/test";
+
+const targets=[
+ ["Kalkulator","/kalkulator"],["Usporedba ponuda","/pilot/osijek-kupaonica/usporedba"],
+ ["Radim sam","/radim-sam"],["Privatni planer","/privatni-planer"],["Inspiracija","/inspiracija"],
+];
+const app="http://127.0.0.1:3000";
+const price={id:"synthetic-floor",category:"Keramika",item_name:"Postavljanje podnih pločica",unit:"m²",region:"Osijek",price_min_eur:10,price_max_eur:20,scope:"Sintetička cijena za test",includes:[],excludes:[],source_name:"Testni izvor",source_url:"https://example.invalid/test",source_type:"public_price_list",observed_on:"2026-01-01",valid_until:null,confidence:"limited",sample_count:1,price_is_floor:false};
+const browser=await chromium.launch();
+try{
+ for(const [name,settings] of [["iPhone SE",devices["iPhone SE"]],["Pixel 7",devices["Pixel 7"]],["desktop",{viewport:{width:1366,height:900}}],["tablet",{viewport:{width:820,height:850}}]]){
+  const ctx=await browser.newContext({...settings,reducedMotion:"reduce"});
+  await ctx.route("**/*",route=>{
+   const url=new URL(route.request().url());
+   if(url.origin===app)return route.continue();
+   if(url.hostname==="example.supabase.co"&&url.pathname==="/rest/v1/price_benchmarks")return route.fulfill({json:[price]});
+   return route.abort();
+  });
+  const page=await ctx.newPage();
+  await page.goto(app);
+  const nav=page.getByRole("navigation",{name:"Glavni izbornik"});
+  const trigger=nav.getByRole("button",{name:"Otvori izbornik"});
+  const mobile=name==="iPhone SE"||name==="Pixel 7";
+  await expect(page.getByRole("link",{name:/Otvori kalkulator/})).toBeInViewport();
+  if(mobile){
+   await expect(nav.getByRole("link",{name:"Kalkulator",exact:true})).toBeHidden();
+   await trigger.click();
+   const close=nav.getByRole("button",{name:"Zatvori izbornik"});
+   await expect(close).toHaveAttribute("aria-expanded","true");
+   for(const [label,href] of targets){
+    const link=nav.getByRole("link",{name:label,exact:true});
+    await expect(link).toBeInViewport();
+    await expect(link).toHaveAttribute("href",href);
+    assert.ok((await link.boundingBox()).height>=44);
+   }
+   await nav.getByRole("link",{name:"Kalkulator",exact:true}).focus();
+   await page.keyboard.press("Escape");
+   await expect(trigger).toBeFocused();
+   await expect(trigger).toHaveAttribute("aria-expanded","false");
+   await trigger.click();
+  } else {
+   for(const [label,href] of targets){
+    const link=nav.getByRole("link",{name:label,exact:true});
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href",href);
+   }
+  }
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+" horizontal overflow");
+  const tools=page.getByRole("region",{name:"Odaberi što ti treba."});
+  for(const [,href] of targets)await expect(tools.locator('a[href="'+href+'"]')).toHaveCount(1);
+  await nav.getByRole("link",{name:"Kalkulator",exact:true}).click();
+  await expect(page).toHaveURL(app+"/kalkulator");
+  await expect(page.getByRole("heading",{name:/Kalkulator cijene/})).toBeVisible();
+  await page.getByLabel("Grad / područje").selectOption("Osijek");
+  await page.getByLabel(/Količina/).fill("4,5");
+  await page.getByRole("button",{name:/Dodaj u procjenu/}).click();
+  await expect(page.getByText("Osijek · 4,5 m²",{exact:true})).toBeVisible();
+  if(mobile){
+   await page.goto(app);
+   await page.getByRole("region",{name:"Odaberi što ti treba."}).getByRole("link",{name:/Usporedba ponuda/}).click();
+   await expect(page).toHaveURL(app+"/pilot/osijek-kupaonica/usporedba");
+   await expect(page.getByRole("button",{name:"Isprobaj s primjerom"})).toBeVisible();
+  }
+  await ctx.close();
+ }
+}finally{await browser.close();}
+console.log("PASS homepage and menu: iPhone/Android-sized emulations, desktop/tablet, Escape, pilot comparison, Osijek 4,5 m²");
