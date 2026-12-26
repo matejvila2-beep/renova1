@@ -15,6 +15,6 @@ export async function quoteAccess() {
   const {data,error:proError}=await db.rpc("has_contractor_pro");
   if(proError) return {status:503 as const};
   if(data!==true) return {status:403 as const};
-  return {status:200 as const,db};
+  return {status:200 as const,db,userId:user.id};
  }catch{return {status:503 as const};}
 }
