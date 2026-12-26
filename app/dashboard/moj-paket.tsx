@@ -13,15 +13,17 @@ export default function MojPaket({role,userId}:{role:Role;userId:string}){
  useEffect(()=>{
   if(!contractor)return;
   let active=true;
+  const controller=new AbortController();
+  const timeout=window.setTimeout(()=>{controller.abort();if(active)setStatus("unverified");},3500);
   const read=async()=>{
    try{
     const {data,error}=await createClient().from("contractor_subscriptions")
-      .select("plan,status").eq("contractor_id",userId).maybeSingle();
-    if(active)setStatus(!error&&data?.plan==="free"&&data.status==="free"?"free":"unverified");
-   }catch{if(active)setStatus("unverified");}
+      .select("plan,status").eq("contractor_id",userId).abortSignal(controller.signal).maybeSingle();
+    if(active&&!controller.signal.aborted)setStatus(!error&&data?.plan==="free"&&data.status==="free"?"free":"unverified");
+   }catch{if(active&&!controller.signal.aborted)setStatus("unverified");}finally{window.clearTimeout(timeout);}
   };
   void read();
-  return()=>{active=false;};
+  return()=>{active=false;window.clearTimeout(timeout);controller.abort();};
  },[contractor,userId]);
 
  return <section className="panel" aria-labelledby="dashboard-package" style={{marginBottom:16}}>
