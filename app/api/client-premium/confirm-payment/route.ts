@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import Stripe from "stripe";
 export const runtime="nodejs";
 const headers={"Cache-Control":"private, no-store"};
 const reply=(status:number,message:string)=>NextResponse.json({message},{status,headers});
@@ -30,23 +29,30 @@ export async function POST(request:Request) {
   const body:unknown=JSON.parse(raw);
   if(!body||typeof body!=="object"||!("sessionId" in body)||typeof body.sessionId!=="string"||
      !/^cs_test_[A-Za-z0-9]{10,180}$/.test(body.sessionId))return reply(400,"Neispravna testna sesija.");
-  const stripe=new Stripe(secret,{timeout:10000,maxNetworkRetries:1});
-  if((await stripe.accounts.retrieve()).id!=="acct_1UqxhZ0FKLUg3TJA")return reply(503,"Pogrešan testni Stripe račun.");
-  const session=await stripe.checkout.sessions.retrieve(body.sessionId,{expand:["payment_intent.latest_charge"]});
-  if(session.livemode||session.mode!=="payment"||session.client_reference_id!==user.id||
+  const stripeGet=async(path:string)=>{
+   const response=await fetch("https://api.stripe.com/v1/"+path,{cache:"no-store",
+    headers:{Authorization:"Bearer "+secret,"Stripe-Version":"2026-12-16.endive"},signal:AbortSignal.timeout(10000)});
+   if(!response.ok)throw new Error("Stripe read failed");
+   return response.json();
+  };
+  if((await stripeGet("account"))?.id!=="acct_1UqxhZ0FKLUg3TJA")return reply(503,"Pogrešan testni Stripe račun.");
+  const path="checkout/sessions/"+encodeURIComponent(body.sessionId);
+  const expand=new URLSearchParams({"expand[]":"payment_intent.latest_charge"});
+  const session=await stripeGet(path+"?"+expand.toString());
+  if(session?.id!==body.sessionId||session.livemode!==false||session.mode!=="payment"||session.client_reference_id!==user.id||
     session.metadata?.renova_product!=="client_premium_sandbox"||session.metadata?.supabase_user_id!==user.id)
     return reply(404,"Testna uplata nije pronađena za ovaj račun.");
   if(session.status!=="complete"||session.payment_status!=="paid")return reply(409,"Stripe još nije potvrdio testnu uplatu.");
-  const lines=await stripe.checkout.sessions.listLineItems(session.id,{limit:2});
-  const paidLine=lines.data[0],intent=session.payment_intent;
-  if(lines.has_more||lines.data.length!==1||paidLine.quantity!==1||paidLine.price?.id!==price||
+  const lines=await stripeGet(path+"/line_items?limit=2");
+  const paidLine=lines?.data?.[0],intent=session.payment_intent;
+  if(!Array.isArray(lines?.data)||lines.has_more!==false||lines.data.length!==1||paidLine?.quantity!==1||paidLine.price?.id!==price||
      paidLine.price.currency!=="eur"||paidLine.price.type!=="one_time"||!paidLine.price.unit_amount||
      session.currency!=="eur"||session.amount_total!==paidLine.price.unit_amount||
-     !intent||typeof intent==="string"||intent.livemode||intent.status!=="succeeded"||
+     !intent||typeof intent==="string"||intent.livemode!==false||intent.status!=="succeeded"||
      intent.amount_received!==session.amount_total||intent.currency!=="eur")
      return reply(409,"Testna uplata ne odgovara Premium paketu.");
   const charge=intent.latest_charge;
-  if(!charge||typeof charge==="string"||charge.livemode||!charge.paid||charge.disputed)return reply(409,"Testna transakcija nije potvrđena.");
+  if(!charge||typeof charge==="string"||charge.livemode!==false||charge.paid!==true||charge.disputed!==false)return reply(409,"Testna transakcija nije potvrđena.");
   const refunded=charge.refunded||charge.amount_refunded>0;
   const writer=createClient(dbUrl,service,{auth:{persistSession:false,autoRefreshToken:false}});
   const recorded=await writer.rpc("record_client_premium_sandbox_payment",{p_checkout:session.id,p_intent:intent.id,p_client:user.id,p_refunded:refunded});
