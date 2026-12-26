@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {createClient} from "@/lib/supabase/client";
 import { formatPilotBrief, parsePilotBrief } from "@/lib/osijek-bathroom-pilot";
 
@@ -60,6 +60,23 @@ const starterScopes:Record<string,readonly (readonly [string,string])[]>={
 function validStarterScopes(raw:string|null,room:string){const options=Object.hasOwn(starterScopes,room)?starterScopes[room]:starterScopes.Stan;const requested=(raw||"").split(",");return options.filter(([id])=>requested.includes(id)).slice(0,3);}
 function validStarterArea(raw:string|null){if(!raw||!/^\d{1,4}(?:[.,]\d{1,2})?$/.test(raw))return "";const value=Number(raw.replace(",","."));return value>=1&&value<=1000?String(value):"";}
 function addDays(date:Date,days:number){const next=new Date(date);next.setDate(next.getDate()+days);const year=next.getFullYear();const month=String(next.getMonth()+1).padStart(2,"0");const day=String(next.getDate()).padStart(2,"0");return year+"-"+month+"-"+day;}
+const draftLifetime=12*60*60*1000;
+const draftPrefix="renova:project-draft:v1:";
+const draftBounds={title:120,type:20,city:100,area:15,budget:20,description:3000} as const;
+type ProjectDraft=Record<keyof typeof draftBounds,string>;
+function readProjectDraft(raw:string|null,userId:string,now:number):ProjectDraft|null{
+ if(!raw||raw.length>8192)return null;
+ try{
+  const {version,owner,expiresAt,fields}=JSON.parse(raw);
+  if(version!==1||owner!==userId||typeof expiresAt!=="number"||expiresAt<=now||expiresAt>now+draftLifetime||!fields||typeof fields!=="object")return null;
+  if(!Object.entries(draftBounds).every(([key,limit])=>typeof fields[key]==="string"&&fields[key].length<=limit))return null;
+  if(!["Stan","Kuća","Kupaonica","Kuhinja"].includes(fields.type))return null;
+  return {title:fields.title,type:fields.type,city:fields.city,area:fields.area,budget:fields.budget,description:fields.description};
+ }catch{return null;}
+}
+function hasProjectHandoff(params:URLSearchParams){
+ return ["pilot","contractor","contractors","idea","style","room","city","scope","surface"].some(key=>params.has(key))||Boolean(parsePilotBrief(params));
+}
 export default function NoviProjekt(){
  const [targetContractor,setTargetContractor]=useState<string|null>(null);const [targetName,setTargetName]=useState("");const [contractors,setContractors]=useState<{user_id:string;company_name:string;service_areas:string[];services:string[]}[]>([]);const [selectedContractors,setSelectedContractors]=useState<string[]>([]);
  const [title,setTitle]=useState("");const [type,setType]=useState("Stan");const [city,setCity]=useState("");const [area,setArea]=useState("");const [budget,setBudget]=useState("");const [description,setDescription]=useState("");const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);
@@ -68,6 +85,12 @@ export default function NoviProjekt(){
  const [starterScope,setStarterScope]=useState<string[]>([]);
  const [briefCopy,setBriefCopy]=useState<{text:string;status:"copied"|"manual"}|null>(null);
  const [authState,setAuthState]=useState<"checking"|"guest"|"ready"|"error">("checking");
+ const [draftOwner,setDraftOwner]=useState<string|null>(null);
+ const [draftFound,setDraftFound]=useState(false);
+ const [draftStatus,setDraftStatus]=useState("");
+ const [draftBusy,setDraftBusy]=useState(false);
+ const [draftEdited,setDraftEdited]=useState(false);
+ const draftRevision=useRef(0);
  const [loginHref,setLoginHref]=useState("/prijava?role=client&next=%2Fnovi-projekt");
  function projectLoginHref(){
   const target=new URL(window.location.href);
@@ -120,9 +143,44 @@ export default function NoviProjekt(){
   }catch{setBriefCopy({text:starterCopyText,status:"manual"});}
  }
  const preview=templates[type]||templates.Stan;
+ const draftEmpty=!draftEdited&&!title&&!city&&!area&&!budget&&!description&&type==="Stan"&&selectedContractors.length===0;
+ async function manageDraft(action:"save"|"restore"|"clear"){
+  if(!draftOwner||draftBusy||busy)return;
+  if(action==="restore"&&!draftEmpty){setDraftStatus("Nacrt možeš učitati samo u prazan obrazac. Trenutačni unos nije promijenjen.");return;}
+  const revision=draftRevision.current;
+  setDraftBusy(true);
+  try{
+   const {data,error}=await createClient().auth.getUser();
+   if(error||data.user?.id!==draftOwner){setDraftOwner(null);setDraftFound(false);return;}
+   if(hasProjectHandoff(new URLSearchParams(window.location.search)))return;
+   const key=draftPrefix+draftOwner;
+   if(action==="clear"){sessionStorage.removeItem(key);setDraftFound(false);setDraftStatus("Nacrt je uklonjen iz ove kartice.");return;}
+   if(action==="save"){
+    const value=JSON.stringify({version:1,owner:draftOwner,expiresAt:Date.now()+draftLifetime,fields:{title,type,city,area,budget,description}});
+    if(!readProjectDraft(value,draftOwner,Date.now()))throw Error();
+    sessionStorage.setItem(key,value);setDraftFound(true);setDraftStatus("Nacrt je spremljen samo u ovoj kartici.");return;
+   }
+   if(draftRevision.current!==revision){setDraftStatus("Nacrt nije učitan jer si u međuvremenu izmijenio obrazac.");return;}
+   const stored=readProjectDraft(sessionStorage.getItem(key),draftOwner,Date.now());
+   if(!stored){sessionStorage.removeItem(key);setDraftFound(false);setDraftStatus("Spremljeni nacrt više nije dostupan.");return;}
+   setTitle(stored.title);setType(stored.type);setCity(stored.city);setArea(stored.area);setBudget(stored.budget);setDescription(stored.description);setDraftEdited(true);setDraftStatus("Nacrt je učitan. Provjeri podatke prije slanja.");
+  }catch{setDraftStatus("Nacrt nije moguće spremiti ili otvoriti u ovoj kartici.");}
+  finally{setDraftBusy(false);}
+ }
  useEffect(()=>{let active=true;setLoginHref(projectLoginHref());
   (async()=>{try{const db=createClient();const {data,error}=await db.auth.getSession();
    if(active)setAuthState(error?"error":data.session?"ready":"guest");
+   if(!error&&data.session&&!hasProjectHandoff(new URLSearchParams(window.location.search))){
+    try{
+     const {data:verified,error:verifyError}=await db.auth.getUser();const owner=verified.user?.id;
+     if(!active||verifyError||!owner)return;
+     const key=draftPrefix+owner;
+     const raw=sessionStorage.getItem(key);
+     const saved=readProjectDraft(raw,owner,Date.now());
+     if(raw&&!saved)sessionStorage.removeItem(key);
+     setDraftOwner(owner);setDraftFound(Boolean(saved));
+    }catch{/* Local draft storage is optional and must not interrupt creating a project. */}
+   }
   }catch{if(active)setAuthState("error");}})();
   return()=>{active=false;};
  },[]);
@@ -142,6 +200,7 @@ export default function NoviProjekt(){
  if(pilot){setPilotIntent(true);setType("Kupaonica");setCity("Osijek");setTitle("Adaptacija kupaonice u Osijeku");setArea(pilot.area);setDescription(formatPilotBrief(pilot));}
  const id=params.get("contractor");const ids=(params.get("contractors")||"").split(",").filter(Boolean);if(id){setTargetContractor(id);setSelectedContractors([id]);}else if(ids.length){setSelectedContractors(ids.slice(0,10));}(async()=>{try{const db=createClient();const {data,error}=await db.from("contractor_profiles").select("user_id,company_name,service_areas,services").limit(200);if(error)throw error;if(!active)return;setContractors(data||[]);if(id){const chosen=(data||[]).find(x=>x.user_id===id);if(chosen?.company_name)setTargetName(chosen.company_name);else{setSelectedContractors([]);setMessage("Odabrani izvođač više nije dostupan. Možeš nastaviti bez izravnog odabira.");}}}catch(e){if(active)setMessage(e instanceof Error?"Ne mogu učitati popis izvođača: "+e.message:"Ne mogu učitati popis izvođača.");}})();return()=>{active=false;}},[]);
  async function submit(e:React.FormEvent){
+  draftRevision.current++;
   e.preventDefault();setBusy(true);setMessage("");
   try{
    const cleanTitle=title.trim(),typedCity=cleanCityName(city),cleanDescription=description.trim();
@@ -161,6 +220,7 @@ export default function NoviProjekt(){
     const {data,error}=await db.from("projects").insert({client_id:user.id,title:cleanTitle,property_type:type,city:cleanCity,area_m2:areaValue,budget_eur:budgetValue,description:cleanDescription||null,status:"open"}).select("id").single();
     if(error)throw error;projectId=data.id;
    }
+   if(projectId){try{sessionStorage.removeItem(draftPrefix+user.id);setDraftFound(false);}catch{/* Project has already been created. */}}
    const start=new Date();const rows=preview.map(item=>({project_id:projectId,created_by:user.id,phase:item.phase,title:item.title,weight:item.weight,planned_start:addDays(start,item.days),planned_end:addDays(start,item.days+item.duration),estimated_cost_eur:0}));
    const {error:taskError}=await db.from("project_tasks").insert(rows);
    if(taskError){location.href="/projekt/"+projectId+"?plan=greska";return;}
@@ -224,5 +284,15 @@ export default function NoviProjekt(){
     .project-start-steps li p{color:#516457;margin:0;line-height:1.4;font-size:.88rem}
     @media(max-width:720px){.project-start{grid-template-columns:minmax(0,1fr);gap:12px}.project-start-main :global(.start-primary){width:100%}}
    `}</style>
-  </section>:authState==="error"?<><p role="alert">Ne mogu provjeriti prijavu. Pokušaj ponovno.</p><button type="button" className="light" onClick={()=>window.location.reload()}>Pokušaj ponovno</button></>:<form className="form" onSubmit={submit}><div className="field"><label htmlFor="project-title">Naziv projekta</label><input id="project-title" required minLength={3} maxLength={120} value={title} onChange={e=>setTitle(e.target.value)}/></div><div className="grid2"><div className="field"><label htmlFor="project-type">Vrsta prostora</label><select id="project-type" value={type} onChange={e=>setType(e.target.value)}><option>Stan</option><option>Kuća</option><option>Kupaonica</option><option>Kuhinja</option></select></div><div className="field"><label htmlFor="project-city">Grad</label><input id="project-city" autoComplete="address-level2" required maxLength={100} value={city} onChange={e=>setCity(e.target.value)}/></div></div><div className="grid2"><div className="field"><label htmlFor="project-area">Površina m²</label><input id="project-area" type="number" min="1" max="100000" step="0.1" required value={area} onChange={e=>setArea(e.target.value)}/></div><div className="field"><label htmlFor="project-budget">Budžet €</label><input id="project-budget" type="number" min="0" max="100000000" step="0.01" value={budget} onChange={e=>setBudget(e.target.value)}/></div></div><section className="panel"><h3>Odaberi izvođače (neobavezno)</h3><p className="muted">Možeš poslati isti projekt do 10 izvođača i usporediti njihove ponude. Ako ne odabereš nikoga, projekt ostaje otvoren prema uobičajenom postupku.</p><div className="list">{contractors.filter(c=>!city.trim()||c.service_areas?.some(a=>cityKey(a)===cityKey(city))).map(c=><label key={c.user_id} className="item" style={{display:"flex",gap:10,alignItems:"center"}}><input type="checkbox" checked={selectedContractors.includes(c.user_id)} disabled={!selectedContractors.includes(c.user_id)&&selectedContractors.length>=10} onChange={e=>setSelectedContractors(current=>e.target.checked?[...current,c.user_id]:current.filter(id=>id!==c.user_id))}/><span><strong>{c.company_name}</strong><small className="muted" style={{display:"block"}}>{(c.services||[]).slice(0,4).join(" · ")} · {(c.service_areas||[]).slice(0,4).join(", ")}</small></span></label>)}</div><small className="muted">{selectedContractors.length}/10 odabranih</small></section><div className="field"><label htmlFor="project-description">Opis radova</label><textarea id="project-description" maxLength={3000} value={description} onChange={e=>setDescription(e.target.value)}/></div><div className="panel"><h3>Predloženi plan · {preview.length} zadataka</h3><p className="muted">Planirani rokovi računaju se od danas i služe kao početni raspored, ne kao ugovoreni rokovi izvođača.</p><div className="list">{preview.map((item,index)=><div className="item" key={item.title}><div><strong>{index+1}. {item.title}</strong><p className="muted">{item.phase} · {item.days}.–{item.days+item.duration}. dan</p></div><span className="pill">Trošak još nije procijenjen</span></div>)}</div><p className="muted">Trošak nije unaprijed izmišljen. Za izračun koristi kalkulator s objavljenim cijenama ili dodaj ponudu izvođača.</p><Link className="btn light" href="/kalkulator">Otvori kalkulator cijena</Link></div><button disabled={busy}>{busy?"Kreiram plan…":selectedContractors.length?"Pošalji upit i objavi projekt":"Objavi projekt i izradi plan"}</button>{message&&<div className="notice error" role="alert" aria-live="assertive">{message}{message.startsWith("Prijava je istekla.")&&<> <Link href={loginHref}>Prijavi se ponovno</Link></>}</div>}</form>}</div></div></main>;
+  </section>:authState==="error"?<><p role="alert">Ne mogu provjeriti prijavu. Pokušaj ponovno.</p><button type="button" className="light" onClick={()=>window.location.reload()}>Pokušaj ponovno</button></>:<form className="form" onChange={()=>{draftRevision.current++;setDraftEdited(true);}} onSubmit={submit}>
+   {draftOwner&&<section aria-labelledby="project-local-draft-title" className="panel" style={{padding:14}}>
+    <h2 id="project-local-draft-title" style={{margin:"0 0 6px",fontSize:18}}>Nacrt u ovoj kartici</h2>
+    <p className="muted" style={{margin:"0 0 10px"}}>Spremi unesena polja na najviše 12 sati, samo u ovoj kartici. Ne spremaj osjetljive podatke. Odabir izvođača ne sprema se.</p>
+    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+     <button type="button" className="light" disabled={draftBusy||busy||draftEmpty} onClick={()=>void manageDraft("save")}>{draftFound?"Zamijeni spremljeni nacrt":"Spremi nacrt"}</button>
+     {draftFound&&<><button type="button" className="light" disabled={draftBusy||busy||!draftEmpty} onClick={()=>void manageDraft("restore")}>Učitaj nacrt</button><button type="button" className="light" disabled={draftBusy||busy} onClick={()=>void manageDraft("clear")}>Ukloni nacrt</button></>}
+    </div>
+    {draftFound&&!draftEmpty&&<p className="muted" style={{margin:"6px 0 0"}}>Učitavanje je moguće samo u praznom obrascu.</p>}
+    {draftStatus&&<p role="status" style={{margin:"6px 0 0"}}>{draftStatus}</p>}
+   </section>}<div className="field"><label htmlFor="project-title">Naziv projekta</label><input id="project-title" required minLength={3} maxLength={120} value={title} onChange={e=>setTitle(e.target.value)}/></div><div className="grid2"><div className="field"><label htmlFor="project-type">Vrsta prostora</label><select id="project-type" value={type} onChange={e=>setType(e.target.value)}><option>Stan</option><option>Kuća</option><option>Kupaonica</option><option>Kuhinja</option></select></div><div className="field"><label htmlFor="project-city">Grad</label><input id="project-city" autoComplete="address-level2" required maxLength={100} value={city} onChange={e=>setCity(e.target.value)}/></div></div><div className="grid2"><div className="field"><label htmlFor="project-area">Površina m²</label><input id="project-area" type="number" min="1" max="100000" step="0.1" required value={area} onChange={e=>setArea(e.target.value)}/></div><div className="field"><label htmlFor="project-budget">Budžet €</label><input id="project-budget" type="number" min="0" max="100000000" step="0.01" value={budget} onChange={e=>setBudget(e.target.value)}/></div></div><section className="panel"><h3>Odaberi izvođače (neobavezno)</h3><p className="muted">Možeš poslati isti projekt do 10 izvođača i usporediti njihove ponude. Ako ne odabereš nikoga, projekt ostaje otvoren prema uobičajenom postupku.</p><div className="list">{contractors.filter(c=>!city.trim()||c.service_areas?.some(a=>cityKey(a)===cityKey(city))).map(c=><label key={c.user_id} className="item" style={{display:"flex",gap:10,alignItems:"center"}}><input type="checkbox" checked={selectedContractors.includes(c.user_id)} disabled={!selectedContractors.includes(c.user_id)&&selectedContractors.length>=10} onChange={e=>setSelectedContractors(current=>e.target.checked?[...current,c.user_id]:current.filter(id=>id!==c.user_id))}/><span><strong>{c.company_name}</strong><small className="muted" style={{display:"block"}}>{(c.services||[]).slice(0,4).join(" · ")} · {(c.service_areas||[]).slice(0,4).join(", ")}</small></span></label>)}</div><small className="muted">{selectedContractors.length}/10 odabranih</small></section><div className="field"><label htmlFor="project-description">Opis radova</label><textarea id="project-description" maxLength={3000} value={description} onChange={e=>setDescription(e.target.value)}/></div><div className="panel"><h3>Predloženi plan · {preview.length} zadataka</h3><p className="muted">Planirani rokovi računaju se od danas i služe kao početni raspored, ne kao ugovoreni rokovi izvođača.</p><div className="list">{preview.map((item,index)=><div className="item" key={item.title}><div><strong>{index+1}. {item.title}</strong><p className="muted">{item.phase} · {item.days}.–{item.days+item.duration}. dan</p></div><span className="pill">Trošak još nije procijenjen</span></div>)}</div><p className="muted">Trošak nije unaprijed izmišljen. Za izračun koristi kalkulator s objavljenim cijenama ili dodaj ponudu izvođača.</p><Link className="btn light" href="/kalkulator">Otvori kalkulator cijena</Link></div><button disabled={busy}>{busy?"Kreiram plan…":selectedContractors.length?"Pošalji upit i objavi projekt":"Objavi projekt i izradi plan"}</button>{message&&<div className="notice error" role="alert" aria-live="assertive">{message}{message.startsWith("Prijava je istekla.")&&<> <Link href={loginHref}>Prijavi se ponovno</Link></>}</div>}</form>}</div></div></main>;
 }
