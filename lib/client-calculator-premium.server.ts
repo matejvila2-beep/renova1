@@ -1,3 +1,5 @@
+import "server-only";
+
 // Server-only calculation. This module is never imported by a page or public client component.
 const SOURCE_REGION="Osijek";
 export const PREMIUM_ITEMS=["Skidanje starih pločica – samo rad","Hidroizolacija kupaonice – rad i materijal","Polaganje podnih pločica – samo rad"] as const;
@@ -18,7 +20,7 @@ export function parsePremiumInput(value:unknown):PremiumInput|null{
  const data=value as Partial<PremiumInput>|null;
  if(!data||typeof data!=="object"||!["bath-standard","bath-complex","tile-ready"].includes(data.preset??"")||
     typeof data.areaM2!=="number"||!Number.isFinite(data.areaM2)||data.areaM2<4||data.areaM2>6||
-    Math.abs(data.areaM2*10-Math.round(data.areaM2*10))>1e-8||
+    Math.abs(data.areaM2*100-Math.round(data.areaM2*100))>1e-8||
     (data.format!==undefined&&data.format!=="json"&&data.format!=="csv"))return null;
  return {preset:data.preset as Preset,areaM2:data.areaM2,format:data.format??"json"};
 }
