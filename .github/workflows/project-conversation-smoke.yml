@@ -1,7 +1,13 @@
 name: RENOVA Project Conversation Smoke
 on:
   push:
-    branches: [internal-renova-project-conversation-smoke]
+    branches: [internal-renova-project-conversation]
+  pull_request:
+    paths:
+      - 'tests/project-conversation/**'
+      - '.github/workflows/project-conversation-smoke.yml'
+      - 'app/projekt/**'
+      - 'app/dashboard/page.tsx'
 permissions:
   contents: read
 jobs:
