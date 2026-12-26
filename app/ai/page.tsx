@@ -24,21 +24,35 @@ export default function AI() {
   const [selectedProject, setSelectedProject] = useState("");
   const [saving, setSaving] = useState(false);
   const [accessChecked, setAccessChecked] = useState(false);
+  const [studio, setStudio] = useState<"checking"|"available"|"unavailable"|"error">("checking");
+  const [accessFailed, setAccessFailed] = useState(false);
+  const [accessAttempt, setAccessAttempt] = useState(0);
   const [signedIn, setSignedIn] = useState(false);
   const [canGenerateImages, setCanGenerateImages] = useState(false);
 
   useEffect(() => {
     let active = true;
+    setStudio("checking");setAccessChecked(false);setAccessFailed(false);setCanGenerateImages(false);
     async function loadProjects() {
+      const response = await fetch("/api/ai/visualize", { method:"GET", cache:"no-store" });
+      const status = await response.json();
+      if(!active)return;
+      if(!response.ok||typeof status?.available!=="boolean"){setStudio("error");return;}
+      setStudio(status.available?"available":"unavailable");
+      if(!status.available)return;
       const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user }, error:authError } = await supabase.auth.getUser();
+      if(!active)return;
+      if(authError&&authError.name!=="AuthSessionMissingError"&&authError.status!==401){setAccessFailed(true);setAccessChecked(true);return;}
       if (!user) { setSignedIn(false); setAccessChecked(true); return; }
       setSignedIn(true);
-      const { data: subscription } = await supabase
+      const { data: subscription, error: subscriptionError } = await supabase
         .from("contractor_subscriptions")
         .select("plan,status")
         .eq("contractor_id", user.id)
         .maybeSingle();
+      if(!active)return;
+      if(subscriptionError){setAccessFailed(true);setAccessChecked(true);return;}
       setCanGenerateImages(
         ["start", "pro", "business"].includes(subscription?.plan || "") &&
         subscription?.status === "active"
@@ -60,9 +74,9 @@ export default function AI() {
         setSelectedProject(data[0]?.id || "");
       }
     }
-    loadProjects().catch(() => { if (active) setAccessChecked(true); });
+    loadProjects().catch(() => { if (active) setStudio("error"); });
     return () => { active = false; };
-  }, []);
+  }, [accessAttempt]);
 
   useEffect(() => {
     if (!preview) return;
@@ -90,8 +104,8 @@ export default function AI() {
   }
 
   async function visualize() {
-    if (!canGenerateImages) {
-      setError("AI generiranje slika dostupno je uz aktivan plaćeni RENOVA paket. Odaberi paket za nastavak.");
+    if (studio!=="available"||!canGenerateImages) {
+      setError("Izrada vizualizacije trenutačno nije dostupna ovom računu.");
       return;
     }
     if (!file) {
@@ -174,25 +188,32 @@ export default function AI() {
       <div className="wrap">
         <nav className="nav">
           <Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link>
-          <div style={{display:"flex",gap:12,alignItems:"center",flexWrap:"wrap"}}><Link href="/dashboard">Moje renovacije</Link><Link href="/pretplata">Paketi</Link></div>
+          <div style={{display:"flex",gap:12,alignItems:"center",flexWrap:"wrap"}}><Link href="/dashboard">Moje renovacije</Link><Link href="/inspiracija">Inspiracija</Link></div>
         </nav>
 
         <header className="pagehead">
           <div className="eyebrow">RENOVA AI Studio</div>
           <h1>Vidi kako prostor može izgledati.</h1>
-          <p className="muted">Učitaj fotografiju postojeće prostorije, odaberi stil i prepusti AI-ju da predloži novi izgled — uz očuvanje rasporeda i arhitekture prostora.</p>
+          <p className="muted">{studio==="available"&&canGenerateImages?"Odaberi fotografiju prostora i stil za prijedlog novog izgleda. Vizualizacija nije tehnički plan.":"Pripremi ideje i okvirni budžet za svoju renovaciju."}</p>
         </header>
 
-        {!accessChecked ? (
-          <div className="panel" role="status">Provjeravam tvoj RENOVA paket…</div>
+        {studio==="checking" ? (
+          <div className="panel" role="status">Provjeravam dostupnost AI Studija…</div>
+        ) : studio==="unavailable" ? (
+          <section className="panel" aria-labelledby="ai-availability">
+            <h2 id="ai-availability">AI Studio trenutačno nije dostupan</h2>
+            <p className="muted">Za pripremu renovacije možeš pregledati ideje ili sastaviti okvirni budžet. Za to ne trebaš učitavati fotografije.</p>
+            <div style={{display:"flex",gap:12,flexWrap:"wrap"}}><Link className="btn" href="/inspiracija">Pogledaj inspiraciju</Link><Link className="btn light" href="/kalkulator">Otvori kalkulator</Link></div>
+          </section>
+        ) : studio==="error" || accessFailed ? (
+          <div className="panel"><p role="alert">Dostupnost AI Studija nije potvrđena. Pokušaj ponovno.</p><button type="button" className="light" onClick={()=>setAccessAttempt(x=>x+1)}>Pokušaj ponovno</button></div>
+        ) : !accessChecked ? (
+          <div className="panel" role="status">Provjeravam pristup tvog računa…</div>
         ) : !canGenerateImages ? (
-          <section className="panel" style={{maxWidth:760,margin:"0 auto",textAlign:"center",padding:"clamp(24px,5vw,48px)"}}>
-            <div className="eyebrow">RENOVA AI Studio · PREMIUM</div>
-            <div style={{fontSize:42,margin:"12px 0"}}>✦</div>
-            <h2>Oslobodi AI vizualizacije svog prostora.</h2>
-            <p className="muted" style={{maxWidth:540,margin:"12px auto 22px"}}>AI generiranje slika dostupno je korisnicima s aktivnim plaćenim RENOVA paketom. Besplatni paket i probno razdoblje ne uključuju generiranje slika. Odaberi paket i otključaj vizualizacije.</p>
-            {signedIn ? <Link className="btn" href="/pretplata">Pogledaj pakete i nadogradi ↗</Link> : <Link className="btn" href="/prijava?next=%2Fai">Prijavi se ↗</Link>}
-            <p className="muted" style={{fontSize:12,marginTop:16}}>Tvoj račun i projekti ostaju dostupni i bez AI vizualizacija.</p>
+          <section className="panel">
+            <h2>{signedIn?"Izrada vizualizacije nije dostupna ovom računu":"Prijavi se za provjeru pristupa"}</h2>
+            <p className="muted">{signedIn?"Ideje za prostor i kalkulator troškova ostaju dostupni bez AI vizualizacije.":"Nakon prijave vratit ćeš se u Studio, gdje možeš provjeriti pristup svog računa."}</p>
+            {signedIn?<Link className="btn" href="/inspiracija">Pogledaj inspiraciju</Link>:<Link className="btn" href="/prijava?next=%2Fai">Prijavi se ↗</Link>}
           </section>
         ) : (
         <div className="grid2" style={{ alignItems: "start", gap: 22 }}>
