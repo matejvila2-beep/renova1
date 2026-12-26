@@ -24,6 +24,8 @@ const {GET,POST}=new Function("NextResponse","cookies","createServerClient","cal
  });
 const get=()=>GET(new Request(url));
 const post=(origin=base,body)=>POST(new Request(url,{method:"POST",headers:{origin},body}));
+const adaptedPost=()=>POST(new Request(url,{method:"POST",headers:{origin:base,"content-length":"0"},duplex:"half",
+  body:new ReadableStream({start(controller){controller.close();}})}));
 (async()=>{
  enabled=false;assert.equal((await post()).status,503);assert.deepEqual(await(await get()).json(),{status:"unavailable"});assert.equal(provider,0);
  enabled=true;guest=true;assert.equal((await post()).status,401);assert.equal(provider,0);
@@ -34,6 +36,8 @@ const post=(origin=base,body)=>POST(new Request(url,{method:"POST",headers:{orig
  verified=true;const offer=await get();assert.equal(offer.headers.get("cache-control"),"private, no-store");
  assert.deepEqual(await offer.json(),{status:"test",offer:{amountMinor:990,currency:"EUR",accessDays:30}});
  bind=false;assert.equal((await post()).status,409);
- bind=true;assert.deepEqual(await(await post()).json(),{status:"test",url:"https://checkout.stripe.com/c/pay/cs_test_fixture"});
+ bind=true;const expected={status:"test",url:"https://checkout.stripe.com/c/pay/cs_test_fixture"};
+ assert.deepEqual(await(await post()).json(),expected);
+ assert.deepEqual(await(await adaptedPost()).json(),expected);
  console.log("Checkout route denies guest/contractor/cross-origin/body override; verifies offer, binds trusted user and reservation before redirect.");
 })().catch(err=>{console.error(err);process.exitCode=1;});

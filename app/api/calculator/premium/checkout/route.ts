@@ -33,11 +33,23 @@ export async function GET(request:Request){
     return json("test",200,{offer:{amountMinor,currency:"EUR",accessDays:30}});
   }catch{return json("unavailable");}
 }
+async function isEmptyBody(request:Request){
+  const length=request.headers.get("content-length");
+  if((length!==null&&length!=="0")||request.headers.has("transfer-encoding"))return false;
+  if(!request.body)return true;
+  const reader=request.body.getReader();
+  try{
+    const first=await reader.read();
+    if(first.done)return true;
+    await reader.cancel();
+    return false;
+  }catch{return false;}finally{reader.releaseLock();}
+}
 export async function POST(request:Request){
   try{
     const auth=await authorize(request);
     if(auth.status!=="eligible")return json(auth.status,auth.status==="guest"?401:auth.status==="ready"?409:503);
-    if(request.headers.get("origin")!==auth.config.origin||request.body)return json("invalid",403);
+    if(request.headers.get("origin")!==auth.config.origin||!await isEmptyBody(request))return json("invalid",403);
     const {stripe,db}=calculatorBillingClients(auth.config);
     const amount=await verifiedCalculatorPrice(stripe,auth.config);
     const order=await db.rpc("reserve_client_calculator_test_order",{p_user:auth.id,p_price:auth.config.priceId,p_amount:amount});
