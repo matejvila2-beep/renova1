@@ -6,6 +6,13 @@ on:
       - 'app/sitemap.ts'
       - 'app/robots.ts'
       - 'app/home.tsx'
+      - 'app/globals.css'
+      - 'app/skip-public-navigation.tsx'
+      - 'app/kalkulator/page.tsx'
+      - 'app/inspiracija/page.tsx'
+      - 'app/izvodaci/page.tsx'
+      - 'app/o-nama/page.tsx'
+      - 'app/pretplata/page.tsx'
       - 'app/page.tsx'
       - 'app/**/layout.tsx'
       - 'lib/public-navigation.ts'
@@ -27,13 +34,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm install --no-audit --no-fund
+      - run: npm install --no-audit --no-fund --no-save playwright@1.66.1
+      - run: npx playwright install --with-deps chromium
       - run: node tests/marketing/navigation.cjs
       - run: npm run build
       - run: |
           npm run start -- --hostname 127.0.0.1 --port 3100 >/tmp/marketing.log 2>&1 &
           for i in {1..30}; do curl -fsS http://127.0.0.1:3100/robots.txt >/dev/null && break; sleep 2; done
-          node tests/marketing/metadata-smoke.cjs || { cat /tmp/marketing.log; exit 1; }
+          (node tests/marketing/metadata-smoke.cjs && node tests/marketing/keyboard.cjs) || { cat /tmp/marketing.log; exit 1; }
   pageview-policy:
     runs-on: ubuntu-24.04
     timeout-minutes: 8

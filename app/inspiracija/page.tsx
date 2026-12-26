@@ -41,7 +41,7 @@ export default function InspiracijaPage() {
         <nav className="nav"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><div className="navlinks"><Link href="/kalkulator">Kalkulator</Link><Link href="/izvodaci">Izvođači</Link><Link className="btn" href="/dashboard">Moje renovacije ↗</Link></div></nav>
         <header className="inspiration-hero">
           <div className="eyebrow">RENOVA / INSPIRACIJA</div>
-          <h1>Pronađi ideju.<br /><span>Stvori svoj prostor.</span></h1>
+          <h1 id="glavni-sadrzaj" tabIndex={-1}>Pronađi ideju.<br /><span>Stvori svoj prostor.</span></h1>
           <p>Otkrij stilove, spremi favorite i pretvori ono što ti se sviđa u konkretan plan renovacije.</p>
           <div className="inspiration-hero-actions"><Link className="btn lime" href="/novi-projekt">Pokreni projekt prema svojoj ideji ↗</Link><span>{ideas.length} ideja za početak</span></div>
         </header>
