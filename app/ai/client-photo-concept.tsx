@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 type Line={label:string;minEur:number|null;maxEur:number|null;sourceUrl:string|null;observedOn:string|null;sourceScope:string|null};
-type Result={mode:"fixture";image:string;options:{preset:string;title:string;budgetStatus:string;estimate:{phases:{title:string;lines:Line[]}[]}}[]};
+type Result={mode:"fixture"|"sandbox";image:string;options:{preset:string;title:string;budgetStatus:string;estimate:{phases:{title:string;lines:Line[]}[]}}[]};
 const endpoint="/api/ai/client-photo-concept";
 const euro=new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR"});
 const selectedMime=new Set(["image/jpeg","image/png","image/webp"]);
@@ -23,11 +23,11 @@ async function localJpeg(file:File){
  }finally{bitmap.close();}
 }
 export default function ClientPhotoConcept(){
- const [ready,setReady]=useState(false),[busy,setBusy]=useState(false),[result,setResult]=useState<Result|null>(null),[message,setMessage]=useState("");
+ const [mode,setMode]=useState<"fixture"|"sandbox"|null>(null),[busy,setBusy]=useState(false),[result,setResult]=useState<Result|null>(null),[message,setMessage]=useState("");
  const [file,setFile]=useState<File|null>(null),[preview,setPreview]=useState(""),[area,setArea]=useState("5"),[budget,setBudget]=useState(""),[scope,setScope]=useState("bath-standard"),[consent,setConsent]=useState(false);
- useEffect(()=>{const abort=new AbortController();fetch(endpoint,{signal:abort.signal,cache:"no-store"}).then(r=>r.json()).then(b=>{if(!abort.signal.aborted)setReady(b.status==="ready");}).catch(()=>{});return()=>abort.abort();},[]);
+ useEffect(()=>{const abort=new AbortController();fetch(endpoint,{signal:abort.signal,cache:"no-store"}).then(r=>r.json()).then(b=>{if(!abort.signal.aborted)setMode(b.status==="ready"&&(b.mode==="fixture"||b.mode==="sandbox")?b.mode:null);}).catch(()=>{});return()=>abort.abort();},[]);
  useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview);},[preview]);
- if(!ready)return null;
+ if(!mode)return null;
  function choose(next:File|null){
   setResult(null);setConsent(false);setMessage("");
   if(next&&(!selectedMime.has(next.type)||next.size<1||next.size>12_000_000)){
@@ -44,15 +44,15 @@ export default function ClientPhotoConcept(){
    form.set("image",jpeg,"room.jpg");form.set("room","bathroom");form.set("area",area);
    form.set("budget",budget);form.set("scope",scope);form.set("consent","1");
    const r=await fetch(endpoint,{method:"POST",body:form,cache:"no-store"});
-   if(r.status===401||r.status===403){setReady(false);return;}
-   if(!r.ok){setMessage("Probni koncept trenutačno nije dostupan ili slika i unos nisu valjani.");return;}
-   const b=await r.json();if(b.status!=="ready"||b.mode!=="fixture"||!b.image?.startsWith("data:image/jpeg;base64,"))throw Error();
+   if(r.status===401||r.status===403){setMode(null);return;}
+   if(!r.ok){const b=await r.json().catch(()=>({}));setMessage(b.status==="test_quota"?"Današnji jedini probni pokušaj već je iskorišten.":b.status==="synthetic_photo_required"?"Za ovu probu dopuštena je samo odobrena sintetička fotografija.":"Probni koncept trenutačno nije dostupan ili slika i unos nisu valjani.");return;}
+   const b=await r.json();if(b.status!=="ready"||b.mode!==mode||!b.image?.startsWith("data:image/jpeg;base64,"))throw Error();
    setResult(b);
   }catch{setMessage("Fotografija se nije mogla obraditi ili probni koncept nije dostupan.");}finally{setBusy(false);}
  }
  return <section className="card" aria-labelledby="client-photo-title" style={{marginTop:16}}>
   <h2 id="client-photo-title">Probni koncept iz fotografije i budžeta</h2>
-  <p>Izolirani primjer za kupaonicu u Osijeku, s 4–6 m² poda. U ovoj provjeri slika rezultata je unaprijed pripremljena simulacija, ne rezultat stvarnog AI modela. Cijene su djelomične i nisu provjera ponuda uživo.</p>
+  <p>Izolirani primjer za kupaonicu u Osijeku, s 4–6 m² poda. {mode==="fixture"?"U ovoj provjeri slika rezultata je unaprijed pripremljena simulacija, ne rezultat stvarnog AI modela.":"Odobrena tehnička proba može obraditi isključivo točno određenu sintetičku sliku, jednom dnevno."} Cijene su djelomične i nisu provjera ponuda uživo.</p>
   <form onSubmit={e=>{e.preventDefault();void request();}}>
   <fieldset disabled={busy} style={{display:"grid",gap:12,maxWidth:520}}>
    <label>Prostorija <select name="room" value="bathroom" onChange={()=>{}}><option value="bathroom">Kupaonica</option></select></label>
@@ -61,12 +61,12 @@ export default function ClientPhotoConcept(){
    <label>Budžet u eurima <input required inputMode="decimal" maxLength={8} value={budget} onChange={e=>{setBudget(e.target.value);setResult(null);}} /></label>
    <label>Fotografija kupaonice <input required type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>choose(e.target.files?.[0]??null)} /></label>
    {preview&&<img src={preview} alt="Lokalni pregled odabrane fotografije" style={{maxWidth:"100%",maxHeight:240,objectFit:"contain"}}/>}
-   <p>Odaberi fotografiju bez ljudi, dokumenata, adrese ili osobnih podataka. Prije slanja uklanjamo metapodatke i izvorni naziv. Fotografija se u ovom testu ne sprema niti šalje stvarnom AI pružatelju ili tražilici.</p>
+   <p>{mode==="fixture"?"Odaberi sintetičku fotografiju bez osobnih podataka. Lokalna simulacija ne kontaktira stvarni AI niti tražilicu.":"Odaberi isključivo unaprijed odobrenu sintetičku fotografiju. Očišćena slika i opis zahvata šalju se probnom AI modelu preko Vercel AI Gatewaya. Budžet, izvorni naziv i metapodaci ne šalju se modelu. Ne šaljemo ništa tražilici niti spremamo sliku u RENOVI."}</p>
    <label><input required type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} /> Potvrđujem da dopuštam obradu ove fotografije za probni koncept.</label>
    <button type="submit" disabled={!file||!consent} className="btn">{busy?"Pripremam probu…":"Prikaži probni koncept"}</button>
   </fieldset></form>
   <p role="status">{message}</p>
-  {result&&<div><h3>Simulirani vizualni koncept</h3><p>Ovo nije stvarna AI obrada tvoje fotografije, tehnički nacrt ni jamstvo izvedivosti. Slika ne potvrđuje da se takav izgled može ostvariti u tvom budžetu.</p>
+  {result&&<div><h3>{result.mode==="fixture"?"Simulirani vizualni koncept":"Probni AI vizualni koncept"}</h3><p>{result.mode==="fixture"?"Ovo nije stvarna AI obrada tvoje fotografije. ":""}Koncept nije tehnički nacrt ni jamstvo izvedivosti. Slika ne potvrđuje da se takav izgled može ostvariti u tvom budžetu.</p>
    <img src={result.image} alt="Sintetički primjer vizualnog koncepta" style={{width:"100%",maxWidth:650,height:"auto"}} />
    <h3>Što možeš provjeriti prema budžetu</h3>
    {result.options.map(option=><details key={option.preset} style={{marginBottom:12}}><summary style={{cursor:"pointer",minHeight:44}}>{option.title}</summary>
