@@ -52,3 +52,17 @@ export function estimateCalculatorTiming(preset: TimingPreset, area: string, has
   if (hasUnknowns || squareMeters < 4 || squareMeters > 6) return {kind:"site-check"} as const;
   return {kind:"range", calendarDays:timingPresets[preset].calendarDays, squareMeters} as const;
 }
+
+export function estimateLaminateTiming(area: string, requiresPrep: boolean, acclimated: boolean) {
+  const size = readCalculatorQuantity(area, "m²");
+  if (size === null) return {kind:"empty"} as const;
+  if (requiresPrep || size < 20 || size > 30) return {kind:"site-check"} as const;
+  return {kind:"range",workdays:[1, 2],acclimationHours:acclimated?0:48} as const;
+}
+
+export function estimatePaintTiming(area: string, requiresPrep: boolean) {
+  const size = readCalculatorQuantity(area, "m²");
+  if (size === null) return {kind:"empty"} as const;
+  if (requiresPrep || size > 20) return {kind:"site-check"} as const;
+  return {kind:"range",workdays:[1, 2]} as const;
+}

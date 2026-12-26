@@ -71,7 +71,7 @@ export default function Kalkulator(){
    <section className="section calc-no-print"><h2>Kako čitati procjenu</h2><div className="list"><div className="item"><div><strong>Raspon, ne obećanje cijene</strong><p className="muted">Ukupni iznos je zbroj donjih i gornjih granica iz objavljenih izvora. Konačnu cijenu potvrđuje izvođač nakon pregleda prostora.</p></div></div><div className="item"><div><strong>Regionalna i nacionalna cijena nisu isto</strong><p className="muted">Lokalni podaci imaju jasno označeno područje. Nacionalni podaci služe samo kao usporedba.</p></div></div><div className="item"><div><strong>Uzorak je važan</strong><p className="muted">Jedan javni izvor nije isto što i deset prihvaćenih ponuda. Zato prikazujemo broj uzoraka i razinu pouzdanosti.</p></div></div></div></section>
   <section className="panel calc-no-print" aria-labelledby="calc-next-title" style={{marginTop:22}}>
    <div className="eyebrow">Sljedeći korak</div><h2 id="calc-next-title">Od procjene do projekta</h2>
-   <p className="muted">{projectCity?<>Prenijet ćemo grad <strong>{projectCity}</strong>. </>:null}Procjena ostaje u kalkulatoru. Ako je želiš zadržati, spremi je kao PDF prije nastavka. U projektu sam postavljaš budžet.</p>
+   <p className="muted">{projectCity?<>Prenijet ćemo grad <strong>{projectCity}</strong>. </>:null}Iznos procjene ne prenosi se u projekt. Ako je želiš zadržati, spremi je kao PDF prije nastavka. U projektu sam postavljaš budžet.</p>
    <Link className="btn lime" href={projectHref}>Pripremi projekt ↗</Link>
   </section>
  </div></main>;

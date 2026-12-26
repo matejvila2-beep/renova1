@@ -20,3 +20,6 @@
 .sample>strong {display:block;margin-top:8px}
 .sample p,.sample ul {margin:6px 0 10px}
 @media(max-width:680px){.layout,.premium {grid-template-columns:minmax(0,1fr)}}
+.extra {margin-top:18px;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.extra>summary {font-weight:700;color:var(--green);cursor:pointer}
+.extra[open]>summary {margin-bottom:14px}

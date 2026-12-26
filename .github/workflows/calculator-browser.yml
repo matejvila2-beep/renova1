@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
       NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm install --no-audit --no-fund --no-save playwright@1.58.2
+      - run: npm install --no-audit --no-fund --no-save playwright@1.66.1
       - run: npx playwright install --with-deps chromium
       - run: |
           npm run dev -- --hostname 127.0.0.1 --port 3100 >/tmp/calculator.log 2>&1 &

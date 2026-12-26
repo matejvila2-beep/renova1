@@ -2,6 +2,7 @@
 import {useState} from "react";
 import {estimateCalculatorTiming,timingPresets,type TimingPreset} from "@/lib/calculator-planning";
 import styles from "./planning.module.css";
+import ExtraDuration from "./extra-duration";
 
 export default function DurationPreview(){
  const [preset,setPreset]=useState<TimingPreset>("bath-standard");
@@ -24,6 +25,7 @@ export default function DurationPreview(){
      <details><summary>Kako je raspon procijenjen?</summary><p>Orijentir iz objavljenih primjera izvođača i tehničkih uputa, ne izmjereni hrvatski prosjek. Materijali i stvarni uvjeti mogu produljiti rok.</p><ul><li><a href="https://keramicarosijek.com/blog-koliko-traje-renovacija-kupaonice.html" target="_blank" rel="noreferrer">Keramičar Osijek · faze i rokovi</a></li><li><a href="https://skobic-keramika.hr/blog/adaptacija-kupaonice" target="_blank" rel="noreferrer">Škobić · standardna adaptacija</a></li><li><a href="https://avantgard-homes.com/adaptacija-kupaonice/" target="_blank" rel="noreferrer">Avantgard · zahtjevniji radovi</a></li><li><a href="https://cdnmedia.mapei.com/docs/librariesprovider37/products-documents/1_00074_keraflex-maxi-s1_hr-hr_727624276a91410f8167db8f66955c67.pdf?sfvrsn=957ce15e_0#page=4" target="_blank" rel="noreferrer">Mapei · primjer čekanja prije fugiranja</a></li></ul></details>
     </div>
    </div>
+   <ExtraDuration/>
    <div className={styles.premium} aria-labelledby="calc-premium-title">
     <div><span className={styles.badge}>Premium · u pripremi</span><h3 id="calc-premium-title">Cijeli plan, fazu po fazu</h3><p>Za usporedbu ponuda nije dovoljan samo ukupan iznos. Detaljni plan pokazuje gdje treba provjeriti što je uključeno, gdje nastaje čekanje i koje stavke još nemaju potvrđenu cijenu.</p><p className={styles.availability}>Kupnja još nije dostupna. Osnovni kalkulator i ispis ostaju besplatni.</p></div>
     <div className={styles.sample}><span className="calc-tag">Besplatan uvid · prva faza</span><strong>{detail.phase}</strong><p>{detail.phasePreview}</p><details><summary>Pogledaj što donosi Premium</summary><ul><li>Redoslijed od pripreme do primopredaje</li><li>Rad odvojeno od tehnološkog čekanja</li><li>Troškovnik po fazama uz izvore i otvorene stavke</li><li>Popis pitanja za provjeru ponude</li></ul></details></div>
