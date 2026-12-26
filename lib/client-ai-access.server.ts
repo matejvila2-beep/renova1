@@ -3,7 +3,7 @@ import {cookies} from "next/headers";
 import {createServerClient} from "@supabase/ssr";
 type Status="unavailable"|"guest"|"locked"|"ready";
 type Access={status:Exclude<Status,"ready">}|{status:"ready";origin:string;mode:"loopback"|"gateway";userId:string;db:ReturnType<typeof createServerClient>};
-function testConfig(request:Request){
+function testConfig(request:Request,purpose:"planner"|"photo"){
  const env=process.env;
  if(env.RENOVA_CLIENT_AI_PLAN_TEST_READY!=="true"||env.VERCEL_ENV==="production")return null;
  const app=env.RENOVA_CLIENT_AI_PLAN_TEST_ORIGIN;
@@ -17,15 +17,15 @@ function testConfig(request:Request){
      processUrl.protocol==="http:"&&["127.0.0.1","localhost"].includes(processUrl.hostname)&&processUrl.port===origin.port&&
      db.protocol==="http:"&&db.hostname==="127.0.0.1")return {database,key,origin:app,mode:"loopback" as const};
 
-  if(env.VERCEL_ENV==="preview"&&env.RENOVA_CLIENT_AI_PLAN_GATEWAY_READY==="true"&&env.AI_GATEWAY_API_KEY?.trim()&&
+  if(env.VERCEL_ENV==="preview"&&(purpose==="photo"||(env.RENOVA_CLIENT_AI_PLAN_GATEWAY_READY==="true"&&env.AI_GATEWAY_API_KEY?.trim()))&&
      processUrl.origin===app&&processUrl.protocol==="https:"&&processUrl.hostname.endsWith(".vercel.app")&&
      processUrl.hostname!=="renova-platform-eta.vercel.app"&&db.protocol==="https:"&&db.hostname.endsWith(".supabase.co"))
     return {database,key,origin:app,mode:"gateway" as const};
  }catch{return null;}
  return null;
 }
-export async function authorizeClientPlan(request:Request):Promise<Access>{
- const config=testConfig(request);
+export async function authorizeClientPlan(request:Request,purpose:"planner"|"photo"="planner"):Promise<Access>{
+ const config=testConfig(request,purpose);
  if(!config)return {status:"unavailable"};
  try{
   const jar=await cookies();
