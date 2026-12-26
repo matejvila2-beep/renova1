@@ -32,7 +32,7 @@ assert.equal(ok(await owner.auth.rpc("has_client_calculator_premium",{p_livemode
 assert.equal(ok(await owner.auth.rpc("has_inspiration_plan_premium",{p_livemode:true})),false);
 const target=new URL("/api/inspiration/premium/plan",app);
 const request=(account,method="GET",input={room:"bathroom",scope:"renovation"},origin=app.origin)=>fetch(target,{
- method,headers:{...(account&&{cookie:account.cookie}),...(method==="POST"&&{origin,"content-type":"application/json"})},
+ signal:AbortSignal.timeout(10_000),method,headers:{...(account&&{cookie:account.cookie}),...(method==="POST"&&{origin,"content-type":"application/json"})},
  ...(method==="POST"&&{body:JSON.stringify(input)})
 });
 for(const [who,status,code] of [[null,"guest",401],[calculatorOnly,"locked",403],[free,"locked",403],[trade,"locked",403]]){
@@ -49,12 +49,15 @@ assert.equal((await request(owner,"POST",{room:"kitchen",scope:"renovation",deta
 assert.equal((await request(owner,"POST",{room:"kitchen",scope:"renovation"},"https://other.invalid")).status,403);
 const revoke=()=>sql(`update renova_private.inspiration_plan_test_entitlements set status='revoked' where user_id='${owner.id}';`);
 if(process.env.CHECK_INSPIRATION_BROWSER==="true"){
+ console.log("Direct signed-in HTTP and scope checks passed; exercising released mobile UI.");
  const {chromium,expect}=await import("@playwright/test");
  const browser=await chromium.launch();
  const pageUrl=new URL("/inspiracija",app).href;
  try{
   async function signedIn(who){
    const context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+   context.setDefaultTimeout(15_000);
+   context.setDefaultNavigationTimeout(20_000);
    await context.route("**/*",route=>["127.0.0.1","localhost"].includes(new URL(route.request().url()).hostname)?route.continue():route.abort());
    await context.addCookies(who.cookie.split("; ").map(part=>{
     const ix=part.indexOf("=");return {name:part.slice(0,ix),value:decodeURIComponent(part.slice(ix+1)),url:app.origin};
@@ -87,6 +90,7 @@ if(process.env.CHECK_INSPIRATION_BROWSER==="true"){
   await expect(title).toBeVisible();
   await expect(phase).toBeVisible();
   assert.equal(ownerPosts,1);
+  console.log("Mobile owner rendered a plan from an explicit HTTP POST; revoking the fixture.");
 
   revoke();
   const revokedPost=ownerView.page.waitForResponse(r=>r.request().method()==="POST"&&r.url()===target.href);
@@ -116,7 +120,7 @@ if(process.env.CHECK_INSPIRATION_BROWSER==="true"){
    assert.equal(posts,0);
    // Direct browser invocation also must be denied, not just hidden from the UI.
    const denied=await view.page.evaluate(async endpoint=>{
-    const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},
+    const response=await fetch(endpoint,{signal:AbortSignal.timeout(10_000),method:"POST",headers:{"Content-Type":"application/json"},
      body:JSON.stringify({room:"bathroom",scope:"renovation"})});
     return {code:response.status,body:await response.json()};
    },target.pathname);
