@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
+import {execFileSync} from "node:child_process";
 import {createClient} from "@supabase/supabase-js";
 import {chromium,expect} from "@playwright/test";
 
@@ -17,7 +18,7 @@ async function account(name,role){
  return {id:user.id,email,password,db};
 }
 async function project(owner,title,status){
- return ok(await ops.from("projects").insert({client_id:owner.id,title,property_type:"Kupaonica",city:"Osijek",area_m2:7,status}).select("id").single(),title).id;
+ return ok(await owner.db.from("projects").insert({client_id:owner.id,title,property_type:"Kupaonica",city:"Osijek",area_m2:7,status}).select("id").single(),title).id;
 }
 
 const client=await account("PackageClient","client");
@@ -25,7 +26,11 @@ const contractor=await account("PackageContractor","contractor");
 const legacy=await account("PackageLegacy","contractor");
 const title="Synthetic visible project for plan smoke";
 await project(client,title,"open");
-ok(await ops.from("contractor_subscriptions").update({plan:"pro",status:"active",billing_interval:"month"}).eq("contractor_id",legacy.id).select("plan").single(),"Seed synthetic non-free legacy row, not evidence of Pro entitlement");
+assert.match(legacy.id,/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
+execFileSync("docker",["exec","-i","supabase_db_renova-dashboard-ui","psql","-X","-q","-U","postgres","-v","ON_ERROR_STOP=1"],{
+ input:`update public.contractor_subscriptions set plan='pro',status='active',billing_interval='month' where contractor_id='${legacy.id}';`,
+ stdio:["pipe","ignore","inherit"]
+});
 const browser=await chromium.launch();
 const start=async(person)=>{
  const context=await browser.newContext({viewport:{width:393,height:852}});
