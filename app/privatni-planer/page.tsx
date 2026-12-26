@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {createClient} from "@/lib/supabase/client";
 
 type Item={id:string;item_type:"note"|"task";title:string;body:string;due_at:string|null;is_done:boolean};
@@ -21,7 +21,7 @@ export default function PrivatniPlaner(){
  },[]);
  function showView(next:boolean){
   if(next===completed)return;
-  setState("loading");setCompleted(next);setConfirmId(null);setHistoryPage(0);
+  focusResults.current=true;setState("loading");setCompleted(next);setConfirmId(null);setHistoryPage(0);
   const target=new URL(location.href);
   target.hash=next?"dovrseno":"";
   window.history.replaceState(window.history.state,"",target);
@@ -34,6 +34,11 @@ export default function PrivatniPlaner(){
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
  const [status,setStatus]=useState("");
+ const focusResults=useRef(false);
+ useEffect(()=>{
+  if(state==="ready"&&focusResults.current){focusResults.current=false;document.getElementById("planner-list-title")?.focus();}
+ },[state]);
+ function goToHistoryPage(index:number){focusResults.current=true;setState("loading");setHistoryPage(index);}
  useEffect(()=>{
   let active=true;
   const controller=new AbortController();
@@ -88,7 +93,7 @@ export default function PrivatniPlaner(){
   try{
    const {data,error}=await createClient().from("user_workspace_items").update({is_done:!item.is_done}).eq("id",item.id).select(fields).single();
    if(error||!data)throw Error();
-   if(completed){setItems(current=>current.filter(row=>row.id!==item.id));setRetry(value=>value+1);}else setItems(current=>current.map(row=>row.id===item.id?data as Item:row));setStatus(item.is_done?"Zadatak je ponovno otvoren.":"Zadatak je dovršen.");
+   if(completed){focusResults.current=true;setState("loading");setItems(current=>current.filter(row=>row.id!==item.id));setRetry(value=>value+1);}else setItems(current=>current.map(row=>row.id===item.id?data as Item:row));setStatus(item.is_done?"Zadatak je ponovno otvoren.":"Zadatak je dovršen.");
   }catch{setError("Status zadatka nije promijenjen.");}finally{setBusy(false);}
  }
  async function remove(item:Item){
@@ -99,7 +104,7 @@ export default function PrivatniPlaner(){
    if(error||!data)throw Error();
    setItems(current=>current.filter(row=>row.id!==item.id));
    if(editId===item.id){setEditId(null);setDraft(blank);}
-   if(completed)setRetry(value=>value+1);
+   if(completed){focusResults.current=true;setState("loading");setRetry(value=>value+1);}
    setConfirmId(null);setStatus("Stavka je obrisana.");
   }catch{setError("Stavka nije obrisana.");}finally{setBusy(false);}
  }
@@ -120,7 +125,7 @@ export default function PrivatniPlaner(){
      <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="submit" disabled={busy}>{editId?"Spremi promjene":"Spremi stavku"}</button>{editId&&<button type="button" className="light" disabled={busy} onClick={()=>{setEditId(null);setDraft(blank);}}>Odustani od uređivanja</button>}</div>
     </form>
    </section>
-   <section className="section" aria-labelledby="planner-list-title"><h2 id="planner-list-title">Moje stavke</h2>
+   <section className="section" aria-labelledby="planner-list-title"><h2 id="planner-list-title" tabIndex={-1}>Moje stavke</h2>
     <div role="group" aria-label="Prikaz stavki" style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:12}}>
      <button type="button" className={completed?"light":undefined} aria-pressed={!completed} disabled={busy} onClick={()=>showView(false)}>Sve stavke</button>
      <button id="dovrseno" type="button" className={completed?undefined:"light"} aria-pressed={completed} disabled={busy} onClick={()=>showView(true)}>Dovršeno</button>
@@ -137,9 +142,9 @@ export default function PrivatniPlaner(){
     </li>)}
    </ul>}
    {completed&&historyCount>20&&<div role="group" aria-label="Stranice dovršenih zadataka" style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
-    <button type="button" className="light" disabled={busy||historyPage===0} onClick={()=>{setState("loading");setHistoryPage(index=>index-1);}}>Prethodna</button>
+    <button type="button" className="light" disabled={busy||historyPage===0} onClick={()=>goToHistoryPage(historyPage-1)}>Prethodna</button>
     <span>Stranica {historyPage+1} od {Math.ceil(historyCount/20)}</span>
-    <button type="button" className="light" disabled={busy||(historyPage+1)*20>=historyCount} onClick={()=>{setState("loading");setHistoryPage(index=>index+1);}}>Sljedeća</button>
+    <button type="button" className="light" disabled={busy||(historyPage+1)*20>=historyCount} onClick={()=>goToHistoryPage(historyPage+1)}>Sljedeća</button>
    </div>}</section>
   </>}
  </div></main>;

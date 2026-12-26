@@ -84,11 +84,14 @@ try{
  for(const hidden of ["Synthetic private note","Synthetic active task","Other account completed task"])await expect(page.getByRole("heading",{name:hidden,exact:true})).toHaveCount(0);
  await page.getByRole("button",{name:"Sljedeća",exact:true}).click();
  await expect(page.getByRole("listitem")).toHaveCount(1);
+ await expect(page.getByRole("heading",{name:"Moje stavke",exact:true})).toBeFocused();
  const older=await page.getByRole("listitem").getByRole("heading").textContent();
  assert.match(older,/^Synthetic done history /);
  await page.getByRole("button",{name:"Ponovno otvori",exact:true}).click();
  await expect(page.getByRole("listitem")).toHaveCount(20);
  await expect(page.getByRole("heading",{name:older,exact:true})).toHaveCount(0);
+ await expect(page.getByRole("button",{name:"Sljedeća",exact:true})).toHaveCount(0);
+ await expect(page.getByRole("heading",{name:"Moje stavke",exact:true})).toBeFocused();
  await page.reload();
  await expect(history).toHaveAttribute("aria-pressed","true");
  await expect(page.getByRole("listitem")).toHaveCount(20);
