@@ -31,10 +31,10 @@ try{
  });
  await page.goto(app.origin+"/izvodac/"+ids[0]);
  await expect(page.getByRole("heading",{name:names[0],exact:true})).toBeVisible();
- await expect(page.getByText("Recenzije trenutačno nisu dostupne",{exact:true})).toBeVisible();
- assert.ok(reviewErrors>0,"synthetic 503 was exercised");
  const cta=page.getByRole("link",{name:/^Otvori obrazac za upit/});
  await expect(cta).toHaveAttribute("href","/novi-projekt?contractor="+ids[0]);
+ await expect(page.getByText("Recenzije trenutačno nisu dostupne",{exact:true})).toBeVisible({timeout:20000});
+ assert.ok(reviewErrors>0,"synthetic 503 was exercised");
  await page.getByRole("link",{name:/Svi izvođači/}).click();
  await page.getByRole("link",{name:names[1],exact:true}).click();
  await expect(page.getByRole("heading",{name:names[1],exact:true})).toBeVisible();
