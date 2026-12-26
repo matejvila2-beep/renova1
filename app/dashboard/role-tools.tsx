@@ -27,7 +27,7 @@ export default function RoleTools({role,hasMessages,hasInterests}:{role:"client"
   <div className="eyebrow">{client?"ZA KLIJENTE":"ZA IZVOĐAČE"}</div>
   <h2 style={{margin:"4px 0 10px"}}>Brzi alati</h2>
   <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
-   {primary.map((tool,index)=><Link className={index===0?"btn":"btn light"} key={tool.href} href={tool.href} style={{minHeight:44,flex:"1 1 125px",textAlign:"center"}}>{tool.label}</Link>)}
+   {primary.map(tool=><Link className="btn light" key={tool.href} href={tool.href} style={{minHeight:44,flex:"1 1 125px",textAlign:"center"}}>{tool.label}</Link>)}
   </div>
   {hasMessages&&<Link href={messages.href} style={{display:"inline-flex",alignItems:"center",minHeight:44,marginTop:4,fontWeight:700,color:"var(--green)"}}>{messages.label} →</Link>}
   <details style={{borderTop:"1px solid var(--line)",marginTop:hasMessages?4:10}}>
