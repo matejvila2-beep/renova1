@@ -1,0 +1,28 @@
+name: RENOVA Calculator Browser
+on:
+  pull_request:
+    paths:
+      - 'app/kalkulator/**'
+      - 'lib/calculator-planning.ts'
+      - 'tests/calculator/**'
+      - '.github/workflows/calculator-browser.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund --no-save playwright@1.66.1
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run dev -- --hostname 127.0.0.1 --port 3100 >/tmp/calculator.log 2>&1 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:3100/kalkulator >/dev/null && break; sleep 2; done
+          node tests/calculator/browser.cjs || { cat /tmp/calculator.log; exit 1; }

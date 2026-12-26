@@ -31,6 +31,8 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+      - name: Calculator planning calculations
+        run: node tests/calculator/planning.cjs
       - name: Production build
         run: npm run build
         env:
