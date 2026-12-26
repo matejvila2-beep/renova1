@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 660" role="img" aria-labelledby="title description">
+ <title id="title">Svijetla mediteranska kupaonica</title>
+ <desc id="description">Skica ideje sa svijetlom žbukom, plavim pločicama u lučnoj tuš-niši i drvenim ormarićem.</desc>
+ <defs>
+  <pattern id="tiles" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#e9f4ed" stroke-opacity=".6" stroke-width="2"/></pattern>
+  <pattern id="floor" width="65" height="49" patternUnits="userSpaceOnUse" patternTransform="skewX(-19)"><path d="M65 0H0V49" fill="none" stroke="#fff5ec" stroke-width="2"/></pattern>
+  <linearGradient id="wall" x2="1" y2="1"><stop stop-color="#fff5de"/><stop offset="1" stop-color="#eadcc0"/></linearGradient>
+  <linearGradient id="water" x2="0" y2="1"><stop stop-color="#96c7c7"/><stop offset="1" stop-color="#539494"/></linearGradient>
+  <path id="arch" d="M170 510V278a126 126 0 0 1 252 0v232z"/>
+ </defs>
+ <path fill="#f3e7d4" d="M0 0h960v660H0z"/>
+ <path fill="url(#wall)" d="M0 0h960v526H0z"/>
+ <path fill="#e1ceb0" d="M0 0h109v531H0zm867 0h93v531h-93z"/>
+ <path fill="#dfac8f" d="M0 522h960v138H0z"/>
+ <path fill="url(#floor)" d="M0 522h960v138H0z"/>
+ <path d="M0 523h960" stroke="#bc9679" stroke-width="5"/>
+ <path fill="#ffefdb" d="M150 511V278a146 146 0 0 1 292 0v233z"/>
+ <use href="#arch" fill="url(#water)"/>
+ <use href="#arch" fill="url(#tiles)"/>
+ <path d="M172 496h249l28 22H147z" fill="#d5efea"/>
+ <path d="M329 247v66h-10m10-66h-43" fill="none" stroke="#2d6661" stroke-width="6" stroke-linecap="round"/>
+ <path d="M273 249a13 13 0 0 1 26 0z" fill="#2d6661"/>
+ <path d="M276 263l-7 11m16-11v13m8-13 6 11" stroke="#f1faf3" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+ <circle cx="329" cy="339" r="13" fill="#377771"/><circle cx="329" cy="339" r="5" fill="#d1dfc8"/>
+ <path d="M474 99h129v207H474z" fill="#fff6de"/>
+ <path d="M484 110h109v185H484z" fill="#bad5c9"/>
+ <circle cx="562" cy="149" r="24" fill="#f9de96"/>
+ <path d="M484 205l39-31 70 17v104H484z" fill="#91b9af"/>
+ <path d="M484 227l51-26 58 22v72H484z" fill="#699e98"/>
+ <path d="M539 110v185m-55-93h109" stroke="#fff6de" stroke-width="7"/>
+ <path d="M466 296h147v13H466z" fill="#dbba93"/>
+ <path d="M483 307l145 79h-83l-59-75" fill="#fff4cc" opacity=".55"/>
+ <path d="M682 348v-87a50 50 0 0 1 100 0v87z" fill="#a7754a"/>
+ <path d="M689 342v-81a43 43 0 0 1 86 0v81z" fill="#dce8df"/>
+ <path d="M699 273l57-44 13 13-65 59" fill="#f5f4e3" opacity=".8"/>
+ <path d="M643 400h168v105H643z" fill="#b87953"/>
+ <path d="M647 403h160v47H647z" fill="#cf9567"/>
+ <path d="M647 455h160v46H647z" fill="#c5895d"/>
+ <path d="M673 406v38m24-38v38m60-38v38m24-38v38m-108 14v38m24-38v38m60-38v38m24-38v38" stroke="#eed0a3" stroke-opacity=".44" stroke-width="2"/>
+ <path d="M710 427h34m-34 51h34" stroke="#644e39" stroke-width="4" stroke-linecap="round"/>
+ <path d="M633 390h187v17H633z" fill="#fff4dd"/>
+ <path d="M682 375h84a18 18 0 0 1-18 17h-48a18 18 0 0 1-18-17z" fill="#f9f8ef"/>
+ <path d="M717 370v-14a10 10 0 0 1 20 0v4h-7" fill="none" stroke="#735d48" stroke-width="4" stroke-linecap="round"/>
+ <path d="M658 505v12m139-12v12" stroke="#805437" stroke-width="8" stroke-linecap="round"/>
+ <path d="M844 498c-6-50-3-78 3-99m-3 72c-15-17-28-29-43-32m44 19 24-33" fill="none" stroke="#536f51" stroke-width="4" stroke-linecap="round"/>
+ <path d="M845 438c-24-11-34-27-31-40 20 7 28 17 31 40zm4-20c4-17 16-28 29-34 0 17-11 30-29 34zm19 14c-3-13 3-25 16-29 2 15-3 24-16 29zm-67 7c-18 6-29 2-38-11 14-7 27 1 38 11z" fill="#6b875d"/>
+ <path d="M820 489h49l-7 33h-36z" fill="#be785c"/>
+ <path d="M558 553c41-6 125-6 166 0l17 32c-39 9-154 9-199 0z" fill="#eee7d7"/>
+ <path d="M569 561c39-4 108-4 146 0m-154 8c50-4 117-4 162 0m-167 8c52-4 132-4 172 0" fill="none" stroke="#a8bdad" stroke-width="2" stroke-linecap="round"/>
+</svg>
