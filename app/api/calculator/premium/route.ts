@@ -6,7 +6,7 @@ import { buildPremiumEstimate, exportPremiumEstimate, parsePremiumInput, PREMIUM
 export const runtime="nodejs";
 const headers={"Cache-Control":"private, no-store","Vary":"Cookie","X-Content-Type-Options":"nosniff"};
 type Status="unavailable"|"guest"|"locked"|"ready";
-type Access={status:Exclude<Status,"ready">}|{status:"ready";db:ReturnType<typeof createServerClient>};
+type Access={status:Exclude<Status,"ready">}|{status:"ready";db:ReturnType<typeof createServerClient>;origin:string};
 const json=(status:Status|"invalid",http=200)=>NextResponse.json({status},{status:http,headers});
 function testConfiguration(request:Request){
  const env=process.env, url=new URL(request.url);
@@ -14,14 +14,15 @@ function testConfiguration(request:Request){
  const app=env.RENOVA_CLIENT_CALCULATOR_TEST_ORIGIN;
  const database=env.RENOVA_CLIENT_CALCULATOR_TEST_DATABASE_URL;
  const key=env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
- if(!app||!database||!key||url.origin!==app||env.NEXT_PUBLIC_SUPABASE_URL!==database)return null;
+ if(!app||!database||!key||env.NEXT_PUBLIC_SUPABASE_URL!==database)return null;
  try{
-  const db=new URL(database);
+  const db=new URL(database), origin=new URL(app);
   if(db.origin!==database||db.hostname==="dgmviopnzgqdwrukkbmm.supabase.co")return null;
-  if(env.VERCEL_ENV==="preview"&&url.protocol==="https:"&&url.hostname.endsWith(".vercel.app")&&url.hostname!=="renova-platform-eta.vercel.app"&&
-      db.protocol==="https:"&&db.hostname.endsWith(".supabase.co"))return {database,key};
-  if(env.VERCEL_ENV==="development"&&url.protocol==="http:"&&url.hostname==="127.0.0.1"&&
-      db.protocol==="http:"&&db.hostname==="127.0.0.1")return {database,key};
+  if(env.VERCEL_ENV==="preview"&&url.origin===app&&url.protocol==="https:"&&url.hostname.endsWith(".vercel.app")&&url.hostname!=="renova-platform-eta.vercel.app"&&
+      db.protocol==="https:"&&db.hostname.endsWith(".supabase.co"))return {database,key,origin:app};
+  if(env.VERCEL_ENV==="development"&&origin.origin===app&&origin.protocol==="http:"&&origin.hostname==="127.0.0.1"&&
+      url.protocol==="http:"&&["127.0.0.1","localhost"].includes(url.hostname)&&url.port===origin.port&&
+      db.protocol==="http:"&&db.hostname==="127.0.0.1")return {database,key,origin:app};
  }catch{return null;}
  return null;
 }
@@ -38,7 +39,7 @@ async function authorize(request:Request):Promise<Access>{
   if(!user)return {status:"guest"};
   const allowed=await db.rpc("has_client_calculator_premium",{p_livemode:false});
   if(allowed.error||typeof allowed.data!=="boolean")return {status:"unavailable"};
-  return allowed.data?{status:"ready",db}:{status:"locked"};
+  return allowed.data?{status:"ready",db,origin:config.origin}:{status:"locked"};
  }catch{return {status:"unavailable"};}
 }
 export async function GET(request:Request){
@@ -64,7 +65,7 @@ async function smallJson(request:Request):Promise<unknown>{
 export async function POST(request:Request){
  const access=await authorize(request);
  if(access.status!=="ready")return json(access.status,access.status==="guest"?401:access.status==="locked"?403:503);
- if(request.headers.get("origin")!==new URL(request.url).origin)return json("locked",403);
+ if(request.headers.get("origin")!==access.origin)return json("locked",403);
  const input=parsePremiumInput(await smallJson(request));
  if(!input)return json("invalid",400);
  try{
