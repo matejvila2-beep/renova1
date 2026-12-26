@@ -17,7 +17,7 @@ try{
  await page.getByRole("button",{name:"Prijava",exact:true}).click();
  await page.locator('input[type="email"]').fill(email);
  await page.locator('input[type="password"]').fill(password);
- await page.locator('button[type="submit"]').click();
+ await page.locator("form").filter({has:page.locator('input[type="password"]')}).getByRole("button",{name:"Prijavi se",exact:true}).click();
  const field=page.locator("#project-title");
  const draft=page.getByRole("region",{name:"Nacrt u ovoj kartici"});
  await expect(draft).toBeVisible({timeout:20000});
