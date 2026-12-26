@@ -87,15 +87,15 @@ try{
  }
  async function tab(name){await rows.getByRole("button",{name,exact:true}).click();}
  await createEntry("Synthetic task");
- await rows.getByRole("checkbox",{name:"Synthetic task",exact:true}).check();
+ await rows.getByRole("checkbox",{name:"Synthetic task",exact:true}).click();
  await expect(rows.getByRole("checkbox",{name:"Synthetic task",exact:true})).toBeChecked();
  await expect(page.getByText("1 / 1",{exact:true})).toBeVisible();
  await tab("Bilješke");
  await createEntry("Synthetic note","Measurements remain private.");
  await tab("Poteškoće");
  await createEntry("Synthetic issue","Need to check the substrate.");
- await expect(page.getByText("Otvorene poteškoće").getByText("1",{exact:true})).toBeVisible();
- await rows.getByRole("checkbox",{name:"Synthetic issue",exact:true}).check();
+ assert.equal(ok(await owner.db.rpc("diy_plan_totals",{wanted_plan:id}).single()).open_issues,1);
+ await rows.getByRole("checkbox",{name:"Synthetic issue",exact:true}).click();
  await expect(rows.getByRole("checkbox",{name:"Synthetic issue",exact:true})).toBeChecked();
  await tab("Troškovi");
  await createEntry("Synthetic receipt","Booked then paid.",{cost:"125,50"});
