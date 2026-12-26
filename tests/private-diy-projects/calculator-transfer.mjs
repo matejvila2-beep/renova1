@@ -116,5 +116,21 @@ try{
  await noTransfer.goto(inquiryUrl);
  await expect(noTransfer.getByRole("status").filter({hasText:"Popis više nije dostupan"})).toBeVisible();
  await expect(noTransfer.getByRole("region",{name:"Pregled radova za upit"})).toHaveCount(0);
+ await page.route(url=>url.origin===api.origin&&url.pathname==="/rest/v1/contractor_profiles",route=>route.request().method()==="GET"?route.fulfill({json:[]}):route.fallback());
+ await page.goto(app.origin+"/novi-projekt?pilot=osijek-kupaonica&room=Kupaonica&start=flex&area=5%2C5");
+ await expect(page.getByLabel("Naziv projekta",{exact:true})).toHaveValue("Adaptacija kupaonice u Osijeku");
+ await expect(page.getByText("Na Renovi još nema profila izvođača za ovaj grad.",{exact:true})).toBeVisible();
+ await expect(page.getByText("Objavit ćeš otvoren projekt. Nijedan izvođač neće dobiti izravni upit.",{exact:true})).toBeVisible();
+ await page.getByLabel("Naziv projekta",{exact:true}).fill("Sintetički pilot bez objave");
+ await page.getByLabel("Opis radova",{exact:true}).fill("Uređeni opis ostaje samo u nacrtu.");
+ await page.getByRole("link",{name:"Idi na spremanje nacrta"}).click();
+ await page.getByRole("button",{name:"Spremi nacrt",exact:true}).click();
+ await expect(page.getByRole("status").filter({hasText:"Nacrt je spremljen samo u ovoj kartici."})).toBeVisible();
+ await page.goto(app.origin+"/novi-projekt");
+ await page.getByRole("button",{name:"Učitaj nacrt",exact:true}).click();
+ await expect(page.getByLabel("Naziv projekta",{exact:true})).toHaveValue("Sintetički pilot bez objave");
+ await expect(page.getByLabel("Opis radova",{exact:true})).toHaveValue("Uređeni opis ostaje samo u nacrtu.");
+ await expect(page.getByLabel("Površina m²",{exact:true})).toHaveValue("5.5");
+ assert.equal(publicWrites,0);
  console.log("PASS dual calculator handoff with 4,5 m², real mobile sign-in, existing/new private plans, isolated tasks, edited inquiry, no automatic publication.");
 }finally{await browser.close();}
