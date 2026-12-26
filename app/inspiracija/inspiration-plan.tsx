@@ -30,7 +30,7 @@ function parsePlan(value: unknown, room: Room, scope: Scope): Plan | null {
   return { title:item.title, phases:checked, note:item.note };
 }
 
-export default function InspirationPlan() {
+export default function InspirationPlan({ canCheckPlan }: { canCheckPlan: boolean }) {
   const [status,setStatus] = useState<Status>("unavailable");
   const [room,setRoom] = useState<Room>("bathroom");
   const [scope,setScope] = useState<Scope>("refresh");
@@ -40,6 +40,7 @@ export default function InspirationPlan() {
   const currentRequest = useRef<AbortController | null>(null);
 
   useEffect(() => {
+    if (!canCheckPlan) return;
     const controller = new AbortController();
     fetch(endpoint,{cache:"no-store",credentials:"same-origin",signal:controller.signal})
       .then(async response => {
@@ -49,11 +50,11 @@ export default function InspirationPlan() {
       })
       .catch(() => { /* An undeployed or unavailable service leaves the public example intact. */ });
     return () => { controller.abort(); currentRequest.current?.abort(); };
-  }, []);
+  }, [canCheckPlan]);
 
   async function createPlan(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || status !== "ready") return;
+    if (!canCheckPlan || busy || status !== "ready") return;
     const controller = new AbortController();
     currentRequest.current = controller;
     setBusy(true);
