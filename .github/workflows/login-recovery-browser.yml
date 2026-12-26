@@ -4,7 +4,7 @@ on:
     paths:
       - 'app/auth/callback/route.ts'
       - 'app/prijava/page.tsx'
-      - 'app/projekt/[id]/page.tsx'
+      - 'app/projekt/**/page.tsx'
       - 'lib/login-destination.ts'
       - 'tests/login/**'
       - '.github/workflows/login-recovery-browser.yml'
