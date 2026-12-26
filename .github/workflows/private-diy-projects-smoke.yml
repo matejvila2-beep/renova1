@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'app/moji-planovi/**'
+      - 'app/kalkulator/**'
+      - 'app/components/calculator-transfer-review.tsx'
+      - 'lib/calculator-project-handoff.ts'
       - 'app/dashboard/role-tools.tsx'
       - 'app/novi-projekt/**'
       - 'lib/login-destination.ts'
@@ -67,3 +70,4 @@ jobs:
           done
           curl -fsS "$APP_URL/prijava" >/dev/null
           node tests/private-diy-projects/smoke.mjs
+          node tests/private-diy-projects/calculator-transfer.mjs
