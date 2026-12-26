@@ -2,7 +2,7 @@ import "server-only";
 import {cookies} from "next/headers";
 import {createServerClient} from "@supabase/ssr";
 type Status="unavailable"|"guest"|"locked"|"ready";
-type Access={status:Exclude<Status,"ready">}|{status:"ready";origin:string;mode:"loopback"|"gateway";db:ReturnType<typeof createServerClient>};
+type Access={status:Exclude<Status,"ready">}|{status:"ready";origin:string;mode:"loopback"|"gateway";userId:string;db:ReturnType<typeof createServerClient>};
 function testConfig(request:Request){
  const env=process.env;
  if(env.RENOVA_CLIENT_AI_PLAN_TEST_READY!=="true"||env.VERCEL_ENV==="production")return null;
@@ -38,6 +38,6 @@ export async function authorizeClientPlan(request:Request):Promise<Access>{
   if(!result.data.user.email_confirmed_at)return {status:"locked"};
   const allowed=await db.rpc("has_client_ai_plan_premium",{p_livemode:false});
   if(allowed.error||typeof allowed.data!=="boolean")return {status:"unavailable"};
-  return allowed.data?{status:"ready",origin:config.origin,mode:config.mode,db}:{status:"locked"};
+  return allowed.data?{status:"ready",origin:config.origin,mode:config.mode,userId:result.data.user.id,db}:{status:"locked"};
  }catch{return {status:"unavailable"};}
 }
