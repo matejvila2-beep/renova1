@@ -25,6 +25,25 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: |
           node tests/inspiration/isolated-auth.cjs >/tmp/inspiration-auth.log 2>&1 &
-          npm run dev -- --hostname 127.0.0.1 --port 3100 >/tmp/inspiration-next.log 2>&1 &
-          for i in {1..30}; do curl -fsS http://127.0.0.1:3100/inspiracija >/dev/null && break; sleep 2; done
-          node tests/inspiration/browser.cjs || { cat /tmp/inspiration-next.log /tmp/inspiration-auth.log; exit 1; }
+          set -eu
+          export RENOVA_INSPIRATION_PLAN_TEST_DATABASE_URL="$NEXT_PUBLIC_SUPABASE_URL"
+          start() {
+            local port="$1"
+            local env="$2"
+            local flag="$3"
+            VERCEL_ENV="$env" RENOVA_INSPIRATION_PLAN_TEST_READY="$flag" RENOVA_INSPIRATION_PLAN_TEST_ORIGIN="http://127.0.0.1:$port" \
+              ./node_modules/.bin/next dev --hostname 127.0.0.1 --port "$port" >"/tmp/inspiration-next-$port.log" 2>&1 &
+            next_pid=$!
+            for i in {1..30}; do curl -fsS "http://127.0.0.1:$port/inspiracija" >/dev/null 2>&1 && return; sleep 2; done
+            cat "/tmp/inspiration-next-$port.log"; exit 1
+          }
+          stop() { kill "$next_pid"; wait "$next_pid" || true; }
+          start 3101 development ""
+          INSPIRATION_TEST_PORT=3101 INSPIRATION_ASSERT_NO_API=true node tests/inspiration/browser.cjs
+          stop
+          start 3102 production true
+          INSPIRATION_TEST_PORT=3102 INSPIRATION_ASSERT_NO_API=true node tests/inspiration/browser.cjs
+          stop
+          start 3100 development true
+          node tests/inspiration/browser.cjs || { cat /tmp/inspiration-next-3100.log /tmp/inspiration-auth.log; exit 1; }
+          stop
