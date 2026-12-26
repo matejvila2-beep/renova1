@@ -60,6 +60,8 @@ jobs:
             cat supabase/migrations/20261225180000_contractor_interest_workflow.sql
             cat supabase/migrations/20261225174000_restrict_contractor_rpcs_to_authenticated.sql
             cat supabase/migrations/20261225193000_validate_contractor_interest_dates.sql
+            # Match the deployed Data API grants, which are default privileges in hosted Supabase.
+            echo "grant all privileges on public.contractor_interests to anon, authenticated;"
             echo "notify pgrst, 'reload schema';"
           } | docker exec -i "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1
           node tests/free-project/authenticated.mjs
