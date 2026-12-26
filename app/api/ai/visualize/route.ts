@@ -10,6 +10,17 @@ const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ALLOWED_ROOM_TYPES = new Set(["Dnevni boravak", "Kuhinja", "Kupaonica", "Spavaća soba", "Hodnik", "Blagovaonica", "Radna soba", "Cijeli stan / kuća", "Vanjski prostor"]);
 const ALLOWED_STYLES = new Set(["Moderni", "Skandinavski", "Japandi", "Mediteranski", "Industrijski", "Minimalistički", "Klasični", "Rustikalni"]);
 
+// Configuration readiness only. Never checks eligibility, reserves quota or contacts the AI provider.
+export function GET() {
+  const available = process.env.RENOVA_AI_ENABLED === "true" && Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() &&
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() &&
+    process.env.AI_GATEWAY_API_KEY?.trim() &&
+    (process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || process.env.SERVICE_ROLE_KEY?.trim())
+  );
+  return NextResponse.json({ available }, { headers: { "Cache-Control": "no-store" } });
+}
+
 export async function POST(request: Request) {
   if (process.env.RENOVA_AI_ENABLED !== "true") {
     return NextResponse.json({ error: "AI Studio još nije aktiviran na RENOVA platformi." }, { status: 503 });
