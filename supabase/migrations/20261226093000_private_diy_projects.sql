@@ -37,7 +37,7 @@ create table public.diy_plan_entries (
       or (kind <> 'expense' and expense_eur is null and expense_state is null))
 );
 create index diy_plan_entries_owner_plan_created_idx
-  on public.diy_plan_entries(owner_id, plan_id, created_at desc, id desc);
+  on public.diy_plan_entries(owner_id, plan_id, kind, created_at desc, id desc);
 
 alter table public.diy_plans enable row level security;
 alter table public.diy_plan_entries enable row level security;
