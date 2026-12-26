@@ -2,6 +2,7 @@ import {createHash} from "node:crypto";
 import {NextResponse} from "next/server";
 import {authorizeClientPlan} from "@/lib/client-ai-access.server";
 import {conceptInput,renderClientConcept,maxPhotoBytes,priceOptions,providerRequest,sanitizedJpeg} from "@/lib/client-photo-concept.server";
+import {searchMaterials} from "@/lib/client-public-material-search";
 import {PREMIUM_ITEMS} from "@/lib/client-ai-cost.server";
 export const runtime="nodejs";
 export const maxDuration=60;
@@ -58,15 +59,22 @@ export async function POST(request:Request){
     .eq("is_active",true).eq("region","Osijek").eq("unit","m²").in("item_name",[...PREMIUM_ITEMS])
     .order("observed_on",{ascending:false}).order("id",{ascending:true}).limit(75);
   if(error||!Array.isArray(data))return response("unavailable",503);
-  const options=priceOptions(input,data,new Date().toISOString().slice(0,10));
+  const today=new Date().toISOString().slice(0,10);
+  const options=priceOptions(input,data,today);
   if(allowed.transport.mode==="sandbox"){
    // Consume before calling the external provider; no refund/retry can create a second billable attempt.
    const quota=await allowed.db.rpc("reserve_client_photo_test_attempt");
    if(quota.error||typeof quota.data!=="boolean")return response("unavailable",503);
    if(!quota.data)return response("test_quota",429);
   }
-  const image=await renderClientConcept(providerRequest(jpeg,input),allowed.transport);
-  if(!image)return response("unavailable",503);
-  return NextResponse.json({status:"ready",mode:allowed.transport.mode,options,image:"data:image/jpeg;base64,"+image.toString("base64")},{headers});
+  // Both provider calls must follow the one-attempt reservation. Search takes only fixed public product data.
+  const key=allowed.transport.mode==="sandbox"&&process.env.RENOVA_CLIENT_PHOTO_WEB_SEARCH_READY==="true"?allowed.transport.key:null;
+  const [image,materials]=await Promise.all([
+   renderClientConcept(providerRequest(jpeg,input),allowed.transport),
+   key?searchMaterials(key,today):Promise.resolve([]),
+  ]);
+  return NextResponse.json({status:"ready",mode:allowed.transport.mode,options,
+   image:image?"data:image/jpeg;base64,"+image.toString("base64"):null,
+   materials,webLookup:key?(materials.length?"results":"no_results"):"off"},{headers});
  }catch{return response("unavailable",503);}
 }
