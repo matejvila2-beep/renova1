@@ -15,7 +15,7 @@ async function account(role){
  assert.equal(create.error,null);
  const auth=createServerClient(api.origin,process.env.ANON_KEY,{cookies:{getAll:()=>[...jar].map(([name,value])=>({name,value})),setAll:values=>values.forEach(({name,value})=>jar.set(name,value))}});
  const signed=await auth.auth.signInWithPassword({email,password});assert.equal(signed.error,null);
- return {id:signed.data.user.id,jar};
+ return {id:signed.data.user.id,jar,auth};
 }
 const [owner,free,trade]=await Promise.all([account("client"),account("client"),account("contractor")]);
 for(const {id} of [owner,trade])assert.match(id,/^[a-f0-9-]{36}$/);
@@ -78,5 +78,12 @@ try {
    assert.deepEqual(denied,[403,{status:"locked"}]);
   }
  }
+ assert.equal((await owner.auth.rpc("reserve_client_photo_test_attempt")).data,false);
+ sql(`insert into renova_private.client_photo_test_actors values (\x27${owner.id}\x27),(\x27${trade.id}\x27);`);
+ const attempts=await Promise.all(Array.from({length:5},()=>owner.auth.rpc("reserve_client_photo_test_attempt")));
+ assert.ok(attempts.every(r=>!r.error));assert.equal(attempts.filter(r=>r.data===true).length,1);
+ assert.equal((await free.auth.rpc("reserve_client_photo_test_attempt")).data,false);
+ assert.equal((await trade.auth.rpc("reserve_client_photo_test_attempt")).data,false);
+ console.log("PASS one concurrent sandbox attempt per UTC day for an entitled allowlisted client; contractor, free and non-allowlisted rejected.");
  console.log("PASS genuine browser AI entry, cookie entitlement, source-backed cents, strict local model fixture and free/contractor denial.");
 } finally {await browser.close();}
