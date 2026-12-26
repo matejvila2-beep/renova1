@@ -384,7 +384,8 @@ export default function Projekt(){
   }finally{setUploading(false);}
  }
  useEffect(()=>{
-  if(loadState==="ready"&&location.hash==="#razgovor")document.getElementById("razgovor")?.scrollIntoView();
+  const anchor=location.hash;
+  if(loadState==="ready"&&["#razgovor","#ponude","#sastavi-ponudu"].includes(anchor))document.getElementById(anchor.slice(1))?.scrollIntoView();
  },[id,loadState]);
  if(!project)return <main className="page"><div className="wrap"><Link href="/dashboard">← Moje renovacije</Link><div className="panel" style={{marginTop:20}}>
   {loadState==="loading"?<p role="status">Učitavam projekt…</p>:loadState==="unavailable"?<><h1>Projekt nije dostupan</h1><p>Projekt ne postoji ili ga ovaj račun ne može otvoriti.</p><Link className="btn" href="/dashboard">Otvori moje renovacije</Link></>:<><h1>Projekt se nije učitao</h1><p role="alert">Dio podataka nije dostupan. Pokušaj ponovno prije nove odluke.</p><button type="button" onClick={()=>setRetryCount(n=>n+1)}>Pokušaj ponovno</button></>}

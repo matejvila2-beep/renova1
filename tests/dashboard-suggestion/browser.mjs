@@ -94,8 +94,12 @@ try{
  await expect(projectCard.getByText("Stigla je ponuda",{exact:true})).toHaveCount(0);
  await expect(waitingCard.getByText("Još nema ponuda",{exact:true})).toHaveCount(0);
  await p.page.unroute(api.origin+"/rest/v1/quotes?**");
- ok(await owner.db.from("quotes").update({status:"accepted"}).eq("id",quoteId).select("id").single(),"Owner accepts quote");
  await p.page.reload();
+ await projectCard.getByRole("link",{name:"Pregledaj ponude →"}).click();
+ await expect(p.page.getByRole("heading",{name:"Usporedba ponuda",exact:true})).toBeInViewport({timeout:15000});
+
+ ok(await owner.db.from("quotes").update({status:"accepted"}).eq("id",quoteId).select("id").single(),"Owner accepts quote");
+ await p.page.goto(new URL("/dashboard",app).href);
  const work=p.page.getByRole("region",{name:"Nastavi pratiti radove"});
  await expect(work.getByRole("link")).toHaveAttribute("href","/projekt/"+projectId);
  await work.getByText("Cijeli put i savjet",{exact:true}).click();

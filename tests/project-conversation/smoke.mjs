@@ -146,7 +146,7 @@ try{
  await worker.goto(app.origin+"/dashboard");
  await quote.click();
  await expect(worker).toHaveURL(app.origin+pilotPath+"#sastavi-ponudu");
- await expect(worker.getByRole("heading",{name:"Sastavi ponudu"})).toBeVisible({timeout:15000});
+ await expect(worker.getByRole("heading",{name:"Sastavi ponudu"})).toBeInViewport({timeout:15000});
  const lineName="Sintetičko postavljanje pločica";
  await worker.getByLabel("Naziv rada / materijala",{exact:true}).fill(lineName);
  await worker.getByLabel("Količina",{exact:true}).fill("5,5");
