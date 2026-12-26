@@ -79,8 +79,11 @@ try{
  await client.goto(app.origin+"/dashboard");
  await shortcut(client).click();
  await expect(conversation(client).getByText("Može, odgovara mi ponedjeljak.",{exact:true})).toBeVisible();
- await send(worker,"Synthetic follow-up about keys");
- await send(worker,"Synthetic follow-up about access");
+ const now=Date.now();
+ ok(await contractor.db.from("project_messages").insert([
+  {project_id:id,sender_id:contractor.id,body:"Synthetic follow-up about keys",created_at:new Date(now+1000).toISOString()},
+  {project_id:id,sender_id:contractor.id,body:"Synthetic follow-up about access",created_at:new Date(now+2000).toISOString()},
+ ]),"Seed additional messages for the dashboard overflow");
  await client.goto(app.origin+"/dashboard");
  const olderMessages=client.locator("summary").filter({hasText:"Starije poruke"});
  await expect(client.getByText("Synthetic follow-up about access",{exact:true})).toBeVisible();
