@@ -109,7 +109,9 @@ export async function POST(request: Request) {
         p_customer_id: customerId,
         p_period_start: periodStart,
         p_period_end: periodEnd,
-        p_cancel_at_period_end: Boolean(subscription.cancel_at_period_end),
+        // Flexible Stripe subscriptions can schedule portal cancellations using cancel_at only.
+        p_cancel_at_period_end: subscription.cancel_at_period_end === true ||
+          (Number.isSafeInteger(end) && end > 0 && subscription.cancel_at === end),
         p_livemode: false,
         p_observed_at: observedAt,
       });
