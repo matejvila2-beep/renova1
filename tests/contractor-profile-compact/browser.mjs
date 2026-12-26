@@ -45,7 +45,8 @@ try{
  await expect(gallery).toContainText("(2)");
  await expect(page.getByRole("button",{name:"Ukloni fotografiju"}).first()).toBeHidden();
  await expect(page.getByLabel(/Galerija završenih radova/)).toBeVisible();
- await gallery.click();
+ await page.getByRole("link",{name:"Uredi galeriju",exact:true}).click();
+ await expect(gallery.locator("..")).toHaveAttribute("open","");
  const remove=page.getByRole("button",{name:"Ukloni fotografiju"}).first();
  await remove.click();
  await gallery.click();
