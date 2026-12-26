@@ -35,6 +35,7 @@ export default function MojPaket({role,userId}:{role:Role;userId:string}){
    <summary style={{cursor:"pointer",padding:"12px 0",fontWeight:650}}>{contractor?"Što donosi Pro?":"Što je planirano za Premium?"}</summary>
    <p>{contractor?"Radionica za sastavljanje i ispis ponuda te privatni predlošci za ponovnu upotrebu stavki.":"Detaljniji kalkulator po fazama i izvoz procjene te planiranje renovacije uz spremljenu inspiraciju."}</p>
    <p className="muted">{contractor?"Pro je u pripremi. Kupnja još nije dostupna.":"Premium za klijente je u planu. Kupnja nije dostupna."}</p>
+   {!contractor&&<p className="muted">AI plan renovacije trenutačno nije dostupan na korisničkim računima.</p>}
   </details>
   <Link className="btn light" href={contractor?"/pretplata":"/pretplata?audience=client"}>{contractor?"Prikaži pakete za izvođače":"Pogledaj dostupno za klijente"}</Link>
  </section>;
