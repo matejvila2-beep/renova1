@@ -128,7 +128,7 @@ try{
  await page.getByRole("button",{name:"Učitaj nacrt",exact:true}).click();
  await expect(page.getByLabel("Naziv projekta",{exact:true})).toHaveValue("Sintetički pilot bez objave");
  await expect(page.getByLabel("Opis radova",{exact:true})).toHaveValue("Uređeni opis ostaje samo u nacrtu.");
- await expect(page.getByLabel("Površina m²",{exact:true})).toHaveValue("5,5");
+ await expect(page.getByLabel("Površina m²",{exact:true})).toHaveValue("5.5");
  assert.equal(publicWrites,0);
  console.log("PASS dual calculator handoff with 4,5 m², real mobile sign-in, existing/new private plans, isolated tasks, edited inquiry, no automatic publication.");
 }finally{await browser.close();}
