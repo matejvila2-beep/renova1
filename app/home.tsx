@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import {renovationTools} from "@/lib/renovation-tools";
 import {inspirationRoomHref} from "@/lib/inspiration-room";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -48,9 +49,9 @@ export default function Home() {
 
   return (
     <main className="home-modern">
-      <a className="home-skip" href="#kako">Preskoči na korake renovacije</a>
+      <a className="home-skip" href="#alati">Preskoči na alate za renovaciju</a>
       <div className="wrap">
-        <nav className="nav"
+        <nav className="nav" aria-label="Glavni izbornik"
           onKeyDown={(event) => {
             if (event.key !== "Escape" || !mobileMenuOpen) return;
             event.preventDefault();
@@ -67,10 +68,9 @@ export default function Home() {
               <span className="mobile-menu-eyebrow">DOBRO DOŠAO U RENOVU</span>
               <strong>Što želiš danas?</strong>
             </div>
-            <a className="mobile-nav-item" href="#kako" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small aria-hidden="true">01</small><strong>Kako funkcionira</strong></span></a>
-            <a className="mobile-nav-item" href="#inspiracija" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small aria-hidden="true">02</small><strong>Inspiracija i budžet</strong></span></a>
-            <Link className="mobile-nav-item" href="/izvodaci" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small aria-hidden="true">03</small><strong>Izvođači</strong></span></Link>
-            <a className="mobile-nav-item" href="#za-izvodace" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small aria-hidden="true">04</small><strong>Za izvođače</strong></span></a>
+            {renovationTools.map((tool,index)=><Link key={tool.id} className={index===0?"mobile-nav-item nav-calculator":"mobile-nav-item"} href={tool.href} onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small aria-hidden="true">{tool.mark}</small><strong>{tool.menu}</strong></span></Link>)}
+            <Link className="mobile-nav-item" href="/izvodaci" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small aria-hidden="true">↗</small><strong>Izvođači</strong></span></Link>
+            <a className="mobile-nav-item" href="#za-izvodace" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small aria-hidden="true">→</small><strong>Za izvođače</strong></span></a>
             <Link onClick={() => setMobileMenuOpen(false)} className="btn mobile-menu-account" href={accountHref}>{accountLabel}<span aria-hidden="true">→</span></Link>
           </div>
         </nav>
@@ -85,17 +85,23 @@ export default function Home() {
         <div className="cinema-content">
           <div className="cinema-kicker"><span /> RENOVACIJA, ALI PAMETNIJE</div>
           <h1 id="glavni-sadrzaj" tabIndex={-1}>Prostor kakav želiš.<br /><em>Put do njega bez kaosa.</em></h1>
-          <p>Od opisa radova do odabira izvođača i praćenja renovacije. U svakom koraku znaš što slijedi.</p>
+          <p>Procijeni troškove po gradu, usporedi ponude po stavkama ili isplaniraj radove koje želiš napraviti sam.</p>
           <div className="hero-entry" aria-label="Odaberi kako želiš krenuti">
-            <Link className="hero-entry-card hero-entry-primary" href="/novi-projekt"><span><small>ZA KLIJENTE</small><strong>Započni renovaciju</strong></span><span aria-hidden="true">↗</span></Link>
-            <a className="hero-entry-card hero-entry-secondary" href="#za-izvodace"><span><small>ZA IZVOĐAČE</small><strong>Pogledaj svoj put</strong></span><span aria-hidden="true">↓</span></a>
+            <Link className="hero-entry-card hero-entry-primary" href="/kalkulator"><span><small>BEZ PRIJAVE</small><strong>Otvori kalkulator</strong></span><span aria-hidden="true">↗</span></Link>
+            <Link className="hero-entry-card hero-entry-secondary" href="/novi-projekt"><span><small>ZA KLIJENTE</small><strong>Započni renovaciju</strong></span><span aria-hidden="true">↗</span></Link>
           </div>
-          <div className="hero-entry-budget"><Link href="/radim-sam">Radim sam ↗</Link><a href="#kako">Pogledaj 4 koraka renovacije <span aria-hidden="true">↓</span></a></div>
+          <div className="hero-entry-budget"><Link href="/pilot/osijek-kupaonica/usporedba">Usporedi ponude <span aria-hidden="true">↗</span></Link><Link href="/radim-sam">Radim sam <span aria-hidden="true">↗</span></Link><a href="#za-izvodace">Za izvođače <span aria-hidden="true">↓</span></a></div>
         </div>
         <div className="cinema-bottom"><span>IDEJE KOJE POSTAJU PROSTORI</span>{heroVideoEligible&&<button type="button" className="cinema-motion" onClick={()=>setHeroVideoPaused(paused=>!paused)}>{heroVideoPaused?"Pokreni pozadinski video":"Zaustavi pozadinski video"}</button>}<span className="scroll-cue">POMAKNI PREMA DOLJE <b>↓</b></span></div>
       </section>
 
       <div className="wrap">
+        <section id="alati" className="home-story home-tools" tabIndex={-1} aria-labelledby="home-tools-title">
+          <div className="home-tools-heading"><div><span className="eyebrow">ALATI ZA RENOVACIJU</span><h2 id="home-tools-title">Odaberi što ti treba.</h2></div><a href="#kako">Kako funkcionira <span aria-hidden="true">↓</span></a></div>
+          <ul className="home-tools-grid">
+            {renovationTools.map(tool=><li key={tool.id} data-tool={tool.id}><Link className="tool-link" href={tool.href}><span className="tool-mark" aria-hidden="true">{tool.mark}</span><span className="tool-detail"><strong>{tool.label}</strong><span>{tool.note}</span><small>{tool.badge}</small></span><span className="tool-arrow" aria-hidden="true">↗</span></Link></li>)}
+          </ul>
+        </section>
         <section id="kako" className="journey-section home-story" tabIndex={-1} aria-labelledby="client-steps-title">
           <div className="section-topline"><span className="eyebrow">ZA KLIJENTE</span><span className="section-index">OD IDEJE DO IZVEDBE</span></div>
           <h2 id="client-steps-title">Renovacija, <span>korak po korak.</span></h2>
@@ -293,6 +299,43 @@ export default function Home() {
           .home-modern .navlinks.menu-open>:global(a.mobile-nav-item){min-height:50px;height:50px;max-height:50px;flex-basis:50px}
         }
 
+
+        .home-tools{padding-top:clamp(28px,5vw,56px)}
+        .home-tools-heading{display:flex;justify-content:space-between;align-items:end;gap:6px 24px;flex-wrap:wrap;margin-bottom:16px}
+        .home-tools-heading h2{margin:4px 0 0;font:800 clamp(28px,4vw,47px)/1.12 Manrope;letter-spacing:-.045em;color:#173f30}
+        .home-tools-heading>a{min-height:44px;display:inline-flex;align-items:center;gap:8px;color:#294c3a;font-size:13px;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+        .home-tools-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;list-style:none;padding:0;margin:0}
+        .home-tools-grid li{grid-column:span 2;display:grid;min-width:0}
+        .home-tools-grid li[data-tool="calculator"],.home-tools-grid li[data-tool="quotes"]{grid-column:span 3}
+        .home-tools-grid :global(a.tool-link){display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-content:start;align-items:start;gap:10px;min-height:44px;padding:14px;border:1px solid #dfe7dd;border-radius:16px;background:#fff;color:#173f30}
+        .home-tools-grid :global(a.tool-link:hover){background:#f3f7ef;border-color:#96ad8c}
+        .home-tools-grid li[data-tool="calculator"] :global(a.tool-link){background:#edf5dd;border-color:#b5c699}
+        .tool-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#eaf1e4;font-size:17px;font-weight:800}
+        .tool-detail{display:grid;gap:3px}
+        .tool-detail>strong{font:800 16px/1.3 Manrope}
+        .tool-detail>span{font-size:13px;line-height:1.45;color:#43594c}
+        .tool-detail>small{font-size:11px;line-height:1.5;font-weight:800;color:#3b5f44}
+        .tool-arrow{font-weight:800}
+        .home-modern :global(a.nav-calculator){border:1px solid #b5c699;background:#edf5dd;border-radius:9px;padding:7px 10px;color:#173f30;font-weight:800}
+        @media(min-width:761px){.home-modern .navlinks{gap:4px clamp(8px,1.35vw,22px)}}
+        @media(max-width:760px){
+          .home-modern .navlinks.menu-open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:calc(100dvh - 106px)}
+          .home-modern .mobile-menu-heading,.home-modern .navlinks.menu-open>:global(a.mobile-menu-account){grid-column:1/-1}
+          .home-modern .navlinks.menu-open>:global(a.mobile-nav-item){min-height:48px;height:auto;max-height:none;padding:6px 8px;gap:4px}
+          .home-modern .navlinks.menu-open>:global(a.mobile-nav-item)::after{display:none}
+          .home-modern .navlinks.menu-open>:global(a.nav-calculator){background:#edf5dd!important;border-color:#b5c699!important}
+          .home-modern .mobile-nav-item-copy{gap:5px}
+          .home-modern .mobile-nav-item-copy small{flex:0 0 20px;width:20px;height:22px}
+          .home-modern .mobile-nav-item-copy strong{font-size:13px;overflow-wrap:anywhere}
+          .cinema-hero{min-height:0}
+          .cinema-content{padding-top:clamp(40px,8svh,78px);padding-bottom:66px}
+          .home-tools-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+          .home-tools-grid li,.home-tools-grid li[data-tool="calculator"],.home-tools-grid li[data-tool="quotes"]{grid-column:auto}
+          .home-tools-grid :global(a.tool-link){grid-template-columns:minmax(0,1fr) auto;gap:4px;padding:11px}
+          .tool-mark{display:none}
+          .tool-detail>strong{font-size:14px}
+          .tool-detail>span{font-size:12px}
+        }
       `}</style>
     </main>
   );
