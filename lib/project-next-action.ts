@@ -39,6 +39,7 @@ export function getProjectNextAction(s:ProjectState):NextAction|null {
 }
 
 const quoteRuleMessages = new Map([
+ ["RENOVA_QUOTE_MONTHLY_LIMIT","Dosegnut je mjesečni limit slanja. Ponuda nije poslana i unos ostaje u obrascu. Svoje stare ponude i poruke i dalje možeš otvoriti."],
  ["Za slanje ponude moraš se prijaviti.","Prijavi se ponovno prije spremanja ponude."],
  ["Ponudu može poslati samo registrirani izvođač.","Ponudu može spremiti samo račun izvođača."],
  ["Prije slanja ponude dovrši javni profil izvođača.","Dovrši javni profil izvođača prije spremanja ponude."],
