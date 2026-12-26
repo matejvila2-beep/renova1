@@ -1,0 +1,102 @@
+name: RENOVA Price Seed Smoke
+on:
+  push:
+    branches: [internal-renova-price-seed-smoke]
+  pull_request:
+    branches: [data/scoped-croatian-contractor-prices]
+    paths:
+      - '.github/workflows/price-seed-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  price:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
+        with:
+          version: 2.108.0
+      - name: Replay the exact data migration in disposable Supabase
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          stack="$RUNNER_TEMP/renova-price-smoke"
+          mkdir -p "$stack"
+          trap '(cd "$stack" && supabase stop --no-backup >/dev/null 2>&1 || true)' EXIT
+          cd "$stack"
+          supabase init >/dev/null
+          if ! supabase start --exclude studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/price-smoke-supabase.log" 2>&1; then
+            echo "Disposable Supabase could not start."
+            docker ps -a --format '{{.Names}} {{.Status}}'
+            exit 1
+          fi
+          cd "$root"
+          db=supabase_db_renova-price-smoke
+          db_sql(){ docker exec -i "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1; }
+          cat <<'SQL' | db_sql
+          CREATE TABLE public.price_benchmarks (
+            id uuid default gen_random_uuid() not null,
+            category text not null,
+            item_name text not null,
+            unit text not null,
+            region text default 'Hrvatska'::text not null,
+            price_min_eur numeric not null,
+            price_max_eur numeric not null,
+            scope text not null,
+            includes text[] default '{}'::text[] not null,
+            excludes text[] default '{}'::text[] not null,
+            source_name text not null,
+            source_url text not null,
+            source_type text not null,
+            observed_on date not null,
+            verified_at timestamp with time zone default now() not null,
+            valid_until date,
+            confidence text default 'low'::text not null,
+            sample_count integer default 1 not null,
+            is_active boolean default true not null,
+            created_at timestamp with time zone default now() not null,
+            updated_at timestamp with time zone default now() not null,
+            price_is_floor boolean default false not null,
+            CHECK (((char_length(category) >= 2) AND (char_length(category) <= 80))),
+            CHECK ((price_max_eur >= price_min_eur)),
+            CHECK ((confidence = ANY (ARRAY['low'::text, 'medium'::text, 'high'::text]))),
+            CHECK (((char_length(item_name) >= 2) AND (char_length(item_name) <= 160))),
+            PRIMARY KEY (id),
+            CHECK ((price_min_eur >= (0)::numeric)),
+            CHECK ((sample_count >= 1)),
+            CHECK ((source_type = ANY (ARRAY['contractor_price_list'::text, 'marketplace_data'::text, 'published_estimate'::text, 'direct_quote'::text]))),
+            CHECK ((unit = ANY (ARRAY['m²'::text, 'm'::text, 'kom'::text, 'sat'::text, 'kpl'::text, 'projekt'::text])))
+          );
+          ALTER TABLE public.price_benchmarks ENABLE ROW LEVEL SECURITY;
+          SQL
+          file="supabase/migrations/20261226002521_add_scoped_croatian_contractor_price_observations.sql"
+          db_sql < "$file"
+          cat <<'SQL' | db_sql
+          DO $$
+          BEGIN
+            IF (SELECT count(*) FROM public.price_benchmarks) <> 15 THEN RAISE EXCEPTION 'expected 15 sourced rows'; END IF;
+            IF (SELECT count(*) FROM public.price_benchmarks WHERE price_is_floor) <> 2 THEN RAISE EXCEPTION 'expected two explicit floors'; END IF;
+            IF (SELECT count(*) FROM public.price_benchmarks WHERE price_min_eur < price_max_eur) <> 1 THEN RAISE EXCEPTION 'expected one real range'; END IF;
+            IF NOT EXISTS (SELECT 1 FROM public.price_benchmarks WHERE region='Zagreb' AND category='Čišćenje nakon radova' AND unit='m²' AND price_min_eur=5 AND price_max_eur=10) THEN RAISE EXCEPTION 'verified cleaning range not present'; END IF;
+            IF NOT EXISTS (SELECT 1 FROM public.price_benchmarks WHERE region='Osijek' AND category='Klimatizacija' AND unit='m' AND price_min_eur=37.5 AND price_max_eur=37.5) THEN RAISE EXCEPTION 'verified Osijek unit price not present'; END IF;
+            IF EXISTS (SELECT 1 FROM public.price_benchmarks WHERE source_type <> 'contractor_price_list' OR confidence <> 'low' OR sample_count <> 1 OR region='Hrvatska' OR NOT ('PDV'=ANY(includes))) THEN RAISE EXCEPTION 'unscoped evidence'; END IF;
+          END $$;
+          -- Test both ID conflict and matching logical row with a different UUID.
+          UPDATE public.price_benchmarks SET price_min_eur=21, price_max_eur=21 WHERE id='ec5c8ca0-abfe-4fd8-86d7-202612260001';
+          UPDATE public.price_benchmarks SET id='00000000-0000-4000-8000-000000000022' WHERE id='ec5c8ca0-abfe-4fd8-86d7-202612260002';
+          SQL
+          db_sql < "$file"
+          db_sql < "$file"
+          cat <<'SQL' | db_sql
+          DO $$
+          BEGIN
+            IF (SELECT count(*) FROM public.price_benchmarks) <> 15 THEN RAISE EXCEPTION 'replay created duplicates'; END IF;
+            IF NOT EXISTS (SELECT 1 FROM public.price_benchmarks WHERE id='ec5c8ca0-abfe-4fd8-86d7-202612260001' AND price_min_eur=21 AND price_max_eur=21) THEN RAISE EXCEPTION 'replay overwrote saved edit'; END IF;
+            IF EXISTS (SELECT 1 FROM public.price_benchmarks WHERE id='ec5c8ca0-abfe-4fd8-86d7-202612260002') THEN RAISE EXCEPTION 'logical duplicate'; END IF;
+          END $$;
+          SQL
+          echo "PASS: exact 15 rows, scope/provenance checks, two replay no-ops, logical dedupe and preservation of existing edits."
