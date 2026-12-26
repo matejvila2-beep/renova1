@@ -1,0 +1,36 @@
+name: RENOVA Public Cross-engine Smoke
+on:
+  push:
+    branches: [test/public-cross-engine-smoke]
+  pull_request:
+    paths:
+      - 'tests/public-cross-engine/**'
+      - '.github/workflows/public-cross-engine.yml'
+permissions:
+  contents: read
+jobs:
+  web:
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [built,live]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: test-isolated-anon-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund --no-save playwright@1.66.1
+      - run: npx playwright install --with-deps chromium webkit
+      - if: matrix.source == 'built'
+        run: |
+          npm run build
+          npm run start -- --hostname 127.0.0.1 --port 3100 >/tmp/renova-cross-engine.log 2>&1 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:3100 >/dev/null && break; sleep 2; done
+          node tests/public-cross-engine/paths.cjs
+      - if: matrix.source == 'live'
+        run: PUBLIC_SMOKE_LIVE=true node tests/public-cross-engine/paths.cjs
