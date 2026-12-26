@@ -31,7 +31,7 @@ const inspirationTips = {
 const knownIdeas = new Set(ideas.map(idea => idea.id));
 const savedKey = "renova-inspiration-saved";
 
-export default function InspirationGallery({ clientTools }: { clientTools: boolean }) {
+export default function InspirationGallery({ clientTools, canCheckPlan }: { clientTools: boolean; canCheckPlan: boolean }) {
   const [room, setRoom] = useState("Sve");
   const [style, setStyle] = useState("Svi stilovi");
   const [saved, setSaved] = useState<string[]>([]);
@@ -78,7 +78,7 @@ export default function InspirationGallery({ clientTools }: { clientTools: boole
             <div className="idea-info"><div className="idea-style">{idea.style}</div><h3>{idea.title}</h3><p>{idea.note}</p><p className="idea-tip"><strong>Isprobaj:</strong> {inspirationTips[idea.id]}</p>{clientTools && <Link href={{pathname:"/novi-projekt",query:{idea:idea.title,room:idea.room,style:idea.style}}}>Kreni od ove ideje ↗</Link>}</div>
           </article>)}</div> : <div className="empty-saved"><div>♡</div><h3>{showSaved ? "Još nema spremljenih ideja." : "Nema ideja za odabrane filtre."}</h3><p>{showSaved ? "Dodirni srce na ideji koja ti se sviđa i pronaći ćeš je ovdje." : "Pokušaj odabrati drugi prostor ili stil."}</p><button className="btn light" type="button" onClick={() => { setRoom("Sve"); setStyle("Svi stilovi"); setShowSaved(false); }}>Prikaži sve ideje</button></div>}
         </section>
-        {clientTools && <InspirationPlan />}
+        {clientTools && <InspirationPlan canCheckPlan={canCheckPlan} />}
         {clientTools && <section className="inspiration-next"><div><span className="eyebrow">SLJEDEĆI KORAK</span><h2>Pronašao si inspiraciju?<br />Sada je učini svojom.</h2><p>Odaberi prostor, unesi svoje želje i pripremi plan renovacije koji možeš podijeliti s izvođačima.</p></div><Link className="btn lime" href="/novi-projekt">Kreiraj projekt ↗</Link></section>}
         <footer className="inspiration-footer"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><Link href="/o-nama">O nama</Link><span>Bolji prostor počinje dobrom idejom.</span></footer>
       </div>
