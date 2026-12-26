@@ -16,7 +16,8 @@ const money=(value:number)=>moneyFormat.format(value)+" €";
 const qty=new Intl.NumberFormat("hr-HR",{maximumFractionDigits:3});
 const dateFormat=new Intl.DateTimeFormat("hr-HR",{timeZone:"Europe/Zagreb",dateStyle:"medium"});
 const clean=(value:unknown)=>String(value??"").normalize("NFC").replace(/\r\n?/g,"\n").replace(/[^\n -\u017F\u018F\u0192\u2010-\u202F\u20AC\u2122\u2212\u25A1]/gu,"□").slice(0,3500);
-const amount=(value:number)=>Math.round(value*100);
+// Match the quote form's cent rounding, including fractional quantities at half a cent.
+const amount=(value:number)=>Math.round((value+Number.EPSILON)*100);
 const date=(value:string|undefined|null)=>{
  if(!value)return "Nije navedeno";
  const parsed=new Date(value);

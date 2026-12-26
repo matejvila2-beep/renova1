@@ -35,7 +35,7 @@ jobs:
           version: 2.108.0
       - name: Install PDF text verifier
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
-      - name: Verify mobile quote validation in isolated Supabase and Chromium
+      - name: Verify mobile quote validation in isolated Supabase, Chromium and WebKit
         shell: bash
         run: |
           set -euo pipefail
@@ -57,6 +57,8 @@ jobs:
           {
             cat .free-project-fixture/tests/free-project/schema.sql
             cat .free-project-fixture/tests/free-project/actions-schema.sql
+            cat supabase/migrations/20261225140556_submit_contractor_quote_atomically.sql
+            cat supabase/migrations/20261225140925_use_invoker_for_quote_submission.sql
             cat <<'SQL'
           create table public.project_updates (id uuid primary key default gen_random_uuid(), project_id uuid not null, created_at timestamptz not null default now());
           create table public.contractor_interests (id uuid primary key default gen_random_uuid(), contractor_id uuid not null, project_id uuid not null, created_at timestamptz not null default now());
@@ -67,6 +69,7 @@ jobs:
           } | docker exec -i "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1
           docker exec "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1 -c "notify pgrst, 'reload schema';"
           npm install --no-audit --no-fund --no-save @playwright/test@1.58.2 @sparticuz/chromium@158.0.1
+          npx playwright install --with-deps webkit
           export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
           export NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000 APP_URL=http://127.0.0.1:3000
           npm run build

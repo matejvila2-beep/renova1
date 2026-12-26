@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
+import {execFileSync} from "node:child_process";
 import {randomUUID} from "node:crypto";
 import {readFile} from "node:fs/promises";
 import {createClient} from "@supabase/supabase-js";
-import {chromium,expect,devices} from "@playwright/test";
+import {chromium,webkit,expect,devices} from "@playwright/test";
 import bundledChromium from "@sparticuz/chromium";
 
 const app=new URL(process.env.APP_URL), api=new URL(process.env.API_URL);
@@ -24,7 +25,8 @@ const browser=await chromium.launch({executablePath:await bundledChromium.execut
 try{
  const page=await browser.newPage({...devices["iPhone 13"],defaultBrowserType:"chromium"});
  let submissions=0;
- await page.route(url=>url.origin===api.origin&&url.pathname.endsWith("/rpc/submit_contractor_quote"),route=>{submissions++;return route.abort();});
+ const isSubmission=url=>url.origin===api.origin&&url.pathname.endsWith("/rpc/submit_contractor_quote");
+ await page.route(isSubmission,route=>{submissions++;return route.abort();});
  const target="/projekt/"+project.id;
  await page.goto(app.origin+"/prijava?role=contractor&next="+encodeURIComponent(target));
  await page.getByRole("button",{name:"Prijava",exact:true}).click();
@@ -59,26 +61,48 @@ try{
  await expect(correction).toHaveCount(0);
  await expect(page.getByText(/38,75/).first()).toBeVisible();
  assert.equal(submissions,0,"validation smoke must not submit a quote");
- // Seed one saved proposal in the disposable database; the validation flow above never submits.
- const quote=ok(await ops.from("quotes").insert({project_id:project.id,contractor_id:contractor.user.id,total_eur:38.75,description:"Probni rok izvođenja: pet dana."}).select("id").single());
- ok(await ops.from("quote_line_items").insert({quote_id:quote.id,name:"Keramičarski radovi",category:"radovi",quantity:2.5,unit:"m²",unit_price_eur:15.5,vat_rate_percent:25,price_includes_vat:true,line_total_eur:38.75}));
+ // Save a real synthetic offer through the same form used by contractors.
+ await page.unroute(isSubmission);
+ await quantity.fill("0,10");
+ await price.fill("4,60");
+ await page.getByLabel("Stopa PDV-a",{exact:true}).selectOption("25");
+ await page.getByRole("checkbox",{name:"Cijena uključuje PDV",exact:true}).uncheck();
+ await expect(submit).toBeEnabled();
+ await submit.click();
+ await expect(page.getByRole("heading",{name:"Moja ponuda za ovaj projekt"})).toBeVisible({timeout:15000});
+ const quote=ok(await client.db.from("quotes").select("id,total_eur").eq("project_id",project.id).single());
+ assert.equal(Number(quote.total_eur),0.58);
  async function downloadPdf(view){
   const button=view.getByRole("button",{name:"Preuzmi PDF ponude",exact:true});
   await expect(button).toBeVisible({timeout:15000});
   const [file]=await Promise.all([view.waitForEvent("download"),button.click()]);
   assert.equal(file.suggestedFilename(),"RENOVA-ponuda-"+quote.id.slice(0,12)+".pdf");
-  assert.equal((await readFile(await file.path())).subarray(0,5).toString(),"%PDF-");
+  const filePath=await file.path();
+  assert.equal((await readFile(filePath)).subarray(0,5).toString(),"%PDF-");
+  const text=execFileSync("pdftotext",["-layout",filePath,"-"],{encoding:"utf8"});
+  assert.match(text,/Neto iznos\s+0,46 €/);
+  assert.match(text,/PDV ukupno\s+0,12 €/);
+  assert.match(text,/UKUPNO S PDV-om\s+0,58 €/);
  }
- await page.reload();
+ async function signIn(view,actor){
+  await view.goto(app.origin+"/prijava?mode=login&next="+encodeURIComponent(target));
+  await view.getByLabel("E-mail",{exact:true}).fill(actor.email);
+  await view.getByLabel("Lozinka",{exact:true}).fill(actor.password);
+  await view.getByRole("button",{name:"Prijavi se",exact:true}).click();
+  await view.waitForURL(app.origin+target);
+ }
  await downloadPdf(page);
  const owner=await browser.newPage({...devices["iPhone 13"],defaultBrowserType:"chromium"});
- await owner.goto(app.origin+"/prijava?mode=login&next="+encodeURIComponent(target));
- await owner.getByLabel("E-mail",{exact:true}).fill(client.email);
- await owner.getByLabel("Lozinka",{exact:true}).fill(client.password);
- await owner.getByRole("button",{name:"Prijavi se",exact:true}).click();
- await owner.waitForURL(app.origin+target);
+ await signIn(owner,client);
  await downloadPdf(owner);
  const unrelated=await account("client");
  assert.deepEqual(ok(await unrelated.db.from("quotes").select("id").eq("id",quote.id)),[]);
- console.log("PASS: mobile validation submits nothing; both participants download an actual saved PDF; unrelated client cannot read the quote.");
+ const safariEngine=await webkit.launch();
+ try{
+  for(const actor of [client,contractor]){
+   const mobile=await safariEngine.newPage(devices["iPhone 13"]);
+   try{await signIn(mobile,actor);await downloadPdf(mobile);}finally{await mobile.close();}
+  }
+ }finally{await safariEngine.close();}
+ console.log("PASS: invalid mobile validation never submits; a real form submission rounds to €0.58; both participants download in Chromium and WebKit; unrelated client cannot read the quote.");
 }finally{await browser.close();}

@@ -43,6 +43,10 @@ try{
  assert.match(many.text,/2\s*\/\s*[23]/);
  const legacy=convert({...demo,items:[],total:710,validUntil:null},"legacy.pdf");
  assert.ok(legacy.text.includes("Nije navedeno")&&legacy.text.includes("710,00 €")&&!legacy.text.includes("PDV ukupno"));
+ const rounding=convert({...demo,demo:false,total:0.58,items:[row("Zaštita","radovi",0.1,"m²",4.6,25,false,0.58)]},"rounding.pdf");
+ assert.match(rounding.text,/Neto iznos\s+0,46 €/);
+ assert.match(rounding.text,/PDV ukupno\s+0,12 €/);
+ assert.match(rounding.text,/UKUPNO S PDV-om\s+0,58 €/);
  const inconsistent=convert({...demo,total:2101},"mismatch.pdf");
  assert.ok(inconsistent.text.includes("Porezni sažetak nije prikazan")&&inconsistent.text.includes("2.101,00 €")&&!inconsistent.text.includes("PDV ukupno"));
  if(process.argv[2])writeFileSync(process.argv[2],sample.bytes);
