@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'app/projekt/**/page.tsx'
+      - 'lib/quote-decimal.ts'
       - 'tests/quote-validation/**'
       - '.github/workflows/quote-validation-smoke.yml'
 permissions:
@@ -26,7 +27,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
         with:
           version: 2.108.0
@@ -71,4 +72,5 @@ jobs:
             sleep 2
           done
           curl -fsS "$APP_URL/prijava" >/dev/null
+          node tests/quote-validation/decimals.cjs
           node tests/quote-validation/smoke.mjs

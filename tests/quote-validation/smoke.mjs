@@ -48,11 +48,15 @@ try{
  await expect(hint).toContainText("Unesi cijenu po jedinici");
  await correction.click();
  await expect(price).toBeFocused();
- await price.fill("1.999");
+ await price.fill("1,999");
  await expect(hint).toContainText("najviše dvije decimale");
- await price.fill("15.50");
+ await quantity.fill("2,50");
+ await price.fill("15,50");
+ await expect(quantity).toHaveValue("2,50");
+ await expect(price).toHaveValue("15,50");
  await expect(submit).toBeEnabled();
  await expect(correction).toHaveCount(0);
+ await expect(page.getByText(/38,75/).first()).toBeVisible();
  assert.equal(submissions,0,"validation smoke must not submit a quote");
  console.log("PASS: signed-in mobile contractor, invalid quantity/price, corrective focus, enabled send, no submission.");
 }finally{await browser.close();}
