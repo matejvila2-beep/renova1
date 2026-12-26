@@ -2,6 +2,8 @@
 import Link from "next/link";
 import CompactDetails from "../projekt/compact-details";
 import { readPilotDescription } from "@/lib/osijek-pilot-transfer";
+import CalculatorTransferReview from "@/app/components/calculator-transfer-review";
+import {appendInquiryTransfer,clearCalculatorTransfer,readCalculatorTransfer,requestedTransfer,type CalculatorTransfer} from "@/lib/calculator-project-handoff";
 import BriefQuestions from "./brief-questions";
 import {useEffect,useRef,useState} from "react";
 import {parseProjectArea,parseProjectBudget} from "@/lib/project-form-numbers";
@@ -85,6 +87,9 @@ export default function NoviProjekt(){
  const [targetContractor,setTargetContractor]=useState<string|null>(null);const [targetName,setTargetName]=useState("");const [contractors,setContractors]=useState<{user_id:string;company_name:string;service_areas:string[];services:string[]}[]>([]);const [selectedContractors,setSelectedContractors]=useState<string[]>([]);
  const [title,setTitle]=useState("");const [type,setType]=useState("Stan");const [city,setCity]=useState("");const [area,setArea]=useState("");const [budget,setBudget]=useState("");const [description,setDescription]=useState("");const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);
  const [inspirationTitle,setInspirationTitle]=useState("");
+ const [calculatorTransfer,setCalculatorTransfer]=useState<CalculatorTransfer|null>(null);
+ const [calculatorStatus,setCalculatorStatus]=useState("");
+ const [calculatorApplied,setCalculatorApplied]=useState(false);
  const [pilotIntent,setPilotIntent]=useState(false);
  const [pilotTransfer,setPilotTransfer]=useState<{text:string|null;base:string}|null>(null);
  const [pilotTransferStatus,setPilotTransferStatus]=useState("");
@@ -190,7 +195,12 @@ export default function NoviProjekt(){
   }catch{if(active)setAuthState("error");}})();
   return()=>{active=false;};
  },[]);
- useEffect(()=>{let active=true;const params=new URLSearchParams(window.location.search);const ideaTitle=(params.get("idea")||"").trim().slice(0,100);const ideaStyle=(params.get("style")||"").trim().slice(0,60);const ideaRoom=params.get("room");
+ useEffect(()=>{let active=true;const params=new URLSearchParams(window.location.search);
+  if(requestedTransfer(window.location.search)){
+   const pending=readCalculatorTransfer("inquiry");setCalculatorTransfer(pending);
+   if(!pending)setCalculatorStatus("Popis više nije dostupan u ovoj kartici.");
+  }
+  const ideaTitle=(params.get("idea")||"").trim().slice(0,100);const ideaStyle=(params.get("style")||"").trim().slice(0,60);const ideaRoom=params.get("room");
  const optionsRoom=ideaRoom&&Object.hasOwn(starterScopes,ideaRoom)?ideaRoom:"Stan";
  const scope=validStarterScopes(params.get("scope"),optionsRoom);
  setStarterScope(scope.map(([key])=>key));
@@ -205,6 +215,15 @@ export default function NoviProjekt(){
  const pilot=parsePilotBrief(params);
  if(pilot){setPilotIntent(true);setType("Kupaonica");setCity("Osijek");setTitle("Adaptacija kupaonice u Osijeku");setArea(pilot.area);const base=formatPilotBrief(pilot);setDescription(base);if(params.has("opis"))setPilotTransfer({text:readPilotDescription(params.get("opis")),base});}
  const id=params.get("contractor");const ids=(params.get("contractors")||"").split(",").filter(Boolean);if(id){setTargetContractor(id);setSelectedContractors([id]);}else if(ids.length){setSelectedContractors(ids.slice(0,10));}(async()=>{try{const db=createClient();const {data,error}=await db.from("contractor_profiles").select("user_id,company_name,service_areas,services").limit(200);if(error)throw error;if(!active)return;setContractors(data||[]);if(id){const chosen=(data||[]).find(x=>x.user_id===id);if(chosen?.company_name)setTargetName(chosen.company_name);else{setSelectedContractors([]);setMessage("Odabrani izvođač više nije dostupan. Možeš nastaviti bez izravnog odabira.");}}}catch(e){if(active)setMessage(e instanceof Error?"Ne mogu učitati popis izvođača: "+e.message:"Ne mogu učitati popis izvođača.");}})();return()=>{active=false;}},[]);
+ function addCalculatorDescription(){
+  if(!calculatorTransfer||calculatorApplied||busy||authState!=="ready")return;
+  const fresh=readCalculatorTransfer("inquiry");
+  if(!fresh||fresh.id!==calculatorTransfer.id){setCalculatorTransfer(null);setCalculatorStatus("Popis više nije dostupan u ovoj kartici.");return;}
+  const next=appendInquiryTransfer(description,fresh.draft);
+  if(next===null){setCalculatorStatus("Popis i postojeći opis prelaze 3.000 znakova. Skrati opis pa pokušaj ponovno.");return;}
+  draftRevision.current++;setDraftEdited(true);setDescription(next);setCalculatorApplied(true);
+  setCalculatorStatus("Popis je dodan u opis. Možeš ga urediti prije objave. Upit još nije poslan.");
+ }
  async function submit(e:React.FormEvent){
   draftRevision.current++;
   e.preventDefault();setBusy(true);setMessage("");
@@ -227,7 +246,7 @@ export default function NoviProjekt(){
     const {data,error}=await db.from("projects").insert({client_id:user.id,title:cleanTitle,property_type:type,city:cleanCity,area_m2:areaValue,budget_eur:budgetValue,description:cleanDescription||null,status:"open"}).select("id").single();
     if(error)throw error;projectId=data.id;
    }
-   if(projectId){try{sessionStorage.removeItem(draftPrefix+user.id);setDraftFound(false);}catch{/* Project has already been created. */}}
+   if(projectId){if(calculatorApplied&&calculatorTransfer)clearCalculatorTransfer("inquiry",calculatorTransfer.id);try{sessionStorage.removeItem(draftPrefix+user.id);setDraftFound(false);}catch{/* Project has already been created. */}}
    const start=new Date();const rows=preview.map(item=>({project_id:projectId,created_by:user.id,phase:item.phase,title:item.title,weight:item.weight,planned_start:addDays(start,item.days),planned_end:addDays(start,item.days+item.duration),estimated_cost_eur:0}));
    const {error:taskError}=await db.from("project_tasks").insert(rows);
    if(taskError){location.href="/projekt/"+projectId+"?plan=greska";return;}
@@ -236,7 +255,12 @@ export default function NoviProjekt(){
   finally{setBusy(false);}
  }
  const visibleContractors=contractors.filter(c=>!city.trim()||c.service_areas?.some(a=>cityKey(a)===cityKey(city)));
- return <main className="page"><div className="wrap"><nav className="nav"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><Link href="/dashboard">← Moje renovacije</Link></nav><header className="pagehead">{pilotIntent&&<p className="notice">Prenesen je opis iz pilota: <strong>Kupaonica u Osijeku</strong>. Provjeri podatke prije slanja.</p>}{inspirationTitle&&<p className="notice">Odabrana inspiracija: <strong>{inspirationTitle}</strong></p>}{selectedContractors.length>0&&<div className="notice" role="status">Upit šalješ na {selectedContractors.length} odabranih izvođača. Svaki će dobiti obavijest i moći poslati svoju ponudu.</div>}<div className="eyebrow">Pokreni projekt</div><h1>Što želiš renovirati?</h1><p className="muted">Odaberi želiš li radove voditi samo za sebe ili tražiti ponude izvođača.</p></header><section className="panel" aria-labelledby="project-choice-title" style={{marginBottom:16,borderLeft:"4px solid #34764d"}}><h2 id="project-choice-title" style={{marginTop:0}}>Kako želiš krenuti?</h2><p className="muted">Privatni plan ne objavljuje projekt i ništa ne šalje izvođačima. Za objavu upita ispod potvrđuješ zaseban obrazac.</p><div style={{display:"flex",flexWrap:"wrap",gap:8}}><Link className="btn lime" href="/moji-planovi" style={{minHeight:44}}>Započni privatni projekt</Link><a className="btn light" href="#upit-izvodacima" style={{minHeight:44}}>Pripremi upit izvođačima</a></div></section><div className="panel" id="upit-izvodacima" tabIndex={-1} aria-label="Obrazac za upit izvođačima" style={{scrollMarginTop:16}}>{authState==="checking"?<p role="status">Provjeravam prijavu…</p>:authState==="guest"?<section className="project-start" aria-labelledby="project-start-title">
+ return <main className="page"><div className="wrap"><nav className="nav"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><Link href="/dashboard">← Moje renovacije</Link></nav><header className="pagehead">{pilotIntent&&<p className="notice">Prenesen je opis iz pilota: <strong>Kupaonica u Osijeku</strong>. Provjeri podatke prije slanja.</p>}{inspirationTitle&&<p className="notice">Odabrana inspiracija: <strong>{inspirationTitle}</strong></p>}{selectedContractors.length>0&&<div className="notice" role="status">Upit šalješ na {selectedContractors.length} odabranih izvođača. Svaki će dobiti obavijest i moći poslati svoju ponudu.</div>}<div className="eyebrow">Pokreni projekt</div><h1>Što želiš renovirati?</h1><p className="muted">Odaberi želiš li radove voditi samo za sebe ili tražiti ponude izvođača.</p></header>{!calculatorTransfer&&<section className="panel" aria-labelledby="project-choice-title" style={{marginBottom:16,borderLeft:"4px solid #34764d"}}><h2 id="project-choice-title" style={{marginTop:0}}>Kako želiš krenuti?</h2><p className="muted">Privatni plan ne objavljuje projekt i ništa ne šalje izvođačima. Za objavu upita ispod potvrđuješ zaseban obrazac.</p><div style={{display:"flex",flexWrap:"wrap",gap:8}}><Link className="btn lime" href="/moji-planovi" style={{minHeight:44}}>Započni privatni projekt</Link><a className="btn light" href="#upit-izvodacima" style={{minHeight:44}}>Pripremi upit izvođačima</a></div></section>}
+  {calculatorTransfer&&!calculatorApplied&&<CalculatorTransferReview transfer={calculatorTransfer} title="Pregled radova za upit" description={authState==="guest"?"Popis ostaje u ovoj kartici. Nakon prijave možeš ga dodati u opis. Ništa se ne šalje izvođačima.":"Radove i količine možeš dodati u postojeći opis. Uredi ih prije objave. Cijene se ne prenose."}>
+   {authState==="ready"&&<button type="button" disabled={busy} onClick={addCalculatorDescription}>Dodaj radove u opis upita</button>}
+  </CalculatorTransferReview>}
+  {calculatorStatus&&<p className="notice" role="status">{calculatorStatus}{!calculatorTransfer&&<> <Link href="/kalkulator">Otvori kalkulator</Link></>}</p>}
+  <div className="panel" id="upit-izvodacima" tabIndex={-1} aria-label="Obrazac za upit izvođačima" style={{scrollMarginTop:16}}>{authState==="checking"?<p role="status">Provjeravam prijavu…</p>:authState==="guest"?<section className="project-start" aria-labelledby="project-start-title">
    <div className="project-start-main">
     <span className="start-kicker">TVOJ PROJEKT · PRVI KORAK</span>
     <h2 id="project-start-title">Od prve ideje<br/>do konkretnog plana.</h2>
