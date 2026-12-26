@@ -12,7 +12,7 @@ function ok(result){assert.ok(!result.error,JSON.stringify(result.error));return
 const email="expense-"+randomUUID()+"@renova.invalid", password=randomUUID();
 const {user}=ok(await ops.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{role:"client",full_name:"Synthetic Client"}}));
 ok(await db.auth.signInWithPassword({email,password}));
-const project=ok(await db.from("projects").insert({client_id:user.id,title:"Synthetic bathroom",property_type:"Kupaonica",city:"Osijek",area_m2:7,status:"open"}).select("id").single());
+const project=ok(await db.from("projects").insert({client_id:user.id,title:"Synthetic bathroom",property_type:"Kupaonica",city:"Osijek",area_m2:5,budget_eur:100,status:"open"}).select("id").single());
 const browser=await chromium.launch({executablePath:await bundledChromium.executablePath(),args:bundledChromium.args,headless:true});
 try{
  const page=await browser.newPage({...devices["iPhone 13"],defaultBrowserType:"chromium",locale:"hr-HR"});
@@ -25,6 +25,24 @@ try{
  await page.locator('input[type="password"]').fill(password);
  await page.locator("form").filter({has:page.locator('input[type="password"]')}).getByRole("button",{name:"Prijavi se",exact:true}).click();
  await expect(page.getByRole("heading",{name:"Troškovi projekta",exact:true})).toBeVisible({timeout:20000});
+ const overview=page.getByRole("region",{name:"Trošak i vrijeme za ovaj projekt"});
+ await expect(overview).toBeVisible();
+ await expect(overview.getByText("Zadaj datume u planu radova.",{exact:false})).toBeVisible();
+ await overview.locator("summary").click();
+ await overview.getByLabel("Obuhvat kupaonice").selectOption("bath-standard");
+ await expect(overview.getByText("14–28 kalendarskih dana",{exact:true})).toBeVisible();
+ await overview.getByLabel(/Ima vlage/).check();
+ await expect(overview.getByText(/Za ovaj opseg ili stanje treba pregled/)).toBeVisible();
+ await page.getByLabel("Naziv radova / zadatka",{exact:true}).fill("Synthetic timeline");
+ await page.getByLabel("Planirani početak",{exact:true}).fill("2027-01-05");
+ await page.getByLabel("Planirani završetak",{exact:true}).fill("2027-01-14");
+ await page.getByLabel("Procjena troška (€)",{exact:true}).fill("33,50");
+ const taskSave=page.waitForResponse(r=>r.url().includes("/rest/v1/project_tasks")&&r.request().method()==="POST");
+ await page.getByRole("button",{name:"Dodaj zadatak",exact:true}).click();
+ assert.ok((await taskSave).ok(),"owner task dates and comma-decimal estimate saved");
+ await expect(overview.getByText(/10 kalendarskih dana/)).toBeVisible();
+ await expect(overview.getByText(/33,50/)).toBeVisible();
+
  const submit=page.getByRole("button",{name:"Spremi trošak",exact:true});
  await expect(submit).toBeHidden();
  await page.locator("summary").filter({hasText:"Dodaj trošak ili pregledaj račune"}).click();
@@ -50,5 +68,6 @@ try{
  const rows=ok(await db.from("project_expenses").select("amount_eur").eq("project_id",project.id));
  assert.deepEqual(rows.map(row=>Number(row.amount_eur)),[125.5]);
  assert.equal(expenseRequests,1);
+ await expect(overview.getByText(/Iznad budžeta za 25,50/)).toBeVisible();
  console.log("PASS: client mobile decimal keyboard, invalid grouped/zero amount feedback and focus, exactly one isolated 125,50 expense persisted as 125.50.");
 }finally{await browser.close();}

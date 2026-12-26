@@ -75,12 +75,14 @@ try{
  await expect(client.getByRole("button",{name:"Objavi ažuriranje"})).toBeVisible();
  await updates.click();
  await expect(client.getByRole("button",{name:"Objavi ažuriranje"})).toBeHidden();
+ await expect(client.getByRole("region",{name:"Trošak i vrijeme za ovaj projekt"})).toBeVisible();
  await send(client,"Možemo li početi u ponedjeljak?");
  const worker=await session(contractor);
  await expect(worker.getByRole("navigation",{name:"Brzi alati za renovaciju"})).toHaveCount(0);
  await shortcut(worker).click();
  await expect(worker).toHaveURL(/#razgovor$/);
  await expect(conversation(worker)).toBeInViewport();
+ await expect(worker.getByRole("region",{name:"Trošak i vrijeme za ovaj projekt"})).toHaveCount(0);
  await expect(conversation(worker).getByText("Možemo li početi u ponedjeljak?",{exact:true})).toBeVisible();
  await send(worker,"Može, odgovara mi ponedjeljak.");
  await client.goto(app.origin+"/dashboard");
