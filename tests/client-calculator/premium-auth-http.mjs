@@ -64,7 +64,7 @@ if(process.env.CHECK_CALC_BROWSER==="true"){
   await expect(generate).toBeEnabled();
   sql("update renova_private.client_calculator_entitlements set status='revoked' where provider_payment_id='synthetic_paid_client';");
   await generate.click();
-  await expect(page.getByText("Ovaj račun nema pristup probnom detaljnom planu. Kupnja još nije dostupna.",{exact:true})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Otvori probnu naplatu",exact:true})).toBeVisible();
   await expect(report).toHaveCount(0);
   await context.close();
   console.log("PASS genuine mobile Chromium: explicit paid request only, report and CSV, stale scope hidden, revoked access removes Premium.");
