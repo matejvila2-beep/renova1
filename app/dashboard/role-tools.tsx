@@ -16,7 +16,7 @@ export default function RoleTools({role,hasMessages,hasInterests}:{role:"client"
   {label:"Poslane ponude",href:"#moje-ponude"},
   {label:"Dogovoreni poslovi",href:"#prihvacene-ponude"},
  ];
- const explore:Tool[]=client?renovationTools.filter(tool=>tool.id==="ideas"||tool.id==="diy"||tool.id==="quotes").map(tool=>({
+ const explore:Tool[]=client?renovationTools.filter(tool=>tool.id==="ideas"||tool.id==="diy"||tool.id==="quotes").map<Tool>(tool=>({
   href:tool.href,label:tool.id==="quotes"?"Primjer usporedbe ponuda":tool.menu,
  })).concat({label:"Pronađi izvođače",href:"/izvodaci"}):[];
  const review:Tool[]=client?[{label:"Moje renovacije",href:"#moje-renovacije"},{label:"Ponude po projektu",href:"#ponude-po-projektu"}]:
