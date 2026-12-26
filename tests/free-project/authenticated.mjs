@@ -154,3 +154,20 @@ assert.equal(ok(await client.db.from("projects").select("status").eq("id",target
 assert.deepEqual(ok(await client.db.from("quotes").select("id").eq("project_id",target),"Interest is not a quote"),[]);
 assert.equal(ok(await contractor.db.from("notifications").select("notification_type").eq("project_id",target).eq("notification_type","new_project_inquiry").single(),"Accepted contractor sees local in-app decision notification").notification_type,"new_project_inquiry");
 console.log("Passed free contractor interest, prior-date denial, sender/owner visibility, outsider denial, owner acceptance and membership with no quote or status change.");
+
+async function repeatDecision(projectId,id,decision,memberCount){
+ const notices=()=>client.db.from("notifications").select("id").eq("project_id",projectId).eq("notification_type","new_project_inquiry");
+ const initial=ok(await notices(),"Owner has initial interest notification").length;
+ assert.equal(initial,1);
+ const repeated=await contractor.db.rpc("express_contractor_interest",{...expression,p_project_id:projectId});
+ if(!repeated.error)assert.equal(repeated.data,id,"An idempotent retry may return only original interest ID");
+ assert.equal(ok(await contractor.db.from("contractor_interests").select("status").eq("id",id).single(),"Interest survives repeat").status,decision,"The decision must not be reset by re-expression");
+ assert.equal(ok(await contractor.db.from("project_members").select("user_id").eq("project_id",projectId).eq("user_id",contractor.id),"Membership after repeat").length,memberCount);
+ assert.equal(ok(await notices(),"Owner notification count after repeat").length,initial,"Owner must not receive another notification");
+}
+await repeatDecision(target,interestId,"accepted",1);
+const declinedProject=ok(await client.db.from("projects").insert({client_id:client.id,title:"Synthetic declined interest",property_type:"Kupaonica",city:"Osijek",area_m2:9,status:"open"}).select("id").single(),"Create project with declined interest").id;
+const declinedId=ok(await contractor.db.rpc("express_contractor_interest",{...expression,p_project_id:declinedProject}),"Express second interest");
+ok(await client.db.rpc("decide_contractor_interest",{p_interest_id:declinedId,p_decision:"declined"}),"Owner declines interest");
+await repeatDecision(declinedProject,declinedId,"declined",0);
+console.log("Passed post-decision retries for accepted and declined interest: stable decisions and membership, no duplicate owner notification.");
