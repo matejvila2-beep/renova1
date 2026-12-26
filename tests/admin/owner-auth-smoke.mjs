@@ -35,9 +35,9 @@ const project=await client.db.from("projects").insert({client_id:client.id,title
 assert.ok(!project.error&&project.data);
 const sessionA=randomUUID(),sessionB=randomUUID(),sessionC=randomUUID(),privatePath="/projekt/"+randomUUID();
 sql(`insert into public.site_pageviews(session_id,path,referrer_host,created_at) values
- ('${sessionA}','/','synthetic-referrer.invalid',now()-interval '1 hour'),
- ('${sessionA}','/izvodac/profil',null,now()-interval '2 hours'),
- ('${sessionB}','/ai',null,now()-interval '3 hours'),
+ ('${sessionA}','/','synthetic-referrer.invalid',((((now() at time zone 'Europe/Zagreb')::date - 2)::timestamp + interval '12 hours') at time zone 'Europe/Zagreb')),
+ ('${sessionA}','/izvodac/profil',null,((((now() at time zone 'Europe/Zagreb')::date - 2)::timestamp + interval '13 hours') at time zone 'Europe/Zagreb')),
+ ('${sessionB}','/ai',null,((((now() at time zone 'Europe/Zagreb')::date - 2)::timestamp + interval '14 hours') at time zone 'Europe/Zagreb')),
  ('${sessionC}','/inspiracija',null,now()-interval '8 days'),
  ('${sessionC}','${privatePath}',null,now()-interval '1 day'),
  ('${sessionB}','/admin/pregled',null,now()-interval '1 day'),
@@ -46,6 +46,15 @@ const aggregate=await owner.db.rpc("get_owner_public_traffic_totals");
 assert.ok(!aggregate.error,"Owner aggregate RPC");
 assert.deepEqual(aggregate.data,{recent_views:3,prior_views:1,recent_sessions:2,prior_sessions:1},"Public aggregate, historical private paths and older dates excluded");
 assert.ok((await client.db.rpc("get_owner_public_traffic_totals")).error,"Client cannot read traffic aggregate");
+const dailyTraffic=await owner.db.rpc("get_owner_public_traffic_daily");
+assert.ok(!dailyTraffic.error,"Owner daily traffic RPC: "+(dailyTraffic.error?.message??""));
+assert.equal(dailyTraffic.data.length,14,"Exactly fourteen calendar dates including today");
+for(const row of dailyTraffic.data)assert.deepEqual(Object.keys(row).sort(),["day","pageviews","sessions"]);
+assert.equal(dailyTraffic.data.reduce((sum,row)=>sum+row.pageviews,0),4,"Private paths and older samples excluded");
+assert.equal(dailyTraffic.data[11].pageviews,3,"Three public hits grouped on the same local calendar day");
+assert.equal(dailyTraffic.data[11].sessions,2,"Repeat session deduplicated within that day");
+assert.equal(dailyTraffic.data.filter(row=>row.pageviews===0&&row.sessions===0).length,12,"No-data calendar days filled with genuine zeros");
+assert.ok((await client.db.rpc("get_owner_public_traffic_daily")).error,"Client cannot read daily owner series");
 const origin="http://localhost:3100", path="/admin/pregled";
 const get=(target,cookie="")=>fetch(origin+target,{headers:{cookie},redirect:"manual"});
 for(let i=0;i<60;i++){
@@ -74,6 +83,8 @@ assert.match(html,/<h1[^>]*>Vlasnički pregled RENOVA<\/h1>/);
 assert.match(html,/Otvoreni projekti<\/dt><dd[^>]*>1<\/dd>/,"Owner sees actual aggregate count");
 assert.doesNotMatch(html,/<form[\s>]/i);
 assert.match(html,/Pregledi: <strong>3<\/strong>/);
+assert.match(html,/Pregledi i jedinstvene sesije po danu<\/caption>/,"Accessible daily totals table in actual owner view");
+assert.equal((html.match(/<time datetime=/gi)??[]).length,14,"SSR shows 14 dates without client scripts");
 assert.match(html,/Jedinstvene sesije: <strong>2<\/strong>/);
 assert.match(html,/Pregledi: <strong>1<\/strong>/);
 for(const value of [sessionA,sessionB,sessionC,privatePath,"synthetic-referrer.invalid",privateTitle,client.email,owner.email,client.id,project.data.id,"Synthetic Private Name"])assert.ok(!html.includes(value),"No individual records or owner email in rendered dashboard");
