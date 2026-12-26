@@ -7,9 +7,9 @@ for(const value of [app,api])assert.ok(value.protocol==="http:"&&value.hostname=
 const opts={auth:{persistSession:false,autoRefreshToken:false}};
 const ops=createClient(api.href,process.env.SERVICE_ROLE_KEY,opts);
 function ok(result){assert.ok(!result.error,JSON.stringify(result.error));return result.data;}
-async function account(role){
+async function account(role, areas=["Osijek","đakovo"]){
  const email=randomUUID()+"@renova.invalid", password=randomUUID();
- const {user}=ok(await ops.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{role,city:"Osijek",full_name:"Synthetic dashboard tester",...(role==="contractor"?{company_name:"Synthetic painter",services:["Bojanje"],service_areas:["Osijek","đakovo"]}:{})}}));
+ const {user}=ok(await ops.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{role,city:"Osijek",full_name:"Synthetic dashboard tester",...(role==="contractor"?{company_name:"Synthetic painter",services:["Bojanje"],service_areas:areas}:{})}}));
  const db=createClient(api.href,process.env.ANON_KEY,opts);
  ok(await db.auth.signInWithPassword({email,password}));
  return {id:user.id,db,email,password};
@@ -39,7 +39,7 @@ try {
   return ok(await owner.db.from("projects").insert({client_id:owner.id,title,property_type:"Kupaonica",city,area_m2:7,status}).select("id").single());
  }
  const home=await project("Synthetic Osijek bathroom","Osijek");
- const extra=await project("Synthetic Dakovo bathroom","Đakovo");
+ await project("Synthetic Dakovo bathroom","Đakovo");
  const away=await project("Synthetic Split bathroom","Split");
  await page.reload();
  const heading=title=>page.getByRole("heading",{name:title,exact:true});
@@ -61,14 +61,16 @@ try {
  await cities.selectOption({label:"Split"});
  await expect(split).toBeVisible();
  await expect(osijek).toHaveCount(0);
- // Owner withdraws the two matching requests in the disposable DB.
- for(const id of [home.id,extra.id])ok(await owner.db.from("projects").update({status:"draft"}).eq("id",id));
- await page.reload();
- await expect(page.locator('a[href="/projekt/'+away.id+'"]')).toBeVisible({timeout:15000});
- await cities.selectOption({label:"Gradovi iz mog profila"});
- await expect(page.getByText("Nema otvorenih projekata u gradovima iz tvog profila.",{exact:true})).toBeVisible();
- await expect(empty).toHaveCount(0);
- await page.getByRole("button",{name:"Očisti filtre"}).click();
- await expect(split).toBeVisible();
+ // A different contractor with no matching work cities can restore the full list.
+ const nonlocal=await account("contractor",["Zagreb"]);
+ const remotePage=await browser.newPage(contextOptions);
+ await login(nonlocal,remotePage);
+ const remoteCities=remotePage.getByRole("combobox",{name:"Grad",exact:true});
+ await expect(remotePage.locator('a[href="/projekt/'+away.id+'"]')).toBeVisible({timeout:15000});
+ await remoteCities.selectOption({label:"Gradovi iz mog profila"});
+ await expect(remotePage.getByText("Nema otvorenih projekata u gradovima iz tvog profila.",{exact:true})).toBeVisible();
+ await expect(remotePage.getByRole("heading",{name:"Trenutačno nema novih projekata za ponudu."})).toHaveCount(0);
+ await remotePage.getByRole("button",{name:"Očisti filtre"}).click();
+ await expect(remotePage.locator('a[href="/projekt/'+away.id+'"]')).toBeVisible();
  console.log("PASS: real signed-in mobile contractor, profile empty action, all rows by default, opt-in saved area scope, search and explicit city still work, filtered empty stays distinct.");
 }finally{await browser.close();}
