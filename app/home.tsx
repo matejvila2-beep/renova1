@@ -16,6 +16,13 @@ const spaces = [
   { label: "Cijeli dom", tag: "VELIKA PROMJENA", href: inspirationRoomHref(), number: "04" },
 ];
 
+const extraSections = ["kako","inspiracija","za-izvodace"] as const;
+function revealHomeSection(id:string) {
+  if(!extraSections.some(section=>section===id))return;
+  const panel=document.getElementById(id);
+  if(panel instanceof HTMLDetailsElement)panel.open=true;
+}
+
 export default function Home() {
   const [signedIn, setSignedIn] = useState(false);
   const [activeSpace, setActiveSpace] = useState(0);
@@ -44,6 +51,19 @@ export default function Home() {
     return () => subscription.unsubscribe();
   }, []);
 
+  useEffect(()=>{
+    const revealHash=()=>{
+      const id=location.hash.slice(1);
+      if(!extraSections.some(section=>section===id))return;
+      revealHomeSection(id);
+      // A direct link can be resolved before the collapsed panel has laid out.
+      requestAnimationFrame(()=>{if(location.hash==="#"+id)document.getElementById(id)?.scrollIntoView();});
+    };
+    revealHash();
+    window.addEventListener("hashchange",revealHash);
+    return ()=>window.removeEventListener("hashchange",revealHash);
+  },[]);
+
   const accountHref = signedIn ? "/dashboard" : "/prijava";
   const accountLabel = signedIn ? "Moj pregled" : "Prijavi se";
 
@@ -70,8 +90,8 @@ export default function Home() {
             </div>
             {renovationTools.map((tool,index)=><Link key={tool.id} className={index===0?"mobile-nav-item nav-calculator":"mobile-nav-item"} href={tool.href} onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small aria-hidden="true">{tool.mark}</small><strong>{tool.menu}</strong></span></Link>)}
             <Link className="mobile-nav-item" href="/izvodaci" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small aria-hidden="true">↗</small><strong>Izvođači</strong></span></Link>
-            <a className="mobile-nav-item" href="#za-izvodace" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small aria-hidden="true">→</small><strong>Za izvođače</strong></span></a>
-            <a className="mobile-nav-item" href="#kako" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small aria-hidden="true">?</small><strong>Kako funkcionira</strong></span></a>
+            <a className="mobile-nav-item" href="#za-izvodace" onClick={() => {revealHomeSection("za-izvodace");setMobileMenuOpen(false);}}><span className="mobile-nav-item-copy"><small aria-hidden="true">→</small><strong>Za izvođače</strong></span></a>
+            <a className="mobile-nav-item" href="#kako" onClick={() => {revealHomeSection("kako");setMobileMenuOpen(false);}}><span className="mobile-nav-item-copy"><small aria-hidden="true">?</small><strong>Kako funkcionira</strong></span></a>
             <Link onClick={() => setMobileMenuOpen(false)} className="btn mobile-menu-account" href={accountHref}>{accountLabel}<span aria-hidden="true">→</span></Link>
           </div>
         </nav>
@@ -91,21 +111,23 @@ export default function Home() {
             <Link className="hero-entry-card hero-entry-primary" href="/kalkulator"><span><small>BEZ PRIJAVE</small><strong>Otvori kalkulator</strong></span><span aria-hidden="true">↗</span></Link>
             <Link className="hero-entry-card hero-entry-secondary" href="/novi-projekt"><span><small>ZA KLIJENTE</small><strong>Započni renovaciju</strong></span><span aria-hidden="true">↗</span></Link>
           </div>
-          <div className="hero-entry-budget"><Link href="/pilot/osijek-kupaonica/usporedba">Usporedi ponude <span aria-hidden="true">↗</span></Link><Link href="/radim-sam">Radim sam <span aria-hidden="true">↗</span></Link><a href="#za-izvodace">Za izvođače <span aria-hidden="true">↓</span></a></div>
+          <div className="hero-entry-budget"><Link href="/pilot/osijek-kupaonica/usporedba">Usporedi ponude <span aria-hidden="true">↗</span></Link><Link href="/radim-sam">Radim sam <span aria-hidden="true">↗</span></Link><a href="#za-izvodace" onClick={()=>revealHomeSection("za-izvodace")}>Za izvođače <span aria-hidden="true">↓</span></a></div>
         </div>
         <div className="cinema-bottom"><span>IDEJE KOJE POSTAJU PROSTORI</span>{heroVideoEligible&&<button type="button" className="cinema-motion" onClick={()=>setHeroVideoPaused(paused=>!paused)}>{heroVideoPaused?"Pokreni pozadinski video":"Zaustavi pozadinski video"}</button>}<span className="scroll-cue">POMAKNI PREMA DOLJE <b>↓</b></span></div>
       </section>
 
       <div className="wrap">
         <section id="alati" className="home-story home-tools" tabIndex={-1} aria-labelledby="home-tools-title">
-          <div className="home-tools-heading"><div><span className="eyebrow">ALATI ZA RENOVACIJU</span><h2 id="home-tools-title">Odaberi što ti treba.</h2></div><a href="#kako">Vidi korake renovacije <span aria-hidden="true">↓</span></a></div>
+          <div className="home-tools-heading"><div><span className="eyebrow">ALATI ZA RENOVACIJU</span><h2 id="home-tools-title">Odaberi što ti treba.</h2></div><a href="#kako" onClick={()=>revealHomeSection("kako")}>Vidi korake renovacije <span aria-hidden="true">↓</span></a></div>
           <ul className="home-tools-grid">
             {renovationTools.map(tool=><li key={tool.id} data-tool={tool.id}><Link className="tool-link" href={tool.href}><span className="tool-mark" aria-hidden="true">{tool.mark}</span><span className="tool-detail"><strong>{tool.label}</strong><span>{tool.note}</span><small>{tool.badge}</small></span><span className="tool-arrow" aria-hidden="true">↗</span></Link></li>)}
           </ul>
         </section>
-        <section id="kako" className="journey-section home-story" tabIndex={-1} aria-labelledby="client-steps-title">
-          <div className="section-topline"><span className="eyebrow">ZA KLIJENTE</span><span className="section-index">OD IDEJE DO IZVEDBE</span></div>
-          <h2 id="client-steps-title">Renovacija, <span>korak po korak.</span></h2>
+        <section className="home-extras" aria-labelledby="home-extras-title">
+          <h2 id="home-extras-title">Više o Renovi</h2>
+          <details id="kako" name="renova-home-sections" className="home-disclosure home-story">
+            <summary><span><strong>Renovacija korak po korak</strong><small>Projekt, upit, ponude i praćenje radova</small></span><span className="home-disclosure-icon" aria-hidden="true"></span></summary>
+            <div className="journey-section home-disclosure-body">
           <p className="journey-intro">Kreni od prvog koraka ili se vrati tamo gdje si stao. Projekt možeš pripremiti prije nego što išta pošalješ.</p>
           <ol className="journey-grid chronological-grid">
             <li className="journey-card"><span className="journey-no">KORAK 01</span><h3>Pripremi projekt</h3><p>Odaberi prostor, upiši što želiš promijeniti i postavi okvirni budžet.</p><Link className="journey-arrow" href="/novi-projekt">Započni svoj projekt ↗</Link></li>
@@ -113,26 +135,13 @@ export default function Home() {
             <li className="journey-card"><span className="journey-no">KORAK 03</span><h3>Usporedi i odluči</h3><p>Usporedi ponude po opsegu, cijeni i rokovima. Provjeri što nije uključeno prije odabira.</p><Link className="journey-arrow" href={signedIn?"/dashboard":"/prijava?role=client&next=%2Fdashboard"}>Otvori ponude u projektu ↗</Link></li>
             <li className="journey-card"><span className="journey-no">KORAK 04</span><h3>Prati radove</h3><p>Vrati se u projekt za dogovorene faze, poruke i pregled onoga što je završeno.</p><Link className="journey-arrow" href={signedIn?"/dashboard":"/prijava?role=client&next=%2Fdashboard"}>Otvori svoj projekt ↗</Link></li>
           </ol>
-          <div className="journey-side" aria-label="Pomoć pri pripremi projekta"><strong>Još si u prvom koraku?</strong><a href="#inspiracija">Pronađi inspiraciju ↓</a><Link href="/kalkulator">Procijeni troškove ↗</Link></div>
-          <aside className="home-bathroom-proof" aria-labelledby="home-bathroom-title">
-            <div>
-              <span className="eyebrow">OSJEČKI PILOT · BEZ PRIJAVE</span>
-              <h3 id="home-bathroom-title">Dvije ponude. Jesu li stvarno za isti posao?</h3>
-              <p>Pogledaj na primjeru kupaonice kako provjeriti obuhvat, PDV i odvoz prije nego što odlučiš. Primjer nije stvarna ponuda.</p>
-            </div>
-            <div className="home-bathroom-actions">
-              <Link className="btn" href="/pilot/osijek-kupaonica/usporedba">Isprobaj usporedbu ponuda ↗</Link>
-              <Link className="text-link" href="/pilot/osijek-kupaonica">Pripremi opis radova ↗</Link>
-            </div>
-          </aside>
-        </section>
+          <div className="journey-side" aria-label="Pomoć pri pripremi projekta"><strong>Još si u prvom koraku?</strong><a href="#inspiracija" onClick={()=>revealHomeSection("inspiracija")}>Pronađi inspiraciju ↓</a><Link href="/kalkulator">Procijeni troškove ↗</Link></div>
 
-        <section id="inspiracija" className="inspiration-section home-story" aria-labelledby="inspiration-steps-title">
-          <div className="section-topline"><span className="eyebrow">POMOĆ ZA PRVI KORAK</span><span className="section-index">INSPIRACIJA</span></div>
-          <div className="inspiration-heading">
-            <div><h2 id="inspiration-steps-title">Pronađi stil za<br /> <span>svoj prostor.</span></h2></div>
-            <p>Od prve ideje do posljednjeg detalja. Istraži mogućnosti i pronađi smjer koji odgovara baš tvom domu.</p>
-          </div>
+            </div>
+          </details>
+          <details id="inspiracija" name="renova-home-sections" className="home-disclosure home-story">
+            <summary><span><strong>Ideje po prostoriji</strong><small>Dnevni boravak, kuhinja, kupaonica ili cijeli dom</small></span><span className="home-disclosure-icon" aria-hidden="true"></span></summary>
+            <div className="home-disclosure-body">
           <div className="space-tabs" role="group" aria-label="Odaberi prostor">
             {spaces.map((space, index) => (
               <button key={space.number} type="button" aria-pressed={activeSpace === index} className={activeSpace === index ? "space-tab active" : "space-tab"} onClick={() => setActiveSpace(index)}>
@@ -152,12 +161,12 @@ export default function Home() {
               <Link className="text-link" href={spaces[activeSpace].href}>Pogledaj ideje za ovaj prostor <span aria-hidden="true">↗</span></Link>
             </div>
           </div>
-        </section>
-
-        <section id="za-izvodace" className="contractor-invite home-story" tabIndex={-1} aria-labelledby="contractor-invite-title">
+            </div>
+          </details>
+          <details id="za-izvodace" name="renova-home-sections" className="home-disclosure home-story">
+            <summary><span><strong>Kako Renova radi za izvođače</strong><small>Profil, upiti, ponude i dogovoreni poslovi</small></span><span className="home-disclosure-icon" aria-hidden="true"></span></summary>
+            <div className="contractor-invite home-disclosure-body">
           <div className="contractor-invite-copy">
-            <span className="eyebrow">ZA IZVOĐAČE I OBRTNIKE</span>
-            <h2 id="contractor-invite-title">Od profila<br /><span>do dogovorenog posla.</span></h2>
             <p>Prvo pokaži što radiš. Zatim odluči na koje upite želiš odgovoriti i zadrži dogovor na jednom mjestu.</p>
             <div className="contractor-invite-actions">
               <Link className="btn" href={signedIn ? "/dashboard" : "/prijava?role=contractor"}>{signedIn ? "Otvori pregled" : "Izradi besplatan profil"} ↗</Link>
@@ -171,7 +180,21 @@ export default function Home() {
             <li><span aria-hidden="true">03</span><strong>Pošalji ponudu</strong><small>Napiši što je uključeno u cijenu i predloži početak.</small></li>
             <li><span aria-hidden="true">04</span><strong>Prati dogovoreni posao</strong><small>Vrati se u projekt za poruke i faze izvedbe.</small></li>
           </ol>
+            </div>
+          </details>
         </section>
+
+          <aside className="home-bathroom-proof" aria-labelledby="home-bathroom-title">
+            <div>
+              <span className="eyebrow">OSJEČKI PILOT · BEZ PRIJAVE</span>
+              <h3 id="home-bathroom-title">Dvije ponude. Jesu li stvarno za isti posao?</h3>
+              <p>Pogledaj na primjeru kupaonice kako provjeriti obuhvat, PDV i odvoz prije nego što odlučiš. Primjer nije stvarna ponuda.</p>
+            </div>
+            <div className="home-bathroom-actions">
+              <Link className="btn" href="/pilot/osijek-kupaonica/usporedba">Isprobaj usporedbu ponuda ↗</Link>
+              <Link className="text-link" href="/pilot/osijek-kupaonica">Pripremi opis radova ↗</Link>
+            </div>
+          </aside>
 
         <section className="home-cta" aria-labelledby="home-basic-title">
           <div><span className="eyebrow">BEZ OBVEZE</span><h2 id="home-basic-title">Kreni bez pretplate.</h2><p>Pokretanje projekta, profil izvođača, upiti i osnovne ponude ne traže plaćeni paket.</p></div>
@@ -337,6 +360,33 @@ export default function Home() {
           .tool-detail>strong{font-size:14px}
           .tool-detail>span{font-size:12px}
         }
+
+        .home-extras{display:grid;gap:8px;margin:clamp(22px,4vw,36px) 0}
+        .home-extras>h2{font:800 clamp(20px,3vw,28px)/1.15 Manrope;margin:0 0 3px;color:#173f30}
+        .home-disclosure{background:#fff;border:1px solid #dfe7dd;border-radius:14px;min-width:0}
+        .home-disclosure>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;padding:8px 13px;color:#173f30;cursor:pointer;border-radius:14px}
+        .home-disclosure>summary::-webkit-details-marker{display:none}
+        .home-disclosure>summary>span:first-child{display:grid;gap:2px;min-width:0}
+        .home-disclosure>summary strong{font:800 16px/1.26 Manrope}
+        .home-disclosure>summary small{font-size:12px;color:#4a6254;line-height:1.35}
+        .home-disclosure>summary:hover,.home-disclosure[open]>summary{background:#edf4e9}
+        .home-disclosure>summary:focus-visible{outline:2px solid #34764d;outline-offset:3px}
+        .home-disclosure-icon{position:relative;display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border:1px solid #bfd0ba;border-radius:50%}
+        .home-disclosure-icon:before,.home-disclosure-icon:after{content:"";position:absolute;background:#31543a;width:11px;height:1.5px;border-radius:2px}
+        .home-disclosure-icon:after{transform:rotate(90deg)}
+        .home-disclosure[open] .home-disclosure-icon:after{display:none}
+        .home-disclosure .home-disclosure-body{padding:clamp(12px,2.4vw,24px)}
+        .home-disclosure .contractor-invite{margin:0;border:0;border-radius:0 0 14px 14px}
+        .home-disclosure .contractor-invite-actions{margin-top:12px}
+        .home-disclosure .space-visual{height:clamp(190px,29vw,320px)}
+        .home-disclosure .space-feature{padding-top:14px}
+        .home-disclosure .journey-side{margin-top:10px}
+        .home-bathroom-proof{margin:0 0 16px;padding:12px 14px;gap:6px 12px}.home-bathroom-proof h3{margin:3px 0;font-size:17px}.home-bathroom-proof p{font-size:13px}.home-bathroom-proof .text-link{margin-top:0}
+        .home-cta{padding:clamp(16px,3vw,28px);margin-bottom:26px;border-radius:16px}
+        .home-cta h2{font-size:clamp(23px,3vw,33px);letter-spacing:-.03em;margin:4px 0}
+        .home-cta p{margin:6px 0 0;line-height:1.4}
+        @media(min-width:761px){.cinema-hero{min-height:0}.cinema-content{padding-top:clamp(70px,12vh,116px);padding-bottom:86px}}
+        @media(max-width:760px){.cinema-content{padding-top:clamp(32px,6svh,56px);padding-bottom:58px}.cinema-content h1{margin-top:18px;margin-bottom:16px}.cinema-bottom{bottom:18px}.home-cta .btn{margin-top:10px}}
       `}</style>
     </main>
   );
