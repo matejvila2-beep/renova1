@@ -1,0 +1,41 @@
+name: RENOVA Compact Discovery Browser
+on:
+  push:
+    branches: [internal-renova-compact-discovery]
+  pull_request:
+    paths:
+      - 'app/inspiracija/**'
+      - 'app/izvodaci/**'
+      - 'app/izvodac/**'
+      - 'tests/compact-discovery/**'
+      - '.github/workflows/compact-discovery-browser.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund --no-save @playwright/test@1.66.1
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Check inspiration and contractor flows in a browser
+        run: |
+          set -euo pipefail
+          npm run start -- --hostname 127.0.0.1 > "$RUNNER_TEMP/renova-discovery.log" 2>&1 &
+          for _ in {1..30}; do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:3000/ >/dev/null
+          node tests/compact-discovery/browser.mjs
