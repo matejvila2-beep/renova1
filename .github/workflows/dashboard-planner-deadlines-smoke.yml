@@ -56,7 +56,7 @@ jobs:
             cat supabase/migrations/20261225174000_restrict_contractor_rpcs_to_authenticated.sql
             cat supabase/migrations/20261225193000_validate_contractor_interest_dates.sql
             echo "grant all privileges on public.contractor_interests to anon, authenticated;"
-            cat supabase/migrations/20261226020500_private_client_planner.sql
+            cat supabase/migrations/20261226021451_private_client_planner.sql
             echo "notify pgrst, 'reload schema';"
           } | docker exec -i "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1
           npm install --no-audit --no-fund --no-save @playwright/test@1.66.1
