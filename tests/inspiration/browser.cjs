@@ -62,6 +62,8 @@ const uuid="01234567-89ab-4cde-8012-3456789abcde";
   assert.equal(await ready.getByRole("heading",{name:"Izolirani plan: kuhinja"}).count(),0);
   await access.close();
 
+  const counts=async()=>await (await fetch("http://127.0.0.1:3107/fixture-counts")).json();
+  const before=await counts();
   const contractor=await browser.newContext();
   const token=b64({alg:"HS256",typ:"JWT"})+"."+b64({sub:uuid,aud:"authenticated",role:"authenticated",exp:Math.floor(Date.now()/1000)+3600})+".eHl6";
   const cookie="base64-"+b64({access_token:token,refresh_token:"fixture-only",expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,token_type:"bearer",user:{id:uuid,user_metadata:{role:"client"}}});
@@ -76,6 +78,8 @@ const uuid="01234567-89ab-4cde-8012-3456789abcde";
   await view.getByRole("heading",{name:"Mali kućni wellness"}).waitFor();
   assert.equal(await view.getByRole("link",{name:/Kreni od ove ideje/}).count(),0);
   assert.equal(touchPremium,0);
+  const after=await counts();
+  assert.ok(after.user>before.user && after.profile>before.profile,"SSR used real cookie path, verified user then authoritative profile fixture");
   await contractor.close();
   console.log("Inspiration gallery, free favorites, sample, fake gated API contract and contractor suppression passed in Chromium.");
  } finally {await browser.close();}
