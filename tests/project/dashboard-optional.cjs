@@ -1,0 +1,25 @@
+const assert = require("node:assert/strict");
+const {readFileSync}=require("node:fs");
+const {stripTypeScriptTypes}=require("node:module");
+const source=readFileSync("app/dashboard/page.tsx","utf8");
+const start=source.indexOf("function fetchOptional");
+const end=source.indexOf("export default function",start);
+const fetchOptional=new Function(stripTypeScriptTypes(source.slice(start,end))+"\nreturn fetchOptional;")();
+void (async()=>{
+ const flush=()=>new Promise(resolve=>setImmediate(resolve));
+ const values=[];let failures=0,release;
+ fetchOptional(()=>new Promise(resolve=>{release=resolve;}),value=>values.push(value),()=>failures++);
+ await flush();
+ assert.deepEqual(values,[],"slow optional data should not be needed to return control");
+ release({data:["poruka"],error:null});
+ await flush();assert.deepEqual(values,[["poruka"]]);
+ fetchOptional(async()=>({data:null,error:new Error("returned")}),value=>values.push(value),()=>failures++);
+ fetchOptional(async()=>{throw new Error("rejected");},value=>values.push(value),()=>failures++);
+ fetchOptional(()=>{throw new Error("sync");},value=>values.push(value),()=>failures++);
+ await flush();assert.equal(failures,3);assert.equal(values.length,1);
+ assert.doesNotMatch(source,/await\s+fetchOptional\(/);
+ assert.match(source,/if\(active\)noteUnavailable\("Obavijesti"\)/);
+ assert.match(source,/if\(active\)noteUnavailable\("Zadnje poruke"\)/);
+ assert.match(source,/return\(\)=>\{active=false;\}/);
+ console.log("Dashboard optional panels allow an independent core load, and report errors safely.");
+})().catch(err=>{console.error(err);process.exitCode=1;});
