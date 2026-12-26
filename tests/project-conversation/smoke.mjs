@@ -138,6 +138,8 @@ try{
  await worker.getByLabel("Jedinica",{exact:true}).fill("m²");
  await worker.getByLabel("Cijena po jedinici (€)",{exact:true}).fill("20");
  await worker.getByLabel("Stopa PDV-a",{exact:true}).selectOption("25");
+ // Set the intended net-price mode explicitly instead of depending on the gross-price default.
+ await worker.getByRole("checkbox",{name:"Cijena uključuje PDV",exact:true}).uncheck();
  const submitQuote=worker.getByRole("button",{name:/^Pošalji ponudu klijentu/});
  await expect(submitQuote).toBeEnabled();
  await submitQuote.click();
