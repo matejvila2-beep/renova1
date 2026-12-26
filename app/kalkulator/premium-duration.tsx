@@ -12,7 +12,7 @@ const euros=new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR"});
 const supported=new Set(["bath-standard","bath-complex","tile-ready"]);
 function currentArea(area:string){
  const clean=area.trim().replace(",",".");
- if(!/^[456](?:\.\d)?$/.test(clean))return null;
+ if(!/^[456](?:\.\d{1,2})?$/.test(clean))return null;
  const n=Number(clean);return n>=4&&n<=6?n:null;
 }
 export default function PremiumDuration({preset,area,unknowns}:{preset:string;area:string;unknowns:boolean}){
