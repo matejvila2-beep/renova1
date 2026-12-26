@@ -37,9 +37,18 @@ export default async function VlasnickiPregled(){
  const stats=await Promise.all(checks.map(async ({label,result})=>{
   try{const {count,error}=await result;return {label,count:error?null:count};}catch{return {label,count:null};}
  }));
- const periods=await Promise.all(comparison);
+ const readTraffic=async()=>{
+  try{
+   const {data,error}=await db.rpc("get_owner_public_traffic_totals");
+   if(error||!data||typeof data!=="object")return null;
+   const totals=data as Record<string,unknown>;
+   const n=(v:unknown)=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=0?v:null;
+   return {recentViews:n(totals.recent_views),priorViews:n(totals.prior_views),recentSessions:n(totals.recent_sessions),priorSessions:n(totals.prior_sessions)};
+  }catch{return null;}
+ };
+ const [periods,traffic]=await Promise.all([Promise.all(comparison),readTraffic()]);
  const number=(count:number|null)=>count===null?"Nedostupno":count.toLocaleString("hr-HR");
- const unavailable=stats.some(s=>s.count===null)||periods.some(p=>p.recent===null||p.prior===null);
+ const unavailable=stats.some(s=>s.count===null)||periods.some(p=>p.recent===null||p.prior===null)||!traffic||Object.values(traffic).some(n=>n===null);
  return <main className="page"><div className="wrap">
   <nav className="nav"><Link className="logo" href="/">RENOVA.</Link><Link href="/admin">Operativna ploča</Link></nav>
   <header className="pagehead"><div className="eyebrow">SAMO ZA VLASNIKA</div><h1>Vlasnički pregled RENOVA</h1><p className="muted">Zbirne brojke bez osobnih podataka i bez mogućnosti izmjene.</p></header>
@@ -58,6 +67,15 @@ export default async function VlasnickiPregled(){
     </section>)}
    </div>
    {periods.every(p=>p.recent===0)&&<p className="muted">U zadnjih 7 dana nije zabilježena nova aktivnost za prikazane stavke.</p>}
+  </section>
+  <section className="panel" aria-labelledby="javni-promet" style={{marginTop:24}}>
+   <h2 id="javni-promet">Promet na javnim stranicama</h2>
+   <p className="muted">Broje se samo podržane javne rute. Jedinstvena sesija nije isto što i jedinstvena osoba.</p>
+   <div className="grid2">
+    <article><h3>Zadnjih 7 dana</h3><p>Pregledi: <strong>{number(traffic?.recentViews??null)}</strong></p><p>Jedinstvene sesije: <strong>{number(traffic?.recentSessions??null)}</strong></p></article>
+    <article><h3>Prethodnih 7 dana</h3><p>Pregledi: <strong>{number(traffic?.priorViews??null)}</strong></p><p>Jedinstvene sesije: <strong>{number(traffic?.priorSessions??null)}</strong></p></article>
+   </div>
+   {traffic?.recentViews===0&&<p className="muted">U zadnjih 7 dana nema zabilježenih pregleda podržanih javnih stranica.</p>}
   </section>
   {unavailable&&<p role="status" className="muted">Dio brojki nije dostupan. Ponovno učitaj stranicu za novi pokušaj.</p>}
  </div></main>;
