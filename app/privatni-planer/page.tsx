@@ -1,0 +1,112 @@
+"use client";
+import Link from "next/link";
+import {useEffect,useState} from "react";
+import {createClient} from "@/lib/supabase/client";
+
+type Item={id:string;item_type:"note"|"task";title:string;body:string;due_at:string|null;is_done:boolean};
+const fields="id,item_type,title,body,due_at,is_done";
+const blank={item_type:"task" as "note"|"task",title:"",body:"",due_at:""};
+function localDay(){const now=new Date();return [now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");}
+function dateLabel(date:string){return new Date(date+"T12:00:00").toLocaleDateString("hr-HR");}
+
+export default function PrivatniPlaner(){
+ const [items,setItems]=useState<Item[]>([]);
+ const [draft,setDraft]=useState(blank);
+ const [editId,setEditId]=useState<string|null>(null);
+ const [confirmId,setConfirmId]=useState<string|null>(null);
+ const [state,setState]=useState<"loading"|"ready"|"denied"|"error">("loading");
+ const [retry,setRetry]=useState(0);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ const [status,setStatus]=useState("");
+ useEffect(()=>{
+  let active=true;
+  const controller=new AbortController();
+  setState("loading");
+  async function load(){
+   try{
+    const db=createClient();
+    const {data:{user},error:authError}=await db.auth.getUser();
+    if(!active)return;
+    if(!user){if(authError&&authError.name!=="AuthSessionMissingError")throw authError;window.location.replace("/prijava?role=client&next=%2Fprivatni-planer");return;}
+    const {data:role,error:roleError}=await db.from("profiles").select("role").eq("id",user.id).abortSignal(controller.signal).single();
+    if(!active)return;
+    if(roleError)throw roleError;
+    if(role.role!=="client"){setState("denied");return;}
+    const {data,error}=await db.from("user_workspace_items").select(fields).order("created_at",{ascending:false}).limit(150).abortSignal(controller.signal);
+    if(!active)return;
+    if(error)throw error;
+    setItems((data||[]) as Item[]);setState("ready");
+   }catch{if(active)setState("error");}
+  }
+  void load();return()=>{active=false;controller.abort();};
+ },[retry]);
+ async function save(event:React.FormEvent){
+  event.preventDefault();
+  if(busy||state!=="ready")return;
+  setError("");setStatus("");
+  if(!draft.title.trim()){setError("Unesi naslov.");return;}
+  setBusy(true);
+  try{
+   const db=createClient();
+   const payload={title:draft.title.trim(),body:draft.body,due_at:draft.item_type==="task"&&draft.due_at?draft.due_at:null};
+   const result=editId
+    ? await db.from("user_workspace_items").update(payload).eq("id",editId).select(fields).single()
+    : await db.from("user_workspace_items").insert({...payload,item_type:draft.item_type}).select(fields).single();
+   if(result.error||!result.data)throw Error();
+   const item=result.data as Item;
+   setItems(current=>editId?current.map(row=>row.id===editId?item:row):[item,...current].slice(0,150));
+   setDraft(blank);setEditId(null);setStatus(editId?"Promjene su spremljene.":"Stavka je spremljena.");
+  }catch{setError("Spremanje nije uspjelo. Unos je zadržan; pokušaj ponovno.");}
+  finally{setBusy(false);}
+ }
+ async function toggle(item:Item){
+  if(busy||state!=="ready")return;
+  setBusy(true);setError("");setStatus("");
+  try{
+   const {data,error}=await createClient().from("user_workspace_items").update({is_done:!item.is_done}).eq("id",item.id).select(fields).single();
+   if(error||!data)throw Error();
+   setItems(current=>current.map(row=>row.id===item.id?data as Item:row));setStatus(item.is_done?"Zadatak je ponovno otvoren.":"Zadatak je dovršen.");
+  }catch{setError("Status zadatka nije promijenjen.");}finally{setBusy(false);}
+ }
+ async function remove(item:Item){
+  if(busy||state!=="ready")return;
+  setBusy(true);setError("");setStatus("");
+  try{
+   const {data,error}=await createClient().from("user_workspace_items").delete().eq("id",item.id).select("id").single();
+   if(error||!data)throw Error();
+   setItems(current=>current.filter(row=>row.id!==item.id));
+   if(editId===item.id){setEditId(null);setDraft(blank);}
+   setConfirmId(null);setStatus("Stavka je obrisana.");
+  }catch{setError("Stavka nije obrisana.");}finally{setBusy(false);}
+ }
+ const today=localDay();
+ return <main className="page"><div className="wrap">
+  <nav className="nav"><Link className="logo" href="/">RENOVA.</Link><Link href="/dashboard">← Moje renovacije</Link></nav>
+  <header className="pagehead"><div className="eyebrow">Moj privatni prostor</div><h1>Bilješke i zadaci</h1><p className="muted">Ovo vidiš samo ti. Datumi služe za pregled rokova u planeru. Ne šaljemo e-mail, SMS ni druge obavijesti.</p></header>
+  {state==="loading"?<p role="status">Učitavamo planer…</p>:state==="denied"?<p role="alert">Planer je dostupan klijentima.</p>:state==="error"?<div className="panel"><p role="alert">Planer trenutačno nije dostupan.</p><button type="button" className="light" onClick={()=>setRetry(value=>value+1)}>Pokušaj ponovno</button></div>:<>
+   {error&&<p className="notice error" role="alert">{error}</p>}
+   {status&&<p className="notice" role="status">{status}</p>}
+   <section className="panel" aria-labelledby="planner-form-title">
+    <h2 id="planner-form-title">{editId?"Uredi stavku":"Dodaj stavku"}</h2>
+    <form className="form" onSubmit={save}>
+     {!editId&&<div className="field"><label htmlFor="planner-type">Vrsta</label><select id="planner-type" value={draft.item_type} onChange={e=>setDraft(current=>({...current,item_type:e.target.value==="note"?"note":"task",due_at:""}))}><option value="task">Zadatak</option><option value="note">Bilješka</option></select></div>}
+     <div className="field"><label htmlFor="planner-title">Naslov</label><input id="planner-title" required maxLength={160} value={draft.title} onChange={e=>setDraft(current=>({...current,title:e.target.value}))}/></div>
+     <div className="field"><label htmlFor="planner-body">Detalji (neobavezno)</label><textarea id="planner-body" maxLength={5000} value={draft.body} onChange={e=>setDraft(current=>({...current,body:e.target.value}))}/></div>
+     {draft.item_type==="task"&&<div className="field"><label htmlFor="planner-due">Rok (neobavezno)</label><input id="planner-due" type="date" value={draft.due_at} onChange={e=>setDraft(current=>({...current,due_at:e.target.value}))}/></div>}
+     <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="submit" disabled={busy}>{editId?"Spremi promjene":"Spremi stavku"}</button>{editId&&<button type="button" className="light" disabled={busy} onClick={()=>{setEditId(null);setDraft(blank);}}>Odustani od uređivanja</button>}</div>
+    </form>
+   </section>
+   <section className="section" aria-labelledby="planner-list-title"><h2 id="planner-list-title">Moje stavke</h2>{items.length===0?<p className="muted">Još nema spremljenih bilješki ni zadataka.</p>:<ul className="list" style={{listStyle:"none",padding:0}}>
+    {items.map(item=><li className="item" key={item.id}>
+     <div style={{minWidth:0,overflowWrap:"anywhere"}}><span className="eyebrow">{item.item_type==="task"?"Zadatak":"Bilješka"}</span><h3 style={{textDecoration:item.is_done?"line-through":undefined}}>{item.title}</h3>
+      {item.body&&<p style={{whiteSpace:"pre-wrap",margin:"5px 0"}}>{item.body}</p>}
+      {item.due_at&&<p className="muted">Rok: {dateLabel(item.due_at)}{!item.is_done&&item.due_at<today?" · Rok je prošao":!item.is_done&&item.due_at===today?" · Danas":""}</p>}
+     </div>
+     <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{item.item_type==="task"&&<button type="button" className="light" disabled={busy} onClick={()=>void toggle(item)}>{item.is_done?"Ponovno otvori":"Označi dovršeno"}</button>}<button type="button" className="light" disabled={busy} onClick={()=>{setEditId(item.id);setDraft({item_type:item.item_type,title:item.title,body:item.body,due_at:item.due_at||""});requestAnimationFrame(()=>document.getElementById("planner-title")?.focus());}}>Uredi</button>
+     {confirmId===item.id?<><button type="button" disabled={busy} onClick={()=>void remove(item)}>Potvrdi brisanje</button><button type="button" className="light" disabled={busy} onClick={()=>setConfirmId(null)}>Zadrži</button></>:<button type="button" className="light" disabled={busy} onClick={()=>setConfirmId(item.id)}>Obriši</button>}</div>
+    </li>)}
+   </ul>}</section>
+  </>}
+ </div></main>;
+}
