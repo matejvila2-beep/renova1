@@ -30,6 +30,7 @@ export default async function InspiracijaPage({searchParams}: {searchParams:Prom
   const query = await searchParams;
   const initialRoom=readInspirationRoom(query.prostor);
   const sharedIdeaIds = parseSharedIdeaIds(query.ideje);
+  if (sharedIdeaIds !== null) return <InspirationGallery key={"shared:"+sharedIdeaIds.join(",")} initialRoom="Sve" clientTools={false} sharedIdeaIds={sharedIdeaIds} canCheckPlan={false} />;
   const store = await cookies();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -48,5 +49,5 @@ export default async function InspiracijaPage({searchParams}: {searchParams:Prom
       }
     } catch { /* Unverified sessions retain unrestricted public gallery, not client product offers. */ }
   }
-  return <InspirationGallery key={sharedIdeaIds === null ? initialRoom : "shared:"+sharedIdeaIds.join(",")} initialRoom={initialRoom} clientTools={clientTools} sharedIdeaIds={sharedIdeaIds} canCheckPlan={sharedIdeaIds === null && clientTools && await canCheckTestPlan()} />;
+  return <InspirationGallery key={initialRoom} initialRoom={initialRoom} clientTools={clientTools} sharedIdeaIds={null} canCheckPlan={clientTools && await canCheckTestPlan()} />;
 }
