@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import {inspirationRoomFilters,type InspirationRoom} from "@/lib/inspiration-room";
 import InspirationPlan from "./inspiration-plan";
 import { useEffect, useMemo, useState } from "react";
 
@@ -15,7 +16,7 @@ const ideas: Idea[] = [
   { id: "bright-bath", title: "Svježina u svakom detalju", room: "Kupaonica", style: "Mediteranski", note: "Svijetle plohe i prirodni akcenti.", image: "https://images.unsplash.com/photo-1552321554-5fefe8c9ef14?auto=format&fit=crop&w=1200&q=85" },
   { id: "quiet-bedroom", title: "Jednostavno, mekano, tvoje", room: "Spavaća soba", style: "Japandi", note: "Uravnotežen prostor za sporiji ritam.", image: "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1200&q=85" },
 ];
-const rooms = ["Sve", "Dnevni boravak", "Kuhinja", "Kupaonica", "Spavaća soba"];
+const rooms = inspirationRoomFilters;
 const styles = ["Svi stilovi", "Japandi", "Moderni", "Minimalistički", "Mediteranski", "Skandinavski", "Industrijski"];
 
 const inspirationTips = {
@@ -31,8 +32,8 @@ const inspirationTips = {
 const knownIdeas = new Set(ideas.map(idea => idea.id));
 const savedKey = "renova-inspiration-saved";
 
-export default function InspirationGallery({ clientTools, canCheckPlan }: { clientTools: boolean; canCheckPlan: boolean }) {
-  const [room, setRoom] = useState("Sve");
+export default function InspirationGallery({ clientTools, canCheckPlan, initialRoom }: { clientTools: boolean; canCheckPlan: boolean; initialRoom: InspirationRoom }) {
+  const [room, setRoom] = useState<InspirationRoom>(initialRoom);
   const [style, setStyle] = useState("Svi stilovi");
   const [saved, setSaved] = useState<string[]>([]);
   const [showSaved, setShowSaved] = useState(false);

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import {inspirationRoomHref} from "@/lib/inspiration-room";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -8,10 +9,10 @@ const HERO_POSTER="https://images.pexels.com/photos/1571460/pexels-photo-1571460
 const HERO_VIDEO="https://videos.pexels.com/video-files/10135156/10135156-hd_1920_1080_30fps.mp4";
 
 const spaces = [
-  { label: "Dnevni boravak", tag: "PROSTOR ZA ŽIVOT", href: "/novi-projekt", number: "01" },
-  { label: "Kuhinja", tag: "SRCE DOMA", href: "/kalkulator", number: "02" },
-  { label: "Kupaonica", tag: "MALI LUKSUZ", href: "/novi-projekt?room=Kupaonica", number: "03" },
-  { label: "Cijeli dom", tag: "VELIKA PROMJENA", href: "/izvodaci", number: "04" },
+  { label: "Dnevni boravak", tag: "PROSTOR ZA ŽIVOT", href: inspirationRoomHref("dnevni-boravak"), number: "01" },
+  { label: "Kuhinja", tag: "SRCE DOMA", href: inspirationRoomHref("kuhinja"), number: "02" },
+  { label: "Kupaonica", tag: "MALI LUKSUZ", href: inspirationRoomHref("kupaonica"), number: "03" },
+  { label: "Cijeli dom", tag: "VELIKA PROMJENA", href: inspirationRoomHref(), number: "04" },
 ];
 
 export default function Home() {
@@ -131,7 +132,7 @@ export default function Home() {
               <span className="eyebrow">TVOJA SLJEDEĆA IDEJA</span>
               <h3>{["Mjesto za trenutke koji traju.", "Prostor u kojem sve počinje.", "Mali rituali, veliki užitak.", "Dom koji raste s tobom."][activeSpace]}</h3>
               <p>Istraži ideje, složi okvirni budžet i pretvori inspiraciju u konkretan plan.</p>
-              <Link className="text-link" href={spaces[activeSpace].href}>Istraži mogućnosti <span>↗</span></Link>
+              <Link className="text-link" href={spaces[activeSpace].href}>Pogledaj ideje za ovaj prostor <span aria-hidden="true">↗</span></Link>
             </div>
           </div>
         </section>

@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";
 import InspirationGallery from "./inspiration-gallery";
+import {readInspirationRoom} from "@/lib/inspiration-room";
 
 // The preview-only API is a separate release. The public page must not probe it.
 async function canCheckTestPlan() {
@@ -24,7 +25,8 @@ async function canCheckTestPlan() {
   } catch { return false; }
 }
 
-export default async function InspiracijaPage() {
+export default async function InspiracijaPage({searchParams}: {searchParams:Promise<{prostor?:string|string[]}>}) {
+  const initialRoom=readInspirationRoom((await searchParams).prostor);
   const store = await cookies();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -43,5 +45,5 @@ export default async function InspiracijaPage() {
       }
     } catch { /* Unverified sessions retain unrestricted public gallery, not client product offers. */ }
   }
-  return <InspirationGallery clientTools={clientTools} canCheckPlan={clientTools && await canCheckTestPlan()} />;
+  return <InspirationGallery key={initialRoom} initialRoom={initialRoom} clientTools={clientTools} canCheckPlan={clientTools && await canCheckTestPlan()} />;
 }
