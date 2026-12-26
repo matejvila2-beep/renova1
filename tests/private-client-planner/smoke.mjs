@@ -99,5 +99,57 @@ try{
  await expect(page.getByRole("heading",{name:older,exact:true})).toBeVisible();
  await expect(page.getByRole("heading",{name:"Synthetic active task",exact:true})).toBeVisible();
  await expect(page.getByRole("heading",{name:"Synthetic private note",exact:true})).toBeVisible();
+ // Use a clean guest session and real disposable Auth + planner storage, with only the source catalog mocked.
+ const transferPage=await browser.newPage({...devices["iPhone 13"],defaultBrowserType:"chromium",locale:"hr-HR"});
+ await transferPage.context().route("**/*",route=>{
+  const url=new URL(route.request().url());
+  if(url.origin===api.origin&&url.pathname==="/rest/v1/price_benchmarks")return route.fulfill({json:[{
+   id:"fixture-planner-tile",category:"Keramika",item_name:"Postavljanje podnih pločica",unit:"m²",region:"Osijek",
+   price_min_eur:1234,price_max_eur:2345,scope:"Test",includes:[],excludes:[],source_name:"Fixture",
+   source_url:"https://fixture.invalid/catalog",source_type:"public_price_list",observed_on:"2026-01-01",
+   valid_until:null,confidence:"limited",sample_count:1,price_is_floor:false
+  }]});
+  return [app.origin,api.origin].includes(url.origin)?route.continue():route.abort();
+ });
+ await transferPage.goto(app.origin+"/kalkulator");
+ await transferPage.getByLabel("Grad / područje").selectOption("Osijek");
+ await transferPage.getByLabel("Količina (m²)").fill("4,5");
+ await transferPage.getByRole("button",{name:/Dodaj u procjenu/}).click();
+ await transferPage.getByRole("button",{name:"Prenesi u privatni planer",exact:true}).click();
+ await transferPage.waitForURL(u=>u.pathname==="/prijava"&&u.searchParams.get("next")==="/privatni-planer?iz=kalkulator");
+ assert.ok(!transferPage.url().includes("4,5")&&!transferPage.url().includes("Osijek"));
+ await transferPage.getByRole("button",{name:"Prijava",exact:true}).click();
+ await transferPage.locator('input[type="email"]').fill(owner.email);
+ await transferPage.locator('input[type="password"]').fill(owner.password);
+ await transferPage.locator("form").filter({has:transferPage.locator('input[type="password"]')}).getByRole("button",{name:"Prijavi se",exact:true}).click();
+ const target=transferPage.getByLabel("Naslov",{exact:true});
+ const prepare=transferPage.getByRole("button",{name:"Pripremi privatnu bilješku",exact:true});
+ await expect(prepare).toBeEnabled({timeout:20000});
+ await expect(target).toHaveValue("");
+ const noteId="Popis radova iz kalkulatora";
+ assert.deepEqual(ok(await owner.db.from(table).select("id").eq("title",noteId)),[]);
+ await target.fill("Nespremljeni unos");
+ await expect(prepare).toBeDisabled();
+ await expect(target).toHaveValue("Nespremljeni unos");
+ await target.fill("");
+ await prepare.click();
+ await expect(target).toBeFocused();
+ await expect(target).toHaveValue(noteId);
+ await expect(transferPage.getByLabel("Vrsta",{exact:true})).toHaveValue("note");
+ const details=transferPage.getByLabel("Detalji (neobavezno)",{exact:true});
+ await expect(details).toHaveValue(/Postavljanje podnih pločica · 4,5 m²/);
+ assert.ok(!(await details.inputValue()).match(/1234|2345|fixture\.invalid/));
+ assert.deepEqual(ok(await owner.db.from(table).select("id").eq("title",noteId)),[]);
+ await transferPage.getByRole("button",{name:"Spremi stavku",exact:true}).click();
+ await expect(transferPage.getByRole("heading",{name:noteId,exact:true})).toBeVisible();
+ const transferred=ok(await owner.db.from(table).select("id,user_id,item_type,body").eq("title",noteId).single());
+ assert.equal(transferred.user_id,owner.id);
+ assert.equal(transferred.item_type,"note");
+ assert.match(transferred.body,/4,5 m²/);
+ assert.deepEqual(ok(await other.db.from(table).select("id").eq("id",transferred.id)),[]);
+ await transferPage.reload();
+ await expect(prepare).toHaveCount(0);
+ await expect(transferPage.getByRole("heading",{name:noteId,exact:true})).toBeVisible();
+ console.log("PASS: calculator guest → real login → editable private note; existing draft preserved, no auto-save or cost transfer; item visible only to owner.");
  console.log("PASS: owner-only completed history paging, deep link, reopening and retained notes; real mobile owner create/edit/complete/reopen/delete and persistent note; cross-client RLS and forged ownership denied, contractor/anonymous blocked.");
 }finally{await browser.close();}
