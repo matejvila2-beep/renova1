@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'app/novi-projekt/page.tsx'
+      - 'app/novi-projekt/brief-questions.tsx'
+      - 'lib/project-brief-questions.ts'
       - 'lib/project-form-numbers.ts'
       - 'tests/client-draft/**'
       - '.github/workflows/client-draft-smoke.yml'
