@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";
 import InspirationGallery from "./inspiration-gallery";
+import {parseSharedIdeaIds} from "./ideas";
 import {readInspirationRoom} from "@/lib/inspiration-room";
 
 // The preview-only API is a separate release. The public page must not probe it.
@@ -25,8 +26,11 @@ async function canCheckTestPlan() {
   } catch { return false; }
 }
 
-export default async function InspiracijaPage({searchParams}: {searchParams:Promise<{prostor?:string|string[]}>}) {
-  const initialRoom=readInspirationRoom((await searchParams).prostor);
+export default async function InspiracijaPage({searchParams}: {searchParams:Promise<{prostor?:string|string[]; ideje?:string|string[]}>}) {
+  const query = await searchParams;
+  const initialRoom=readInspirationRoom(query.prostor);
+  const sharedIdeaIds = parseSharedIdeaIds(query.ideje);
+  if (sharedIdeaIds !== null) return <InspirationGallery key={"shared:"+sharedIdeaIds.join(",")} initialRoom="Sve" clientTools={false} sharedIdeaIds={sharedIdeaIds} canCheckPlan={false} />;
   const store = await cookies();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -45,5 +49,5 @@ export default async function InspiracijaPage({searchParams}: {searchParams:Prom
       }
     } catch { /* Unverified sessions retain unrestricted public gallery, not client product offers. */ }
   }
-  return <InspirationGallery key={initialRoom} initialRoom={initialRoom} clientTools={clientTools} canCheckPlan={clientTools && await canCheckTestPlan()} />;
+  return <InspirationGallery key={initialRoom} initialRoom={initialRoom} clientTools={clientTools} sharedIdeaIds={null} canCheckPlan={clientTools && await canCheckTestPlan()} />;
 }
