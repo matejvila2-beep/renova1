@@ -60,6 +60,17 @@ assert.equal((await call(event("checkout.session.completed",{subscription:"sub_t
 assert.equal(calls.length,0); assert.equal(apiCalls.length,0);
 assert.equal((await call(i)).status,200);assert.equal(calls.at(-1).name,"record_renova_pro_subscription");assert.equal(calls.at(-1).args.p_status,"active");
 assert.match(apiCalls.at(-1),/latest_invoice/);
+const update=event("customer.subscription.updated",{id:"sub_test"});
+sub.cancel_at_period_end=false;sub.cancel_at=1800000000;
+assert.equal((await call(update)).status,200);
+assert.equal(calls.at(-1).args.p_cancel_at_period_end,true);
+assert.equal(calls.at(-1).args.p_status,"active");
+sub.cancel_at=1802592000;assert.equal((await call(update)).status,200);
+assert.equal(calls.at(-1).args.p_cancel_at_period_end,false);
+sub.cancel_at=null;sub.cancel_at_period_end=true;assert.equal((await call(update)).status,200);
+assert.equal(calls.at(-1).args.p_cancel_at_period_end,true);
+sub.cancel_at_period_end=false;assert.equal((await call(update)).status,200);
+assert.equal(calls.at(-1).args.p_cancel_at_period_end,false);
 sub.latest_invoice.amount_paid=0;assert.equal((await call(i)).status,200);assert.equal(calls.at(-1).args.p_status,"incomplete");
 sub.status="past_due";assert.equal((await call(event("invoice.payment_failed",{subscription:"sub_test"}))).status,200);assert.equal(calls.at(-1).args.p_status,"past_due");
 sub.status="canceled";assert.equal((await call(event("customer.subscription.deleted",{id:"sub_test"}))).status,200);assert.equal(calls.at(-1).args.p_status,"canceled");
