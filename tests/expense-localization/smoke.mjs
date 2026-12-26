@@ -26,6 +26,9 @@ try{
  await page.locator("form").filter({has:page.locator('input[type="password"]')}).getByRole("button",{name:"Prijavi se",exact:true}).click();
  await expect(page.getByRole("heading",{name:"Troškovi projekta",exact:true})).toBeVisible({timeout:20000});
  const submit=page.getByRole("button",{name:"Spremi trošak",exact:true});
+ await expect(submit).toBeHidden();
+ await page.locator("summary").filter({hasText:"Dodaj trošak ili pregledaj račune"}).click();
+ await expect(submit).toBeVisible();
  const title=page.getByPlaceholder("Npr. Keramičke pločice",{exact:true});
  const amount=page.getByLabel("Iznos (€)",{exact:true});
  await expect(amount).toHaveAttribute("inputmode","decimal");

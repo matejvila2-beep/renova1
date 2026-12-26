@@ -68,6 +68,13 @@ try{
  await client.getByRole("heading",{name:"Synthetic kitchen chat"}).locator("../..").getByRole("link",{name:"Otvori →",exact:true}).click();
  await shortcut(client).click();
  await expect(client).toHaveURL(/#razgovor$/);
+ const updates=client.locator("summary").filter({hasText:"Novosti i fotografije"});
+ await expect(client.getByRole("button",{name:"Objavi ažuriranje"})).toBeHidden();
+ await updates.focus();
+ await client.keyboard.press("Enter");
+ await expect(client.getByRole("button",{name:"Objavi ažuriranje"})).toBeVisible();
+ await updates.click();
+ await expect(client.getByRole("button",{name:"Objavi ažuriranje"})).toBeHidden();
  await send(client,"Možemo li početi u ponedjeljak?");
  const worker=await session(contractor);
  await expect(worker.getByRole("navigation",{name:"Brzi alati za renovaciju"})).toHaveCount(0);
