@@ -35,6 +35,7 @@ export async function authorizeClientPlan(request:Request):Promise<Access>{
   const result=await db.auth.getUser();
   if(result.error&&result.error.name!=="AuthSessionMissingError"&&result.error.status!==401)return {status:"unavailable"};
   if(!result.data.user)return {status:"guest"};
+  if(!result.data.user.email_confirmed_at)return {status:"locked"};
   const allowed=await db.rpc("has_client_ai_plan_premium",{p_livemode:false});
   if(allowed.error||typeof allowed.data!=="boolean")return {status:"unavailable"};
   return allowed.data?{status:"ready",origin:config.origin,mode:config.mode,db}:{status:"locked"};
