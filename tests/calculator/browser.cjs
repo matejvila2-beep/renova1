@@ -30,6 +30,16 @@ const sample = [
    await page.getByText("Nema rezultata za ovaj pojam.",{exact:true}).waitFor();
    await page.getByLabel("Uključi cjenike iz drugih gradova").check();
    await page.getByText("Objavljena cijena",{exact:true}).waitFor();
+   await page.emulateMedia({media:"print"});
+   const proof=page.locator(".calc-print-evidence");
+   assert.equal(await proof.count(),2);
+   await page.getByRole("heading",{name:"RENOVA · Informativna procjena renovacije"}).waitFor();
+   assert.match(await proof.first().innerText(),/Izvor za izolirani test.*26\.\s*12\.\s*2026/s);
+   assert.match(await proof.first().innerText(),/Nije uključeno \/ provjeriti: materijal/);
+   assert.equal(await proof.first().getByRole("link").getAttribute("href"),"https://example.test/cjenik");
+   assert.equal(await page.getByRole("heading",{name:"Montaža utičnice na postojećem izvodu"}).isVisible(),false);
+   assert.equal(await page.getByRole("region",{name:"Vizualni pregled troškova"}).isVisible(),false);
+   await page.emulateMedia({media:"screen"});
    await page.locator("#calc-quantity").fill("1,5");
    assert.equal(await page.getByRole("button",{name:"Dodaj u procjenu"}).isDisabled(),true);
    await page.getByRole("button",{name:"Očisti procjenu"}).click();

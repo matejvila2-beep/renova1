@@ -62,6 +62,12 @@ input,select,textarea{min-width:0}
  .calc-shell{display:block!important}.calc-main,.calc-side{display:block!important}
  .panel,.calc-data-card{box-shadow:none!important;border:1px solid #ddd!important;break-inside:avoid}
  .calc-estimate{position:static!important}.calc-price{color:#17231f!important}a{text-decoration:none!important}
+ .calc-page .calc-main{display:none!important}
+ .calc-page .calc-estimate{break-inside:auto!important}
+ .calc-page .calc-estimate-row,.calc-page .calc-total{break-inside:avoid}
+ .calc-page .calc-document-title{font:700 18pt/1.2 Manrope,sans-serif;margin:0 0 6mm}
+ .calc-page .calc-print-evidence p{font-size:9pt;line-height:1.35;margin:2px 0;overflow-wrap:anywhere}
+
 }
 
 /* Accessibility and small-screen interaction refinements */
