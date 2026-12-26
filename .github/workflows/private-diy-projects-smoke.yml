@@ -1,0 +1,92 @@
+name: Disposable private DIY project mobile test
+on:
+  pull_request:
+    paths:
+      - 'app/moji-planovi/**'
+      - 'app/dashboard/role-tools.tsx'
+      - 'app/novi-projekt/**'
+      - 'lib/login-destination.ts'
+      - 'supabase/migrations/20261226093000_private_diy_projects.sql'
+      - 'tests/private-diy-projects/**'
+      - '.github/workflows/private-diy-projects-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2543af68b74ee53068929f196da29cc00dc0ec73
+          path: .free-project-fixture
+          sparse-checkout: tests/free-project/schema.sql
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
+        with:
+          version: 2.108.0
+      - name: Verify private DIY projects in isolated Supabase and Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          stack="$RUNNER_TEMP/renova-private-diy-projects"
+          mkdir -p "$stack"
+          trap '(cd "$stack" && supabase stop --no-backup >/dev/null 2>&1 || true)' EXIT
+          cd "$stack"
+          supabase init >/dev/null
+          sed -i 's/^enable_anonymous_sign_ins = false$/enable_anonymous_sign_ins = true/' supabase/config.toml
+          grep -q '^enable_anonymous_sign_ins = true          supabase start --exclude studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/private-diy-projects-supabase.log" 2>&1
+          supabase status -o env > "$RUNNER_TEMP/private-diy-projects.env"
+          set -a
+          source "$RUNNER_TEMP/private-diy-projects.env"
+          set +a
+          rm "$RUNNER_TEMP/private-diy-projects.env"
+          [[ "$API_URL" == http://127.0.0.1:* ]]
+          cd "$root"
+          db=supabase_db_renova-private-diy-projects
+          docker exec -i "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1 < .free-project-fixture/tests/free-project/schema.sql
+          docker exec -i "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261226093000_private_diy_projects.sql
+          docker exec "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1 -c "notify pgrst, 'reload schema';"
+          npm install --no-audit --no-fund --no-save @playwright/test@1.58.2 @sparticuz/chromium@158.0.1
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
+          export NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000 APP_URL=http://127.0.0.1:3000
+          npm run build
+          npm run start -- --hostname 127.0.0.1 > "$RUNNER_TEMP/private-diy-projects-next.log" 2>&1 &
+          for _ in {1..30}; do
+            if curl -fsS "$APP_URL/prijava" >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          curl -fsS "$APP_URL/prijava" >/dev/null
+          node tests/private-diy-projects/smoke.mjs
+ supabase/config.toml
+          supabase start --exclude studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/private-diy-projects-supabase.log" 2>&1
+          supabase status -o env > "$RUNNER_TEMP/private-diy-projects.env"
+          set -a
+          source "$RUNNER_TEMP/private-diy-projects.env"
+          set +a
+          rm "$RUNNER_TEMP/private-diy-projects.env"
+          [[ "$API_URL" == http://127.0.0.1:* ]]
+          cd "$root"
+          db=supabase_db_renova-private-diy-projects
+          docker exec -i "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1 < .free-project-fixture/tests/free-project/schema.sql
+          docker exec -i "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261226093000_private_diy_projects.sql
+          docker exec "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1 -c "notify pgrst, 'reload schema';"
+          npm install --no-audit --no-fund --no-save @playwright/test@1.58.2 @sparticuz/chromium@158.0.1
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
+          export NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000 APP_URL=http://127.0.0.1:3000
+          npm run build
+          npm run start -- --hostname 127.0.0.1 > "$RUNNER_TEMP/private-diy-projects-next.log" 2>&1 &
+          for _ in {1..30}; do
+            if curl -fsS "$APP_URL/prijava" >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          curl -fsS "$APP_URL/prijava" >/dev/null
+          node tests/private-diy-projects/smoke.mjs
