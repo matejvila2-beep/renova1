@@ -1,0 +1,16 @@
+const assert=require("node:assert/strict");
+const {readFileSync}=require("node:fs");
+const {stripTypeScriptTypes}=require("node:module");
+const pure=stripTypeScriptTypes(readFileSync("lib/project-form-numbers.ts","utf8")).replace(/^export /gm,"");
+const {parseProjectArea:a,parseProjectBudget:b}=new Function(pure+"\nreturn {parseProjectArea,parseProjectBudget};")();
+assert.equal(a("18,25"),18.25);
+assert.equal(a("18.25"),18.25);
+assert.equal(a("1000",1000),1000);
+assert.equal(a("1000,01",1000),null);
+for(const value of ["0,99","","18.125","1 800","1e3","-3","100001"])assert.equal(a(value),null);
+assert.deepEqual(b(""),{kind:"empty"});
+assert.deepEqual(b("0,00"),{kind:"amount",amount:0});
+assert.deepEqual(b("4500,50"),{kind:"amount",amount:4500.5});
+assert.deepEqual(b("100000001"),{kind:"invalid"});
+assert.deepEqual(b("4.500,50"),{kind:"invalid"});
+console.log("Project decimal parsing handles Croatian comma, two decimal places, bounds and optional zero.");

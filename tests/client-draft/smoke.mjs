@@ -11,7 +11,7 @@ const {data,error}=await ops.auth.admin.createUser({email,password,email_confirm
 assert.ifError(error);
 const browser=await chromium.launch({executablePath:await bundledChromium.executablePath(),args:bundledChromium.args,headless:true});
 try{
- const page=await browser.newPage();
+ const page=await browser.newPage({viewport:{width:390,height:844}});
  const projectWrites=[];
  page.on("request",request=>{
   const url=new URL(request.url());
@@ -28,6 +28,8 @@ try{
  await expect(draft).toBeVisible({timeout:20000});
  await field.fill(title);
  await page.locator("#project-city").fill(city);
+ await page.locator("#project-area").fill("18,25");
+ await page.locator("#project-budget").fill("4500,50");
  const key="renova:project-draft:v1:"+data.user.id;
  assert.equal(await page.evaluate(k=>sessionStorage.getItem(k),key),null);
  await draft.getByRole("button",{name:"Spremi nacrt",exact:true}).click();
@@ -42,6 +44,8 @@ try{
  await draft.getByRole("button",{name:"Učitaj nacrt"}).click();
  await expect(field).toHaveValue(title);
  await expect(page.locator("#project-city")).toHaveValue(city);
+ await expect(page.locator("#project-area")).toHaveValue("18,25");
+ await expect(page.locator("#project-budget")).toHaveValue("4500,50");
  await draft.getByRole("button",{name:"Ukloni nacrt"}).click();
  await expect(draft.getByRole("status")).toContainText("uklonjen");
  assert.equal(await page.evaluate(k=>sessionStorage.getItem(k),key),null);
@@ -55,5 +59,28 @@ try{
  const ownProjects=await owner.from("projects").select("id").eq("client_id",data.user.id);
  assert.ok(!ownProjects.error,JSON.stringify(ownProjects.error));
  assert.equal(ownProjects.data.length,0,"saving a local draft never creates a project");
+ await page.goto(app.origin+form);
+ await field.fill(title);
+ await page.locator("#project-city").fill(city);
+ await page.locator("#project-area").fill("18,251");
+ await page.locator("#project-budget").fill("4500,50");
+ const save=page.locator("form").locator('button[type="submit"]');
+ await save.click();
+ await expect(page.getByText(/Unesi površinu od 1 do 100.000/)).toBeVisible();
+ assert.equal(projectWrites.length,0);
+ await page.locator("#project-area").fill("18,25");
+ let parsedPayload=null;
+ await page.route(url=>url.origin===api.origin&&url.pathname==="/rest/v1/projects",async route=>{
+  if(route.request().method()!=="POST"){await route.continue();return;}
+  parsedPayload=route.request().postDataJSON();
+  await route.fulfill({status:422,json:{message:"Synthetic validation fixture, not written"}});
+ });
+ await save.click();
+ await expect(page.getByText("Synthetic validation fixture, not written")).toBeVisible();
+ assert.equal(parsedPayload?.area_m2,18.25);
+ assert.equal(parsedPayload?.budget_eur,4500.5);
+ const after=await owner.from("projects").select("id").eq("client_id",data.user.id);
+ assert.ifError(after.error);assert.equal(after.data.length,0);
+ console.log("PASS mobile Croatian decimals normalized before synthetic interception, malformed input emits no write.");
  console.log("PASS: verified local client; explicit save/reload/manual restore; dirty input protected; manual clear; handoff excluded; no project writes.");
 }finally{await browser.close();}
