@@ -1,0 +1,19 @@
+const assert=require("node:assert/strict");const {chromium,webkit}=require("playwright");
+const base="http://127.0.0.1:3100";
+(async()=>{for(const [engine,width] of [[webkit,375],[chromium,412],[chromium,1366]]){
+ const browser=await engine.launch();try{
+ const page=await browser.newPage({viewport:{width,height:812}});
+ let writes=0;await page.route("**/*",route=>{if(!["GET","HEAD","OPTIONS"].includes(route.request().method())){writes++;return route.abort();}return route.continue();});
+ await page.goto(base);
+ await page.getByRole("link",{name:/^Radim sam/}).click();
+ await page.getByRole("heading",{name:"Radim sam",exact:true}).waitFor();
+ assert.equal(new URL(page.url()).pathname,"/radim-sam");
+ await page.getByText(/ne šalje se upit izvođačima/).waitFor();
+ for(const [name,path] of [[/Pregledaj inspiraciju/,"/inspiracija"],[/Otvori kalkulator/,"/kalkulator"],[/Otvori privatni planer/,"/privatni-planer"]]){
+ const link=page.getByRole("link",{name});assert.equal(await link.getAttribute("href"),path);assert.ok((await link.boundingBox()).height>=44);
+ }
+ assert.equal(await page.locator("form").count(),0);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+ assert.equal(writes,0);
+ console.log("PASS "+engine.name()+" "+width+"px: home entry, three free destinations, no form or writes.");
+ }finally{await browser.close();}}})().catch(err=>{console.error(err);process.exitCode=1;});
