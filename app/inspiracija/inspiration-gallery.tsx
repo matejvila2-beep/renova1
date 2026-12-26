@@ -39,11 +39,12 @@ export default function InspirationGallery({ clientTools }: { clientTools: boole
   const [savedNotice, setSavedNotice] = useState("");
 
   useEffect(() => {
+    if (!clientTools) return;
     try {
       const raw: unknown = JSON.parse(window.localStorage.getItem(savedKey) || "[]");
       if (Array.isArray(raw)) setSaved([...new Set(raw.filter((id): id is string => typeof id === "string" && knownIdeas.has(id)))]);
     } catch { /* Missing or blocked storage leaves a usable gallery. */ }
-  }, []);
+  }, [clientTools]);
   const visible = useMemo(() => ideas.filter((idea) => (room === "Sve" || idea.room === room) && (style === "Svi stilovi" || idea.style === style) && (!showSaved || saved.includes(idea.id))), [room, style, showSaved, saved]);
   function toggleSaved(id: string) {
     const next = saved.includes(id) ? saved.filter(value => value !== id) : [...saved,id];
@@ -55,25 +56,25 @@ export default function InspirationGallery({ clientTools }: { clientTools: boole
   return (
     <main className="page inspiration-page">
       <div className="wrap">
-        <nav className="nav"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><div className="navlinks"><Link href="/kalkulator">Kalkulator</Link><Link href="/izvodaci">Izvođači</Link><Link className="btn" href="/dashboard">Moje renovacije ↗</Link></div></nav>
+        <nav className="nav"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><div className="navlinks"><Link href="/kalkulator">Kalkulator</Link><Link href="/izvodaci">Izvođači</Link><Link className="btn" href="/dashboard">{clientTools ? "Moje renovacije ↗" : "Nadzorna ploča ↗"}</Link></div></nav>
         <header className="inspiration-hero">
           <div className="eyebrow">RENOVA / INSPIRACIJA</div>
           <h1 id="glavni-sadrzaj" tabIndex={-1}>Ideje za prostor<br /><span>u kojem živiš.</span></h1>
           <p>Istraži ideje po prostoriji i stilu. Spremi što ti se sviđa pa isprobaj savjete s pravim mjerama i svjetlom u svom domu.</p>
-          <div className="inspiration-hero-actions"><a className="btn lime" href="#ideje">Pregledaj ideje ↓</a><span>Besplatno · bez računa</span></div>
+          <div className="inspiration-hero-actions"><a className="btn lime" href="#ideje">Pregledaj ideje ↓</a><span>{clientTools ? "Besplatno · bez računa" : "Javna galerija"}</span></div>
         </header>
 
         <section className="inspiration-controls" aria-label="Filtriraj inspiraciju">
           <div className="filter-group"><span>PROSTORI</span><div className="filter-options">{rooms.map((item) => <button key={item} type="button" aria-pressed={room === item} className={room === item ? "filter-chip selected" : "filter-chip"} onClick={() => setRoom(item)}>{item}</button>)}</div></div>
           <div className="filter-group"><label htmlFor="style-filter">STIL</label><select id="style-filter" value={style} onChange={(event) => setStyle(event.target.value)}>{styles.map((item) => <option key={item}>{item}</option>)}</select></div>
-          <button type="button" aria-pressed={showSaved} className={showSaved ? "saved-toggle selected" : "saved-toggle"} onClick={() => setShowSaved((value) => !value)}>♡ Spremljene ideje ({saved.length})</button>
+          {clientTools && <button type="button" aria-pressed={showSaved} className={showSaved ? "saved-toggle selected" : "saved-toggle"} onClick={() => setShowSaved((value) => !value)}>♡ Spremljene ideje ({saved.length})</button>}
         </section>
 
         <section className="inspiration-results" id="ideje" aria-label="Ideje za dom">
-          <p className="saved-note">Favoriti se spremaju u ovom pregledniku, ne na računu.</p><p className="saved-note" role="status">{savedNotice}</p>
+          {clientTools && <><p className="saved-note">Favoriti se spremaju u ovom pregledniku, ne na računu.</p><p className="saved-note" role="status">{savedNotice}</p></>}
           <div className="results-heading"><div><span className="eyebrow">IDEJE ZA DOM</span><h2>{showSaved ? "Tvoje spremljene ideje" : "Ideje koje pokreću promjenu"}</h2></div><span role="status">{visible.length} {visible.length >= 2 && visible.length <= 4 ? "ideje" : "ideja"}</span></div>
           {visible.length ? <div className="idea-grid">{visible.map((idea, index) => <article className={index === 0 && !showSaved ? "idea-card featured" : "idea-card"} key={idea.id}>
-            <div className="idea-image-wrap"><img src={idea.image} alt={idea.title} loading={index > 0 ? "lazy" : "eager"} decoding="async" /><span className="idea-room">{idea.room}</span><button type="button" className={saved.includes(idea.id) ? "save-idea is-saved" : "save-idea"} aria-label={"Favorit: " + idea.title} aria-pressed={saved.includes(idea.id)} onClick={() => toggleSaved(idea.id)}>{saved.includes(idea.id) ? "♥" : "♡"}</button></div>
+            <div className="idea-image-wrap"><img src={idea.image} alt={idea.title} loading={index > 0 ? "lazy" : "eager"} decoding="async" /><span className="idea-room">{idea.room}</span>{clientTools && <button type="button" className={saved.includes(idea.id) ? "save-idea is-saved" : "save-idea"} aria-label={"Favorit: " + idea.title} aria-pressed={saved.includes(idea.id)} onClick={() => toggleSaved(idea.id)}>{saved.includes(idea.id) ? "♥" : "♡"}</button>}</div>
             <div className="idea-info"><div className="idea-style">{idea.style}</div><h3>{idea.title}</h3><p>{idea.note}</p><p className="idea-tip"><strong>Isprobaj:</strong> {inspirationTips[idea.id]}</p>{clientTools && <Link href={{pathname:"/novi-projekt",query:{idea:idea.title,room:idea.room,style:idea.style}}}>Kreni od ove ideje ↗</Link>}</div>
           </article>)}</div> : <div className="empty-saved"><div>♡</div><h3>{showSaved ? "Još nema spremljenih ideja." : "Nema ideja za odabrane filtre."}</h3><p>{showSaved ? "Dodirni srce na ideji koja ti se sviđa i pronaći ćeš je ovdje." : "Pokušaj odabrati drugi prostor ili stil."}</p><button className="btn light" type="button" onClick={() => { setRoom("Sve"); setStyle("Svi stilovi"); setShowSaved(false); }}>Prikaži sve ideje</button></div>}
         </section>
