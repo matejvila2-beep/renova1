@@ -13,6 +13,8 @@ on:
       - 'app/izvodaci/page.tsx'
       - 'app/o-nama/page.tsx'
       - 'app/pretplata/page.tsx'
+      - 'app/pilot/osijek-kupaonica/usporedba/page.tsx'
+      - 'tests/pilot-checklist/**'
       - 'app/page.tsx'
       - 'app/**/layout.tsx'
       - 'lib/public-navigation.ts'
@@ -41,7 +43,7 @@ jobs:
       - run: |
           npm run start -- --hostname 127.0.0.1 --port 3100 >/tmp/marketing.log 2>&1 &
           for i in {1..30}; do curl -fsS http://127.0.0.1:3100/robots.txt >/dev/null && break; sleep 2; done
-          (node tests/marketing/metadata-smoke.cjs && node tests/marketing/keyboard.cjs) || { cat /tmp/marketing.log; exit 1; }
+          (node tests/marketing/metadata-smoke.cjs && node tests/marketing/keyboard.cjs && node tests/pilot-checklist/print.cjs) || { cat /tmp/marketing.log; exit 1; }
   pageview-policy:
     runs-on: ubuntu-24.04
     timeout-minutes: 8

@@ -128,15 +128,47 @@ export default function CompareBathroomQuotes() {
             <button type="button" className="btn light" onClick={()=>void copyDraft(side,draft.message)}>Kopiraj pitanja za ponudu {side}</button>
           </details> : <div key={side} className="quote-question"><strong>Ponuda {side}</strong><p>Označi barem jednu stavku ili način iskazivanja PDV-a za pripremu pitanja.</p></div>)}
         </div>
+        {hasInput&&!isDemo&&<div className="quote-print-action">
+          <h3>Popis za provjeru prije odluke</h3>
+          <p>Za razgovor s izvođačima ispiši samo otvorena pitanja. Bez cijena, imena i adrese.</p>
+          <button type="button" className="btn light" onClick={()=>window.print()}>Ispiši popis pitanja</button>
+        </div>}
         <p className="quote-copy-note" role="status">{copy}</p>
       </section>
       <section className="quote-finish">
         <h2>Što još provjeriti?</h2><p>Dogovori je li materijal uključen, kada radovi počinju, koliko traju, što pokriva jamstvo i kako se odobravaju dodatni radovi.</p>
         <div className="quote-actions"><Link className="btn lime" href="/pilot/osijek-kupaonica/budzet">Složi plan ukupnog budžeta ↗</Link><a className="btn light" href="#quote-result-title">Natrag na usporedbu ↑</a></div>
       </section>
+      {hasInput&&!isDemo&&<section className="quote-print-sheet" aria-labelledby="quote-print-title">
+        <p className="quote-print-kicker">RENOVA · KUPAONICA</p>
+        <h1 id="quote-print-title">Što još provjeriti prije odluke?</h1>
+        <p>Ponesi ovaj popis na razgovor. Ne uspoređuje cijene niti preporučuje izvođača.</p>
+        <div className="quote-print-grid">
+          {drafts.map(({side,draft})=>draft&&<div key={side} className="quote-print-group">
+            <h2>Ponuda {side}</h2>
+            <ol>{draft.questions.map((question,index)=><li key={index}>{question}</li>)}</ol>
+          </div>)}
+        </div>
+      </section>}
     </div>
     <style jsx global>{`
       .quote-compare{padding-bottom:48px}
+      .quote-compare .quote-print-sheet{display:none}
+      .quote-compare .quote-print-action{background:#edf4e9;border-radius:12px;padding:14px;margin-top:12px}
+      .quote-compare .quote-print-action h3,.quote-compare .quote-print-action p{margin:0 0 8px}
+      @media print{
+        .quote-compare:has(.quote-print-sheet) .wrap > :not(.quote-print-sheet){display:none!important}
+        .quote-compare:has(.quote-print-sheet){padding:0!important;color:#17231f;background:#fff}
+        .quote-compare .quote-print-sheet{display:block;color:#17231f;background:#fff;font:11pt/1.35 Arial,sans-serif}
+        .quote-compare .quote-print-sheet h1{font-size:20pt;margin:0 0 6px}
+        .quote-compare .quote-print-sheet h2{font-size:13pt;margin:0 0 7px;break-after:avoid}
+        .quote-compare .quote-print-kicker{font-size:9pt;font-weight:bold;margin:0 0 8px}
+        .quote-compare .quote-print-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:16px}
+        .quote-compare .quote-print-group{border-top:1px solid #53675c;padding-top:8px}
+        .quote-compare .quote-print-group ol{margin:0;padding:0 0 0 18px}
+        .quote-compare .quote-print-group li{margin:0 0 7px;break-inside:avoid}
+      }
+
       .quote-compare .quote-skip{position:absolute;top:8px;left:8px;z-index:20;padding:10px 13px;border-radius:8px;background:#fff;color:#173d2e;transform:translateY(-200%)}
       .quote-compare .quote-skip:focus{transform:translateY(0)}
       .quote-compare :is(a,button,input,select,summary,[tabindex]):focus-visible{outline:2px solid #34764d;outline-offset:3px}
