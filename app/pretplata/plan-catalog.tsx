@@ -12,9 +12,9 @@ const freeFeatures = {
 
 const comparison = {
  contractor: [
-  ["Izrada ponude", "Svaku ponudu sastavljaš ručno.", "Novu ponudu pokreneš iz spremljenog predloška."],
-  ["Poslovi koji se ponavljaju", "Stavke, cijene i uvjete upisuješ za svaki posao.", "U kopiji brzo prilagodiš količine, cijene i uvjete. Izvornik ostaje isti."],
-  ["Slanje klijentu", "Ti pregledavaš i šalješ ponudu.", "Isto. Pro ne šalje ništa bez tebe."],
+  ["Poslane ponude mjesečno", "Plan: do 3 poslane ponude besplatno.", "Plan: više od 3 poslane ponude mjesečno."],
+  ["Priprema ponude", "Ručna izrada ponude.", "Spremljeni predlošci su dodatak za poslove koji se ponavljaju."],
+  ["Profil i upiti", "Javni profil i pregled upita.", "Isto. Pro ne kupuje bolji položaj u imeniku ni zajamčene upite."],
  ],
  client: [
   ["Troškovi", "Okvirni raspon cijene i trajanja radova.", "Za kupaonicu: budžet po fazama, nepoznati troškovi označeni i plan za izvoz."],
@@ -62,9 +62,10 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
     </article>
     {contractor && <article className="tier pro">
      <p className="kicker">PRO U PRIPREMI · KUPOVNJA NIJE OTVORENA</p>
-     <h2>Pro: ponude bez prepisivanja</h2>
-     <p>Često šalješ slične ponude? Spremi stavke kao svoj predložak. Za sljedeći posao promijeni količine, cijene i uvjete umjesto da počinješ ispočetka.</p>
-     <ul><li>Privatni predlošci za radove koje ponavljaš</li><li>Kopija predloška kao početak nove ponude, bez mijenjanja izvornika</li><li>Ti provjeravaš i šalješ ponudu. Ništa se ne šalje samo.</li></ul>
+     <h2>Pro: za izvođače koji šalju više ponuda</h2>
+     <p>Plan je da do 3 ponude mjesečno možeš poslati besplatno. Ako redovito šalješ više, Pro će nuditi veći mjesečni limit.</p>
+     <ul><li>Više poslanih ponuda mjesečno nego u besplatnom paketu</li><li>Spremljeni predlošci kao dodatak, da ne prepisuješ iste stavke</li><li>Ti provjeravaš i šalješ ponudu. Ništa se ne šalje samo.</li></ul>
+     <p className="launch-note"><strong>Ograničenje još ne vrijedi.</strong> Broj ponuda u Pro paketu i cijena bit će navedeni prije otvaranja kupnje.</p>
      <a className="btn lime" href="#primjer-predloska">Pogledaj primjer predloška</a>
     </article>}
     {!contractor && <article className="tier pro" aria-labelledby="plan-client-premium-title">
@@ -78,12 +79,12 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
    </section>
    <section className="comparison" aria-labelledby="plan-comparison">
     <h2 id="plan-comparison">Što konkretno dobivaš plaćanjem?</h2>
-    <p>{contractor ? "Pro je najkorisniji ako često sastavljaš slične ponude." : "Premium je zamišljen za trenutak kad trebaš detalje prije kupnje materijala ili dogovora o radovima."}</p>
+    <p>{contractor ? "Plan za buduće pakete. Slanje ponuda trenutačno se ne mijenja." : "Premium je zamišljen za trenutak kad trebaš detalje prije kupnje materijala ili dogovora o radovima."}</p>
     {comparison[audience].map(([label, free, paid]) => (
      <article className="comparison-row" key={label}>
       <h3>{label}</h3>
       <dl>
-       <div><dt>Besplatno · sada</dt><dd>{free}</dd></div>
+       <div><dt>{contractor ? "Besplatno · plan" : "Besplatno · sada"}</dt><dd>{free}</dd></div>
        <div><dt>{contractor ? "Pro" : "Premium"} · u pripremi</dt><dd>{paid}</dd></div>
       </dl>
      </article>
@@ -103,7 +104,8 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
     <h2 id="plan-faq">Česta pitanja</h2>
     <details><summary>Treba li mi pretplata za upit ili običnu ponudu?</summary><p>Ne. Klijenti mogu poslati upit, a izvođači sastaviti i poslati ponudu ručno bez pretplate.</p></details>
     {contractor && <>
-     <details><summary>Dobivam li više upita ako uzmem Pro?</summary><p>Ne. Pro je alat za pripremu ponuda, a ne kupnja upita, boljeg mjesta u imeniku ili zajamčenog posla.</p></details>
+     <details><summary>Vrijedi li granica od 3 ponude već sada?</summary><p>Ne. To je plan za besplatni paket nakon lansiranja Pro paketa. Trenutačno nismo uključili novu mjesečnu granicu.</p></details>
+     <details><summary>Dobivam li više upita ako uzmem Pro?</summary><p>Ne. Planirani Pro omogućuje slanje više ponuda, ali ne jamči više upita, bolji položaj u imeniku ni dodijeljeni posao.</p></details>
      <details><summary>Kada mogu kupiti Pro?</summary><p>Paket još nije u prodaji. Cijena, obnova i način otkazivanja bit će vidljivi prije plaćanja.</p></details>
     </>}
     {!contractor&&<details><summary>Moram li kupiti Premium za pokretanje projekta?</summary><p>Ne. Osnovno planiranje, slanje upita i pregled ponuda možeš koristiti bez plaćanja. Premium još nije u prodaji.</p></details>}
@@ -125,6 +127,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
     .tier h2{color:inherit;margin:8px 0 0}.tier ul,.sample ul{line-height:1.55;padding-left:1.2em}.tier li+li,.sample li+li{margin-top:5px}
     .tier :global(.btn){min-height:44px;margin-top:auto;white-space:normal;text-align:center}
     .pro{background:#234d39;color:white;border-color:#234d39}
+    .launch-note{padding:9px 11px;background:#1a3e2d;border:1px solid #47745b;border-radius:10px;font-size:.88rem;line-height:1.45}
     .client-plan-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
     .client-plan-links :global(.btn){max-width:100%;margin-top:0}
     .comparison{margin-top:24px;padding:clamp(16px,4vw,30px);border:1px solid #dfe8df;background:#fff;border-radius:20px}
