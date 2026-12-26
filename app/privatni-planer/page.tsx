@@ -11,6 +11,21 @@ function dateLabel(date:string){return new Date(date+"T12:00:00").toLocaleDateSt
 
 export default function PrivatniPlaner(){
  const [items,setItems]=useState<Item[]>([]);
+ const [completed,setCompleted]=useState(false);
+ const [historyPage,setHistoryPage]=useState(0);
+ const [historyCount,setHistoryCount]=useState(0);
+ useEffect(()=>{
+  const sync=()=>{setCompleted(location.hash==="#dovrseno");setHistoryPage(0);};
+  sync();window.addEventListener("hashchange",sync);
+  return()=>window.removeEventListener("hashchange",sync);
+ },[]);
+ function showView(next:boolean){
+  if(next===completed)return;
+  setState("loading");setCompleted(next);setConfirmId(null);setHistoryPage(0);
+  const target=new URL(location.href);
+  target.hash=next?"dovrseno":"";
+  window.history.replaceState(window.history.state,"",target);
+ }
  const [draft,setDraft]=useState(blank);
  const [editId,setEditId]=useState<string|null>(null);
  const [confirmId,setConfirmId]=useState<string|null>(null);
@@ -33,14 +48,21 @@ export default function PrivatniPlaner(){
     if(!active)return;
     if(roleError)throw roleError;
     if(role.role!=="client"){setState("denied");return;}
-    const {data,error}=await db.from("user_workspace_items").select(fields).order("created_at",{ascending:false}).limit(150).abortSignal(controller.signal);
+    const query=db.from("user_workspace_items").select(fields,completed?{count:"exact"}:undefined).eq("user_id",user.id)
+     .order("created_at",{ascending:false}).order("id",{ascending:false});
+    const {data,error,count}=await (completed
+     ? query.eq("item_type","task").eq("is_done",true).range(historyPage*20,historyPage*20+19)
+     : query.limit(150)).abortSignal(controller.signal);
     if(!active)return;
     if(error)throw error;
-    setItems((data||[]) as Item[]);setState("ready");
+    if(completed&&count===null)throw Error();
+    const last=Math.max(0,Math.ceil((count??0)/20)-1);
+    if(completed&&historyPage>last){setHistoryPage(last);return;}
+    setHistoryCount(count??0);setItems((data||[]) as Item[]);setState("ready");
    }catch{if(active)setState("error");}
   }
   void load();return()=>{active=false;controller.abort();};
- },[retry]);
+ },[retry,completed,historyPage]);
  async function save(event:React.FormEvent){
   event.preventDefault();
   if(busy||state!=="ready")return;
@@ -55,7 +77,7 @@ export default function PrivatniPlaner(){
     : await db.from("user_workspace_items").insert({...payload,item_type:draft.item_type}).select(fields).single();
    if(result.error||!result.data)throw Error();
    const item=result.data as Item;
-   setItems(current=>editId?current.map(row=>row.id===editId?item:row):[item,...current].slice(0,150));
+   setItems(current=>editId?current.map(row=>row.id===editId?item:row):completed?current:[item,...current].slice(0,150));
    setDraft(blank);setEditId(null);setStatus(editId?"Promjene su spremljene.":"Stavka je spremljena.");
   }catch{setError("Spremanje nije uspjelo. Unos je zadržan; pokušaj ponovno.");}
   finally{setBusy(false);}
@@ -66,7 +88,7 @@ export default function PrivatniPlaner(){
   try{
    const {data,error}=await createClient().from("user_workspace_items").update({is_done:!item.is_done}).eq("id",item.id).select(fields).single();
    if(error||!data)throw Error();
-   setItems(current=>current.map(row=>row.id===item.id?data as Item:row));setStatus(item.is_done?"Zadatak je ponovno otvoren.":"Zadatak je dovršen.");
+   if(completed){setItems(current=>current.filter(row=>row.id!==item.id));setRetry(value=>value+1);}else setItems(current=>current.map(row=>row.id===item.id?data as Item:row));setStatus(item.is_done?"Zadatak je ponovno otvoren.":"Zadatak je dovršen.");
   }catch{setError("Status zadatka nije promijenjen.");}finally{setBusy(false);}
  }
  async function remove(item:Item){
@@ -77,6 +99,7 @@ export default function PrivatniPlaner(){
    if(error||!data)throw Error();
    setItems(current=>current.filter(row=>row.id!==item.id));
    if(editId===item.id){setEditId(null);setDraft(blank);}
+   if(completed)setRetry(value=>value+1);
    setConfirmId(null);setStatus("Stavka je obrisana.");
   }catch{setError("Stavka nije obrisana.");}finally{setBusy(false);}
  }
@@ -97,7 +120,13 @@ export default function PrivatniPlaner(){
      <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="submit" disabled={busy}>{editId?"Spremi promjene":"Spremi stavku"}</button>{editId&&<button type="button" className="light" disabled={busy} onClick={()=>{setEditId(null);setDraft(blank);}}>Odustani od uređivanja</button>}</div>
     </form>
    </section>
-   <section className="section" aria-labelledby="planner-list-title"><h2 id="planner-list-title">Moje stavke</h2>{items.length===0?<p className="muted">Još nema spremljenih bilješki ni zadataka.</p>:<ul className="list" style={{listStyle:"none",padding:0}}>
+   <section className="section" aria-labelledby="planner-list-title"><h2 id="planner-list-title">Moje stavke</h2>
+    <div role="group" aria-label="Prikaz stavki" style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:12}}>
+     <button type="button" className={completed?"light":undefined} aria-pressed={!completed} disabled={busy} onClick={()=>showView(false)}>Sve stavke</button>
+     <button id="dovrseno" type="button" className={completed?undefined:"light"} aria-pressed={completed} disabled={busy} onClick={()=>showView(true)}>Dovršeno</button>
+    </div>
+    {completed&&<p className="muted">Zadaci koje si osobno označio/la dovršenima, ne potvrda izvedenih radova.</p>}
+    {items.length===0?<p className="muted">{completed?"Još nema zadataka koje si označio/la dovršenima.":"Još nema spremljenih bilješki ni zadataka."}</p>:<ul className="list" style={{listStyle:"none",padding:0}}>
     {items.map(item=><li className="item" key={item.id}>
      <div style={{minWidth:0,overflowWrap:"anywhere"}}><span className="eyebrow">{item.item_type==="task"?"Zadatak":"Bilješka"}</span><h3 style={{textDecoration:item.is_done?"line-through":undefined}}>{item.title}</h3>
       {item.body&&<p style={{whiteSpace:"pre-wrap",margin:"5px 0"}}>{item.body}</p>}
@@ -106,7 +135,12 @@ export default function PrivatniPlaner(){
      <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{item.item_type==="task"&&<button type="button" className="light" disabled={busy} onClick={()=>void toggle(item)}>{item.is_done?"Ponovno otvori":"Označi dovršeno"}</button>}<button type="button" className="light" disabled={busy} onClick={()=>{setEditId(item.id);setDraft({item_type:item.item_type,title:item.title,body:item.body,due_at:item.due_at||""});requestAnimationFrame(()=>document.getElementById("planner-title")?.focus());}}>Uredi</button>
      {confirmId===item.id?<><button type="button" disabled={busy} onClick={()=>void remove(item)}>Potvrdi brisanje</button><button type="button" className="light" disabled={busy} onClick={()=>setConfirmId(null)}>Zadrži</button></>:<button type="button" className="light" disabled={busy} onClick={()=>setConfirmId(item.id)}>Obriši</button>}</div>
     </li>)}
-   </ul>}</section>
+   </ul>}
+   {completed&&historyCount>20&&<div role="group" aria-label="Stranice dovršenih zadataka" style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
+    <button type="button" className="light" disabled={busy||historyPage===0} onClick={()=>{setState("loading");setHistoryPage(index=>index-1);}}>Prethodna</button>
+    <span>Stranica {historyPage+1} od {Math.ceil(historyCount/20)}</span>
+    <button type="button" className="light" disabled={busy||(historyPage+1)*20>=historyCount} onClick={()=>{setState("loading");setHistoryPage(index=>index+1);}}>Sljedeća</button>
+   </div>}</section>
   </>}
  </div></main>;
 }

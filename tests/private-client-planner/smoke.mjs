@@ -68,5 +68,33 @@ try{
  await expect(taskRow).toHaveCount(0);
  assert.deepEqual(ok(await owner.db.from(table).select("title")),[{title:"Synthetic private note"}]);
  assert.deepEqual(ok(await other.db.from(table).select("id")),[]);
- console.log("PASS: real mobile owner create/edit/complete/reopen/delete and persistent note; cross-client RLS and forged ownership denied, contractor/anonymous blocked.");
+ async function seedDone(account,titles){
+  const rows=ok(await account.db.from(table).insert(titles.map(title=>({item_type:"task",title,body:""}))).select("id"));
+  ok(await account.db.from(table).update({is_done:true}).in("id",rows.map(row=>row.id)));
+ }
+ await seedDone(owner,Array.from({length:21},(_,i)=>"Synthetic done history "+i));
+ await seedDone(other,["Other account completed task"]);
+ ok(await owner.db.from(table).insert({item_type:"task",title:"Synthetic active task"}));
+ await page.reload();
+ const history=page.getByRole("button",{name:"Dovršeno",exact:true});
+ await history.click();
+ await expect(history).toHaveAttribute("aria-pressed","true");
+ await expect(page.getByRole("listitem")).toHaveCount(20);
+ assert.equal(new URL(page.url()).hash,"#dovrseno");
+ for(const hidden of ["Synthetic private note","Synthetic active task","Other account completed task"])await expect(page.getByRole("heading",{name:hidden,exact:true})).toHaveCount(0);
+ await page.getByRole("button",{name:"Sljedeća",exact:true}).click();
+ await expect(page.getByRole("listitem")).toHaveCount(1);
+ const older=await page.getByRole("listitem").getByRole("heading").textContent();
+ assert.match(older,/^Synthetic done history /);
+ await page.getByRole("button",{name:"Ponovno otvori",exact:true}).click();
+ await expect(page.getByRole("listitem")).toHaveCount(20);
+ await expect(page.getByRole("heading",{name:older,exact:true})).toHaveCount(0);
+ await page.reload();
+ await expect(history).toHaveAttribute("aria-pressed","true");
+ await expect(page.getByRole("listitem")).toHaveCount(20);
+ await page.getByRole("button",{name:"Sve stavke",exact:true}).click();
+ await expect(page.getByRole("heading",{name:older,exact:true})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Synthetic active task",exact:true})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Synthetic private note",exact:true})).toBeVisible();
+ console.log("PASS: owner-only completed history paging, deep link, reopening and retained notes; real mobile owner create/edit/complete/reopen/delete and persistent note; cross-client RLS and forged ownership denied, contractor/anonymous blocked.");
 }finally{await browser.close();}
