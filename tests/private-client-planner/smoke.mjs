@@ -1,0 +1,72 @@
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import {createClient} from "@supabase/supabase-js";
+import {chromium,expect,devices} from "@playwright/test";
+import packed from "@sparticuz/chromium";
+const app=new URL(process.env.APP_URL), api=new URL(process.env.API_URL);
+for(const value of [app,api])assert.ok(value.protocol==="http:"&&value.hostname==="127.0.0.1");
+const opts={auth:{persistSession:false,autoRefreshToken:false}};
+const ops=createClient(api.href,process.env.SERVICE_ROLE_KEY,opts);
+function ok(result){assert.ok(!result.error,JSON.stringify(result.error));return result.data;}
+async function account(role){
+ const email=randomUUID()+"@renova.invalid", password=randomUUID();
+ const {user}=ok(await ops.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{role,city:"Osijek",full_name:"Synthetic planner",...(role==="contractor"?{company_name:"Synthetic painter",services:["Bojanje"],service_areas:["Osijek"]}:{})}}));
+ const db=createClient(api.href,process.env.ANON_KEY,opts);
+ ok(await db.auth.signInWithPassword({email,password}));
+ return {id:user.id,db,email,password};
+}
+const owner=await account("client"),other=await account("client"),contractor=await account("contractor");
+const table="user_workspace_items";
+const browser=await chromium.launch({executablePath:await packed.executablePath(),args:packed.args,headless:true});
+try{
+ const page=await browser.newPage({...devices["iPhone 13"],defaultBrowserType:"chromium",locale:"hr-HR"});
+ await page.goto(app.origin+"/prijava?role=client&next=%2Fprivatni-planer");
+ await page.getByRole("button",{name:"Prijava",exact:true}).click();
+ await page.locator('input[type="email"]').fill(owner.email);
+ await page.locator('input[type="password"]').fill(owner.password);
+ await page.locator("form").filter({has:page.locator('input[type="password"]')}).getByRole("button",{name:"Prijavi se",exact:true}).click();
+ const title=page.getByLabel("Naslov",{exact:true});
+ await title.fill("Synthetic first task",{timeout:20000});
+ await page.getByLabel("Rok (neobavezno)",{exact:true}).fill("2027-01-21");
+ await page.getByRole("button",{name:"Spremi stavku",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Synthetic first task"})).toBeVisible();
+ const task=ok(await owner.db.from(table).select("*").single());
+ assert.equal(task.due_at,"2027-01-21");
+ assert.equal(task.user_id,owner.id);
+
+ assert.deepEqual(ok(await other.db.from(table).select("id")),[]);
+ assert.deepEqual(ok(await other.db.from(table).update({title:"Different user"}).eq("id",task.id).select("id")),[]);
+ assert.deepEqual(ok(await other.db.from(table).delete().eq("id",task.id).select("id")),[]);
+ assert.ok((await other.db.from(table).insert({user_id:owner.id,item_type:"note",title:"Forged owner"})).error);
+ assert.ok((await contractor.db.from(table).insert({item_type:"task",title:"Contractor cannot create"})).error);
+ assert.deepEqual(ok(await contractor.db.from(table).select("id")),[]);
+ assert.ok((await createClient(api.href,process.env.ANON_KEY,opts).from(table).select("id")).error);
+
+ let taskRow=page.getByRole("listitem").filter({hasText:"Synthetic first task"});
+ await taskRow.getByRole("button",{name:"Uredi",exact:true}).click();
+ await title.fill("Synthetic edited task");
+ await page.getByRole("button",{name:"Spremi promjene",exact:true}).click();
+ taskRow=page.getByRole("listitem").filter({hasText:"Synthetic edited task"});
+ await expect(taskRow).toBeVisible();
+ await taskRow.getByRole("button",{name:"Označi dovršeno",exact:true}).click();
+ await expect(taskRow.getByRole("button",{name:"Ponovno otvori",exact:true})).toBeVisible();
+ assert.equal(ok(await owner.db.from(table).select("is_done").eq("id",task.id).single()).is_done,true);
+ await taskRow.getByRole("button",{name:"Ponovno otvori",exact:true}).click();
+ await expect(taskRow.getByRole("button",{name:"Označi dovršeno",exact:true})).toBeVisible();
+
+ await page.getByLabel("Vrsta",{exact:true}).selectOption("note");
+ await expect(page.getByLabel("Rok (neobavezno)",{exact:true})).toHaveCount(0);
+ await title.fill("Synthetic private note");
+ await page.getByLabel("Detalji (neobavezno)",{exact:true}).fill("Disposable text only");
+ await page.getByRole("button",{name:"Spremi stavku",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Synthetic private note"})).toBeVisible();
+ await page.reload();
+ await expect(page.getByRole("heading",{name:"Synthetic edited task"})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Synthetic private note"})).toBeVisible();
+ await taskRow.getByRole("button",{name:"Obriši",exact:true}).click();
+ await taskRow.getByRole("button",{name:"Potvrdi brisanje",exact:true}).click();
+ await expect(taskRow).toHaveCount(0);
+ assert.deepEqual(ok(await owner.db.from(table).select("title")),[{title:"Synthetic private note"}]);
+ assert.deepEqual(ok(await other.db.from(table).select("id")),[]);
+ console.log("PASS: real mobile owner create/edit/complete/reopen/delete and persistent note; cross-client RLS and forged ownership denied, contractor/anonymous blocked.");
+}finally{await browser.close();}
