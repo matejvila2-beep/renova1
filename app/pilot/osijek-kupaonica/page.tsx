@@ -8,11 +8,41 @@ import { formatPilotBrief, parsePilotBrief, PILOT_EXTRAS, PILOT_ID, PILOT_TIMING
 
 import { parseOsijekScopeHandoff, type PilotScopeLine } from "@/lib/osijek-scope-handoff";
 
+function localDay(value: Date) {
+  return [String(value.getFullYear()).padStart(4, "0"), String(value.getMonth() + 1).padStart(2, "0"), String(value.getDate()).padStart(2, "0")].join("-");
+}
+
+function preferredDateLabel(value: string, today: string) {
+  if (!today || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value < today || value > "9999-12-31") return "";
+  const [year, month, day] = value.split("-").map(Number);
+  const local = new Date(year, month - 1, day, 12);
+  return localDay(local) === value ? day + ". " + month + ". " + year + "." : "";
+}
+
 export default function BathroomPilot() {
   const router = useRouter();
   const [transferStatus, setTransferStatus] = useState("");
   const [area, setArea] = useState("");
   const [start, setStart] = useState("flex");
+  const [preferredDate, setPreferredDate] = useState("");
+  const [today, setToday] = useState("");
+  const [dateNotice, setDateNotice] = useState("");
+  useEffect(() => {
+    const refresh = () => setToday(localDay(new Date()));
+    refresh();
+    window.addEventListener("focus", refresh);
+    const interval = window.setInterval(refresh, 30000);
+    return () => { window.removeEventListener("focus", refresh); window.clearInterval(interval); };
+  }, []);
+  const dateLabel = preferredDateLabel(preferredDate, today);
+  useEffect(() => {
+    if (preferredDate && today && !dateLabel) {
+      setPreferredDate("");
+      setDateNotice("Datum je uklonjen. Odaberi danas ili neki kasniji datum.");
+      setCopyStatus("");
+      setTransferStatus("");
+    }
+  }, [preferredDate, today, dateLabel]);
   const [extras, setExtras] = useState<string[]>([]);
   const [copyStatus, setCopyStatus] = useState("");
   const [imported, setImported] = useState<PilotScopeLine[]>([]);
@@ -31,7 +61,7 @@ export default function BathroomPilot() {
   if (area.trim()) params.set("area", area.trim());
   if (extras.length) params.set("extra", extras.join(","));
   const brief = parsePilotBrief(params);
-  const text = brief ? (hasScope ? [
+  const baseText = brief ? (hasScope ? [
     "Obnova kupaonice · Osijek",
     ...formatPilotBrief(brief).split("\n").slice(1, brief.extras.length ? 4 : 3),
     "Radovi za pregled (količine provjeriti na licu mjesta):",
@@ -39,7 +69,15 @@ export default function BathroomPilot() {
     "Materijal: " + supply,
     "Molim navesti je li odvoz uključen, je li PDV uključen, što cijena ne pokriva te okvirni početak i trajanje radova."
   ].join("\n") : formatPilotBrief(brief)) : "";
+  const text = dateLabel && baseText ? baseText + "\nNajraniji željeni početak: " + dateLabel + " Termin nije rezerviran." : baseText;
+  const needsTransfer = hasScope || Boolean(dateLabel);
   const invalidArea = Boolean(area.trim() && !brief?.area);
+
+  function checkDateNow() {
+    const currentDay = localDay(new Date());
+    setToday(currentDay);
+    return !preferredDate || Boolean(preferredDateLabel(preferredDate, currentDay));
+  }
 
   function toggle(key: string) {
     setExtras((items) => items.includes(key) ? items.filter((item) => item !== key) : [...items, key]);
@@ -47,10 +85,10 @@ export default function BathroomPilot() {
   }
 
   function transferBrief() {
-    if (!hasScope || needsReview || invalidArea) return;
+    if (!needsTransfer || needsReview || invalidArea || !checkDateNow()) return;
     const token = savePilotDescription(text);
     if (!token) {
-      setTransferStatus("Ne mogu prenijeti označene radove u ovom pregledniku. Kopiraj opis pa ga zalijepi u osnovni obrazac.");
+      setTransferStatus("Ne mogu prenijeti cijeli opis u ovom pregledniku. Kopiraj opis pa ga zalijepi u osnovni obrazac.");
       return;
     }
     const destination = new URLSearchParams(params);
@@ -59,7 +97,7 @@ export default function BathroomPilot() {
   }
 
   async function copyBrief() {
-    if (needsReview || invalidArea) return;
+    if (needsReview || invalidArea || !checkDateNow()) return;
     setTransferStatus("");
     try {
       await navigator.clipboard.writeText(text);
@@ -111,6 +149,20 @@ export default function BathroomPilot() {
               {PILOT_TIMING.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
           </div>
+          <div className="pilot-field">
+            <label htmlFor="pilot-preferred-date">Najraniji datum početka (neobavezno)</label>
+            <input id="pilot-preferred-date" type="date" min={today || undefined} max="9999-12-31" value={dateLabel ? preferredDate : ""} aria-describedby="pilot-preferred-date-help" onChange={event => {
+              const value = event.target.value;
+              const currentDay = localDay(new Date());
+              setToday(currentDay);
+              setPreferredDate(value && preferredDateLabel(value, currentDay) ? value : "");
+              setDateNotice(value && !preferredDateLabel(value, currentDay) ? "Odaberi danas ili neki kasniji datum." : "");
+              setCopyStatus("");
+              setTransferStatus("");
+            }} />
+            <small id="pilot-preferred-date-help">Datum je samo želja za dogovor s izvođačem, ne rezervira termin.</small>
+            {dateNotice && <small role="alert">{dateNotice}</small>}
+          </div>
           <fieldset className="pilot-extras">
             <legend>Dodatne želje <span>(neobavezno)</span></legend>
             {PILOT_EXTRAS.map(([key, label]) => <label key={key}>
@@ -126,11 +178,11 @@ export default function BathroomPilot() {
           <pre aria-label="Pripremljeni opis renovacije">{text}</pre>
           <div className="pilot-actions">
             <button type="button" className="btn light" disabled={invalidArea || needsReview} onClick={() => void copyBrief()}>Kopiraj opis</button>
-            {invalidArea ? <span className="pilot-disabled">Ispravi površinu za nastavak.</span> : needsReview ? <span className="pilot-disabled">Pregledaj popis prije kopiranja.</span> : hasScope ? <button type="button" className="btn lime" onClick={transferBrief}>Pripremi prijenos opisa ↗</button> : <Link className="btn lime" href={"/novi-projekt?" + params.toString()}>Prenesi u novi projekt ↗</Link>}
+            {invalidArea ? <span className="pilot-disabled">Ispravi površinu za nastavak.</span> : needsReview ? <span className="pilot-disabled">Pregledaj popis prije kopiranja.</span> : needsTransfer ? <button type="button" className="btn lime" onClick={transferBrief}>Pripremi prijenos opisa ↗</button> : <Link className="btn lime" href={"/novi-projekt?" + params.toString()}>Prenesi u novi projekt ↗</Link>}
             {transferStatus && !needsReview && !invalidArea && <Link className="btn light" href={"/novi-projekt?" + params.toString()}>Otvori osnovni obrazac ↗</Link>}
           </div>
           <p className="pilot-status" role="status">{transferStatus || copyStatus}</p>
-          <small>{hasScope ? "U istom tabu nakon prijave možeš dodati ovaj opis s označenim radovima u projekt. Ništa se ne šalje automatski." : "Prijenos otvara obrazac. Upit se ne šalje dok ga sam ne potvrdiš."}</small>
+          <small>{needsTransfer ? "U istom tabu nakon prijave možeš dodati ovaj opis u projekt. Ništa se ne šalje automatski." : "Prijenos otvara obrazac. Upit se ne šalje dok ga sam ne potvrdiš."}</small>
         </section>
       </div>
       <section className="pilot-faq" aria-labelledby="pilot-faq">

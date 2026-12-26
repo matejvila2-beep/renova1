@@ -1,7 +1,7 @@
 name: RENOVA Osijek Pilot Project Transfer Smoke
 on:
   push:
-    branches: [internal-renova-osijek-pilot-transfer]
+    branches: [internal-renova-osijek-pilot-transfer, internal-renova-pilot-preferred-date]
   pull_request:
     paths:
       - 'app/pilot/osijek-kupaonica/page.tsx'
