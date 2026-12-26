@@ -66,6 +66,7 @@ jobs:
           {
             cat .ai-profile-fixtures/tests/free-project/schema.sql
             cat supabase/migrations/20261226060000_client_ai_plan_test_entitlements.sql
+            cat tests/client-ai/photo-sandbox.sql
             cat <<'SQL'
           create table public.price_benchmarks(id int,item_name text,region text,unit text,scope text,source_url text,observed_on date,valid_until date,price_min_eur numeric,price_max_eur numeric,price_is_floor boolean,is_active boolean);
           grant select on public.price_benchmarks to authenticated;
