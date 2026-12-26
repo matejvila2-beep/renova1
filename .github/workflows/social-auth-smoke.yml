@@ -1,0 +1,31 @@
+name: RENOVA Social Auth Smoke
+on:
+  pull_request:
+    paths:
+      - 'app/auth/social/**'
+      - 'app/api/auth/social-providers/**'
+      - 'lib/social-auth-*.ts'
+      - 'tests/social-auth/**'
+      - '.github/workflows/social-auth-smoke.yml'
+  push:
+    branches: [feature/provider-gated-social-sign-in]
+permissions:
+  contents: read
+jobs:
+  local-pkce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54373
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: local-placeholder
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3013
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: node --disable-warning=ExperimentalWarning tests/social-auth/smoke.mjs
