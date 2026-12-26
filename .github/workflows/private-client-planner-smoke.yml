@@ -4,7 +4,7 @@ on:
     paths:
       - 'app/privatni-planer/**'
       - 'app/dashboard/page.tsx'
-      - 'supabase/migrations/20261226020500_private_client_planner.sql'
+      - 'supabase/migrations/20261226021451_private_client_planner.sql'
       - 'tests/private-client-planner/**'
       - '.github/workflows/private-client-planner-smoke.yml'
 permissions:
@@ -50,7 +50,7 @@ jobs:
           cd "$root"
           db=supabase_db_renova-private-client-planner
           docker exec -i "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1 < .free-project-fixture/tests/free-project/schema.sql
-          docker exec -i "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261226020500_private_client_planner.sql
+          docker exec -i "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261226021451_private_client_planner.sql
           docker exec "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1 -c "notify pgrst, 'reload schema';"
           npm install --no-audit --no-fund --no-save @playwright/test@1.58.2 @sparticuz/chromium@158.0.1
           export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
