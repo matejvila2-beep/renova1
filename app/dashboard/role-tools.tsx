@@ -4,13 +4,14 @@ import {renovationTools} from "@/lib/renovation-tools";
 type Tool={label:string;href:string};
 const calculator={label:"Kalkulator",href:"/kalkulator"};
 const planner={label:"Privatni planer",href:"/privatni-planer"};
+const diyPlans={label:"Moji privatni planovi",href:"/moji-planovi"};
 const newProject={label:"Novi projekt",href:"/novi-projekt"};
 const messages={label:"Poruke u projektima",href:"#poruke-u-projektima"};
 const packageLink={label:"Moj paket i dostupnost",href:"#dashboard-package"};
 
 export default function RoleTools({role,hasMessages,hasInterests}:{role:"client"|"contractor";hasMessages:boolean;hasInterests:boolean}){
  const client=role==="client";
- const primary:Tool[]=client?[calculator,planner,newProject]:[
+ const primary:Tool[]=client?[calculator,planner,newProject,diyPlans]:[
   {label:"Otvoreni upiti",href:"#otvoreni-projekti"},
   {label:"Moj profil",href:"/izvodac-profil"},
   {label:"Poslane ponude",href:"#moje-ponude"},
