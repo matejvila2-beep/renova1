@@ -28,6 +28,11 @@ export default function PrivatniPlaner(){
   window.history.replaceState(window.history.state,"",target);
  }
  const [draft,setDraft]=useState(blank);
+ const entryForm=useRef<HTMLDetailsElement>(null);
+ function showEntryForm(){
+  if(entryForm.current)entryForm.current.open=true;
+  requestAnimationFrame(()=>document.getElementById("planner-title")?.focus());
+ }
  const [editId,setEditId]=useState<string|null>(null);
  const [confirmId,setConfirmId]=useState<string|null>(null);
  const [state,setState]=useState<"loading"|"ready"|"denied"|"error">("loading");
@@ -52,7 +57,7 @@ export default function PrivatniPlaner(){
   if(!fresh){setHandoff(null);setHandoffMissing(true);return;}
   setDraft({item_type:"note",due_at:"",...plannerNote(fresh)});
   setImported(true);setError("");setStatus("Popis je u obrascu. Pregledaj ga i spremi kad budeš spreman/na.");
-  requestAnimationFrame(()=>document.getElementById("planner-title")?.focus());
+  showEntryForm();
  }
  const focusResults=useRef(false);
  useEffect(()=>{
@@ -152,16 +157,16 @@ export default function PrivatniPlaner(){
      <button type="button" className="light" disabled={busy} onClick={finishHandoff}>Zanemari prijenos</button>
     </div>
    </section>}
-   <section className="panel" aria-labelledby="planner-form-title">
-    <h2 id="planner-form-title">{editId?"Uredi stavku":"Dodaj stavku"}</h2>
-    <form className="form" onSubmit={save}>
+   <details ref={entryForm} className="panel" aria-labelledby="planner-form-title" style={{padding:"0 15px 0"}}>
+    <summary id="planner-form-title" style={{cursor:"pointer",minHeight:44,padding:"12px 0",fontWeight:750}}>{editId?"Uredi stavku":"Dodaj stavku"}{draftInUse&&!editId&&<span className="muted" style={{fontWeight:500}}> · nespremljeni unos</span>}</summary>
+    <form className="form" onSubmit={save} style={{paddingBottom:15}}>
      {!editId&&<div className="field"><label htmlFor="planner-type">Vrsta</label><select id="planner-type" value={draft.item_type} onChange={e=>setDraft(current=>({...current,item_type:e.target.value==="note"?"note":"task",due_at:""}))}><option value="task">Zadatak</option><option value="note">Bilješka</option></select></div>}
      <div className="field"><label htmlFor="planner-title">Naslov</label><input id="planner-title" required maxLength={160} value={draft.title} onChange={e=>setDraft(current=>({...current,title:e.target.value}))}/></div>
      <div className="field"><label htmlFor="planner-body">Detalji (neobavezno)</label><textarea id="planner-body" maxLength={5000} value={draft.body} onChange={e=>setDraft(current=>({...current,body:e.target.value}))}/></div>
      {draft.item_type==="task"&&<div className="field"><label htmlFor="planner-due">Rok (neobavezno)</label><input id="planner-due" type="date" value={draft.due_at} onChange={e=>setDraft(current=>({...current,due_at:e.target.value}))}/></div>}
      <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="submit" disabled={busy}>{editId?"Spremi promjene":"Spremi stavku"}</button>{editId&&<button type="button" className="light" disabled={busy} onClick={()=>{setEditId(null);setDraft(blank);}}>Odustani od uređivanja</button>}</div>
     </form>
-   </section>
+   </details>
    <section className="section" aria-labelledby="planner-list-title"><h2 id="planner-list-title" tabIndex={-1}>Moje stavke</h2>
     <div role="group" aria-label="Prikaz stavki" style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:12}}>
      <button type="button" className={completed?"light":undefined} aria-pressed={!completed} disabled={busy} onClick={()=>showView(false)}>Sve stavke</button>
@@ -171,10 +176,10 @@ export default function PrivatniPlaner(){
     {items.length===0?<p className="muted">{completed?"Još nema zadataka koje si označio/la dovršenima.":"Još nema spremljenih bilješki ni zadataka."}</p>:<ul className="list" style={{listStyle:"none",padding:0}}>
     {items.map(item=><li className="item" key={item.id}>
      <div style={{minWidth:0,overflowWrap:"anywhere"}}><span className="eyebrow">{item.item_type==="task"?"Zadatak":"Bilješka"}</span><h3 style={{textDecoration:item.is_done?"line-through":undefined}}>{item.title}</h3>
-      {item.body&&<p style={{whiteSpace:"pre-wrap",margin:"5px 0"}}>{item.body}</p>}
+      {item.body&&(item.body.length>160||item.body.split("\n").length>3?<details style={{margin:"4px 0"}}><summary style={{cursor:"pointer",minHeight:44,padding:"11px 0",fontWeight:650}}>Detalji</summary><p style={{whiteSpace:"pre-wrap",margin:"5px 0"}}>{item.body}</p></details>:<p style={{whiteSpace:"pre-wrap",margin:"5px 0"}}>{item.body}</p>)}
       {item.due_at&&<p className="muted">Rok: {dateLabel(item.due_at)}{!item.is_done&&item.due_at<today?" · Rok je prošao":!item.is_done&&item.due_at===today?" · Danas":""}</p>}
      </div>
-     <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{item.item_type==="task"&&<button type="button" className="light" disabled={busy} onClick={()=>void toggle(item)}>{item.is_done?"Ponovno otvori":"Označi dovršeno"}</button>}<button type="button" className="light" disabled={busy} onClick={()=>{setImported(false);setEditId(item.id);setDraft({item_type:item.item_type,title:item.title,body:item.body,due_at:item.due_at||""});requestAnimationFrame(()=>document.getElementById("planner-title")?.focus());}}>Uredi</button>
+     <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{item.item_type==="task"&&<button type="button" className="light" disabled={busy} onClick={()=>void toggle(item)}>{item.is_done?"Ponovno otvori":"Označi dovršeno"}</button>}<button type="button" className="light" disabled={busy} onClick={()=>{setImported(false);setEditId(item.id);setDraft({item_type:item.item_type,title:item.title,body:item.body,due_at:item.due_at||""});showEntryForm();}}>Uredi</button>
      {confirmId===item.id?<><button type="button" disabled={busy} onClick={()=>void remove(item)}>Potvrdi brisanje</button><button type="button" className="light" disabled={busy} onClick={()=>setConfirmId(null)}>Zadrži</button></>:<button type="button" className="light" disabled={busy} onClick={()=>setConfirmId(item.id)}>Obriši</button>}</div>
     </li>)}
    </ul>}
