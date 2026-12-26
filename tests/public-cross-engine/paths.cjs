@@ -58,7 +58,7 @@ async function run(engine,options,label){
    const gallery=page.getByRole("region",{name:"Ideje za dom"});
    assert.equal(await gallery.getByRole("article").count(),2);
    await page.getByLabel("STIL").selectOption("Minimalistički");
-   assert.equal(await gallery.getByRole("article").count(),1);
+   await page.waitForFunction(()=>document.querySelectorAll(".inspiration-results article").length===1);
    await gallery.getByRole("heading",{name:"Mali kućni wellness"}).waitFor();
    await noOverflow();
 
@@ -69,7 +69,7 @@ async function run(engine,options,label){
    await page.getByLabel("Stavka radova").selectOption(observation.id);
    await page.locator("#calc-quantity").fill("4,5");
    await page.getByRole("button",{name:"Dodaj u procjenu"}).click();
-   const estimate=page.locator(".calc-estimate");
+   const estimate=page.locator(".calc-estimate-row");
    await estimate.getByText("Polaganje zidnih pločica – samo rad",{exact:true}).waitFor();
    assert.match(await estimate.innerText(),/4,5/);
    assert.equal(await page.getByRole("link",{name:/Pripremi projekt/}).getAttribute("href"),"/novi-projekt?city=Osijek");
