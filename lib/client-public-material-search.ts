@@ -19,7 +19,7 @@ function canonical(raw:unknown){
 export function lookupPayload(){
  return {
   model:"openai/gpt-5-mini",
-  reasoning:{effort:"minimal"},
+  reasoning:{effort:"low"},
   max_output_tokens:750,
   max_tool_calls:1,
   store:false,
