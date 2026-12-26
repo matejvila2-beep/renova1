@@ -24,6 +24,19 @@ const uuid="01234567-89ab-4cde-8012-3456789abcde";
    assert.equal(requests,0,"Public sample must not fetch the test-only plan API");
    assert.equal(await page.getByRole("button",{name:"Složi plan"}).count(),0);
    console.log("Public sample and usable gallery with zero test API requests.");
+   await page.goto(base+"/");
+   await page.getByRole("button",{name:/Kupaonica/}).click();
+   await page.getByRole("link",{name:"Pogledaj ideje za ovaj prostor",exact:true}).click();
+   await page.waitForURL(/\/inspiracija\?prostor=kupaonica$/);
+   const entered=page.getByRole("region",{name:"Filtriraj inspiraciju"});
+   await entered.getByRole("button",{name:"Kupaonica",exact:true}).waitFor();
+   assert.equal(await entered.getByRole("button",{name:"Kupaonica",exact:true}).getAttribute("aria-pressed"),"true");
+   assert.equal(await page.getByRole("region",{name:"Ideje za dom"}).getByRole("article").count(),2);
+   await page.reload();
+   assert.equal(await entered.getByRole("button",{name:"Kupaonica",exact:true}).getAttribute("aria-pressed"),"true");
+   await page.goto(base+"/inspiracija?prostor=kupaonica&prostor=kuhinja");
+   await entered.getByRole("button",{name:"Sve",exact:true}).waitFor();
+   assert.equal(await entered.getByRole("button",{name:"Sve",exact:true}).getAttribute("aria-pressed"),"true");
    return;
   }
   for (const width of [375,412,1366]) {
