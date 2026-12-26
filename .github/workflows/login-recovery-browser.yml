@@ -4,6 +4,8 @@ on:
     paths:
       - 'app/auth/callback/route.ts'
       - 'app/prijava/page.tsx'
+      - 'app/izvodac-profil/page.tsx'
+      - 'app/reset-lozinke/page.tsx'
       - 'app/projekt/**/page.tsx'
       - 'lib/login-destination.ts'
       - 'tests/login/**'

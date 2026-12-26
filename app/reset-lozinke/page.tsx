@@ -41,7 +41,7 @@ export default function ResetLozinke() {
       <div className="wrap">
         <nav className="nav">
           <Link className="logo" href="/">RENOVA<span>.</span></Link>
-          <Link href="/prijava">← Prijava</Link>
+          <Link href="/prijava?mode=login">← Prijava</Link>
         </nav>
         <section className="auth">
           <div className="panel">
