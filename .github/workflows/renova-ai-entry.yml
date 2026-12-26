@@ -1,0 +1,19 @@
+name: RENOVA AI Entry
+on:
+  pull_request:
+    paths:
+      - 'app/ai/**'
+      - 'app/api/ai/visualize/**'
+      - 'tests/ai/**'
+      - '.github/workflows/renova-ai-entry.yml'
+permissions:
+  contents: read
+jobs:
+  ai-entry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node tests/ai/ai-studio-availability.cjs
