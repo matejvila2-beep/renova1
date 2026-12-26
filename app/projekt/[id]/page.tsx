@@ -76,7 +76,7 @@ export default function Projekt(){
   const db=createClient();
   const {data:{user},error:authError}=await db.auth.getUser();
   if(authError&&authError.name!=="AuthSessionMissingError"&&authError.status!==401)throw authError;
-  if(!user){location.href="/prijava?next="+encodeURIComponent("/projekt/"+encodeURIComponent(id));return;}
+  if(!user){location.replace("/prijava?mode=login&next="+encodeURIComponent("/projekt/"+encodeURIComponent(id)));return;}
   const [p,me,q,u,m,ex,member,rv]=await Promise.all([
    db.from("projects").select("*").eq("id",id).maybeSingle(),
    db.from("profiles").select("*").eq("id",user.id).single(),
