@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import ClientPlanner from "./client-planner";
 import { useEffect, useState } from "react";
 import { createClient } from "../../lib/supabase/client";
 
@@ -191,6 +192,7 @@ export default function AI() {
           <div style={{display:"flex",gap:12,alignItems:"center",flexWrap:"wrap"}}><Link href="/dashboard">Moje renovacije</Link><Link href="/inspiracija">Inspiracija</Link></div>
         </nav>
 
+        {process.env.NEXT_PUBLIC_RENOVA_CLIENT_AI_PLAN_TEST_UI === "true" && <ClientPlanner/>}
         <header className="pagehead">
           <div className="eyebrow">RENOVA AI Studio</div>
           <h1>Vidi kako prostor može izgledati.</h1>
