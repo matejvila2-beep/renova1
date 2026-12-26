@@ -4,7 +4,7 @@ const base = process.env.CALCULATOR_BROWSER_BASE || "http://127.0.0.1:3100";
 const observation = {category:"Keramičarski radovi",unit:"m²",region:"Hrvatska",scope:"Rad na spremnoj podlozi",includes:["rad"],excludes:["materijal"],source_name:"Izvor za izolirani test",source_url:"https://example.test/cjenik",source_type:"contractor_price_list",observed_on:"2026-12-26",valid_until:null,confidence:"low",sample_count:1,price_is_floor:false};
 const sample = [
   {...observation,id:"a",item_name:"Pločice – samo rad",price_min_eur:10,price_max_eur:20},
-  {...observation,id:"b",item_name:"Utičnica – montaža",unit:"kom",region:"Osijek",price_min_eur:25,price_max_eur:25},
+  {...observation,id:"b",item_name:"Montaža utičnice na postojećem izvodu",unit:"kom",region:"Osijek",price_min_eur:25,price_max_eur:25},
   {...observation,id:"c",item_name:"Posebne pločice – od",price_min_eur:8,price_max_eur:8,price_is_floor:true},
 ];
 (async()=>{
@@ -32,6 +32,12 @@ const sample = [
    await page.getByText("Objavljena cijena",{exact:true}).waitFor();
    await page.locator("#calc-quantity").fill("1,5");
    assert.equal(await page.getByRole("button",{name:"Dodaj u procjenu"}).isDisabled(),true);
+   await page.getByRole("button",{name:"Očisti procjenu"}).click();
+   await page.locator("#calc-quantity").fill("2");
+   await page.getByRole("button",{name:"Dodaj u procjenu"}).click();
+   await page.getByText("Zbroj objavljenih cijena",{exact:true}).waitFor();
+   assert.match(await page.locator(".calc-total").innerText(),/50,00/);
+   assert.equal(await page.getByText("Niža procjena",{exact:true}).count(),0);
    await page.getByLabel("Grad / područje").selectOption("Osijek");
    assert.equal(await page.getByRole("link",{name:/Pripremi projekt/}).getAttribute("href"),"/novi-projekt?city=Osijek");
    await page.getByText("14–28 dana",{exact:true}).waitFor();

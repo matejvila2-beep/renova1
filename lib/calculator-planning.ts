@@ -4,7 +4,11 @@ export function foldCalculatorText(value: string) {
 
 export function matchesCalculatorSearch(search: string, ...fields: string[]) {
   const searchable = foldCalculatorText(fields.join(" "));
-  return foldCalculatorText(search.trim()).split(/\s+/).every(word => searchable.includes(word));
+  return foldCalculatorText(search.trim()).split(/\s+/).every(word => {
+    if (searchable.includes(word)) return true;
+    // Keep exact search first; tolerate a Croatian case ending on longer terms.
+    return /^[a-z]{4,}[aeiou]$/.test(word) && searchable.includes(word.slice(0,-1));
+  });
 }
 
 export function readCalculatorQuantity(value: string, unit: string): number | null {
