@@ -1,0 +1,27 @@
+name: RENOVA DIY entry
+on:
+  pull_request:
+    paths:
+      - 'app/radim-sam/**'
+      - 'tests/diy/**'
+      - '.github/workflows/diy-browser.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: isolated-fixture-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund --no-save playwright@1.66.1
+      - run: npx playwright install --with-deps chromium webkit
+      - run: |
+          npm run build
+          npm run start -- --hostname 127.0.0.1 --port 3100 >/tmp/diy.log 2>&1 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:3100 >/dev/null && break; sleep 2; done
+          node tests/diy/browser.cjs
