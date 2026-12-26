@@ -4,6 +4,8 @@ on:
     paths:
       - 'app/projekt/**/page.tsx'
       - 'lib/quote-decimal.ts'
+      - 'lib/quote-pdf.ts'
+      - 'public/fonts/dejavu-sans-quote.ttf'
       - 'tests/quote-validation/**'
       - '.github/workflows/quote-validation-smoke.yml'
 permissions:
@@ -73,4 +75,5 @@ jobs:
           done
           curl -fsS "$APP_URL/prijava" >/dev/null
           node tests/quote-validation/decimals.cjs
+          node tests/quote-validation/pdf.mjs
           node tests/quote-validation/smoke.mjs

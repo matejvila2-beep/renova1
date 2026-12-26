@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
+import {readFile} from "node:fs/promises";
 import {createClient} from "@supabase/supabase-js";
 import {chromium,expect,devices} from "@playwright/test";
 import bundledChromium from "@sparticuz/chromium";
@@ -58,5 +59,26 @@ try{
  await expect(correction).toHaveCount(0);
  await expect(page.getByText(/38,75/).first()).toBeVisible();
  assert.equal(submissions,0,"validation smoke must not submit a quote");
- console.log("PASS: signed-in mobile contractor, invalid quantity/price, corrective focus, enabled send, no submission.");
+ // Seed one saved proposal in the disposable database; the validation flow above never submits.
+ const quote=ok(await ops.from("quotes").insert({project_id:project.id,contractor_id:contractor.user.id,total_eur:38.75,description:"Probni rok izvođenja: pet dana."}).select("id").single());
+ ok(await ops.from("quote_line_items").insert({quote_id:quote.id,name:"Keramičarski radovi",category:"radovi",quantity:2.5,unit:"m²",unit_price_eur:15.5,vat_rate_percent:25,price_includes_vat:true,line_total_eur:38.75}));
+ async function downloadPdf(view){
+  const button=view.getByRole("button",{name:"Preuzmi PDF ponude",exact:true});
+  await expect(button).toBeVisible({timeout:15000});
+  const [file]=await Promise.all([view.waitForEvent("download"),button.click()]);
+  assert.equal(file.suggestedFilename(),"RENOVA-ponuda-"+quote.id.slice(0,12)+".pdf");
+  assert.equal((await readFile(await file.path())).subarray(0,5).toString(),"%PDF-");
+ }
+ await page.reload();
+ await downloadPdf(page);
+ const owner=await browser.newPage({...devices["iPhone 13"],defaultBrowserType:"chromium"});
+ await owner.goto(app.origin+"/prijava?mode=login&next="+encodeURIComponent(target));
+ await owner.getByLabel("E-mail",{exact:true}).fill(client.email);
+ await owner.getByLabel("Lozinka",{exact:true}).fill(client.password);
+ await owner.getByRole("button",{name:"Prijavi se",exact:true}).click();
+ await owner.waitForURL(app.origin+target);
+ await downloadPdf(owner);
+ const unrelated=await account("client");
+ assert.deepEqual(ok(await unrelated.db.from("quotes").select("id").eq("id",quote.id)),[]);
+ console.log("PASS: mobile validation submits nothing; both participants download an actual saved PDF; unrelated client cannot read the quote.");
 }finally{await browser.close();}

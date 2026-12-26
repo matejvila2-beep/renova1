@@ -16,7 +16,7 @@ type ProjectUpdate={id:string;title:string;body:string|null;photo_paths:string[]
 type ProjectTask={id:string;phase:string;title:string;weight:number;is_completed:boolean;created_by:string;created_at:string;planned_start:string|null;planned_end:string|null;estimated_cost_eur:number};
 type ProjectExpense={id:string;category:string;title:string;vendor:string|null;amount_eur:number;expense_date:string;notes:string|null;created_by:string;receipt_path:string|null;receipt_url?:string|null};
 type ProjectMessage={id:string;sender_id:string;body:string;created_at:string};
-type Quote={id:string;contractor_id:string;total_eur:number;description:string|null;status:string;created_at?:string;company_name?:string};
+type Quote={id:string;contractor_id:string;total_eur:number;description:string|null;status:string;created_at?:string;valid_until?:string|null;company_name?:string};
 type ContractorInterest={id:string;project_id:string;contractor_id:string;proposed_start_date:string|null;proposed_end_date:string|null;message:string|null;status:string;created_at:string;company_name?:string};
 type QuoteLineItem={id:string;quote_id:string;name:string;category:string;quantity:number;unit:string;unit_price_eur:number;vat_rate_percent:number;price_includes_vat:boolean;line_total_eur:number};
 type Photo={path:string;url:string;title:string;created_at:string};
@@ -36,6 +36,7 @@ export default function Projekt(){
  const [interests,setInterests]=useState<ContractorInterest[]>([]);
  const [interestStart,setInterestStart]=useState("");const [interestEnd,setInterestEnd]=useState("");const [interestMessage,setInterestMessage]=useState("");const [interestBusy,setInterestBusy]=useState(false);
  const [quoteLineItems,setQuoteLineItems]=useState<QuoteLineItem[]>([]);
+ const [pdfBusy,setPdfBusy]=useState<string|null>(null);
  const [updates,setUpdates]=useState<ProjectUpdate[]>([]);
  const [tasks,setTasks]=useState<ProjectTask[]>([]);
  const [taskTitle,setTaskTitle]=useState("");
@@ -166,41 +167,19 @@ export default function Projekt(){
  const quoteReady=items.length>0&&firstQuoteIssue===-1&&!quoteTotalIssue;
  function updateItem(key:string,field:keyof WorkItem,value:string){setItems(current=>current.map(item=>item.key===key?{...item,[field]:value}:item));}
  function formatEUR(value:number){return value.toLocaleString("hr-HR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";}
- function exportQuotePdf(q:Quote){
-  const popup=window.open("","_blank");
-  if(!popup){setError("Preglednik je blokirao PDF ponude. Dopusti skočne prozore za ovu stranicu i pokušaj ponovno.");return;}
-  const esc=(value:unknown)=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char] as string));
-  const money=(value:number)=>formatEUR(Number(value)||0);
-  const rows=(q.description||"Ponuda nema dodatni opis.").split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
-  const detail=rows.map(line=>"<div class='line'>"+esc(line)+"</div>").join("");
-  const itemsForQuote=quoteLineItems.filter(item=>item.quote_id===q.id);
-  const calculations=itemsForQuote.map(item=>{
-   const base=Number(item.quantity)*Number(item.unit_price_eur);
-   const rate=Number(item.vat_rate_percent)||0;
-   const gross=item.price_includes_vat?base:base*(1+rate/100);
-   const net=item.price_includes_vat?(rate>0?base/(1+rate/100):base):base;
-   const grossRounded=roundMoney(gross);const netRounded=roundMoney(net);
-   return {item,net:netRounded,vat:roundMoney(grossRounded-netRounded),gross:grossRounded};
-  });
-  const netTotal=roundMoney(calculations.reduce((sum,row)=>sum+row.net,0));
-  const vatTotal=roundMoney(calculations.reduce((sum,row)=>sum+row.vat,0));
-  const grossTotal=Number(q.total_eur||0);
-  const itemTable=calculations.length?`<table><thead><tr><th>Stavka</th><th>Količina</th><th>Jed. cijena</th><th>PDV</th><th>Neto</th><th>Iznos PDV-a</th><th>Ukupno</th></tr></thead><tbody>${calculations.map(({item,net,vat,gross})=>`<tr><td>${esc(item.name)}<small>${esc(item.category)} · ${item.price_includes_vat?"PDV uključen u cijenu":"PDV obračunat dodatno"}</small></td><td>${esc(item.quantity)} ${esc(item.unit)}</td><td>${money(Number(item.unit_price_eur))}</td><td>${esc(item.vat_rate_percent)}%</td><td>${money(net)}</td><td>${money(vat)}</td><td><strong>${money(gross)}</strong></td></tr>`).join("")}</tbody></table><div class="vat-summary"><div><span>Neto iznos</span><strong>${money(netTotal)}</strong></div><div><span>Ukupno PDV</span><strong>${money(vatTotal)}</strong></div></div>`:"<p class='muted'>Za ovu stariju ponudu nisu spremljene strukturirane stavke i podaci o PDV-u. Prikazan je izvorni iznos ponude bez naknadnog nagađanja poreznog obračuna.</p>";
-  const date=new Date(q.created_at||Date.now()).toLocaleDateString("hr-HR");
-  popup.document.open();
-  popup.document.write(`<!doctype html><html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RENOVA ponuda — ${esc(project.title)}</title><style>
-   *{box-sizing:border-box}body{font:13px Arial,sans-serif;color:#202522;margin:34px;line-height:1.5}.top{display:flex;justify-content:space-between;border-bottom:3px solid #234b3b;padding-bottom:18px}.brand{font-size:28px;font-weight:800;letter-spacing:-1px;color:#234b3b}.brand span{color:#8ba83d}.muted{color:#66716b}.meta{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:24px 0}.card{background:#f5f7f3;border-radius:10px;padding:14px}.label{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:#6b8650;font-weight:bold}.line{padding:7px 0;border-bottom:1px solid #e6ebe5;white-space:pre-wrap;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;margin:12px 0;font-size:11px}th{text-align:left;background:#f1f4ef;color:#425449}th,td{padding:9px 7px;border-bottom:1px solid #e1e7e0;vertical-align:top}td small{display:block;color:#66716b;margin-top:3px}.vat-summary{display:flex;justify-content:flex-end;gap:26px;margin:14px 0}.vat-summary div{display:grid;gap:4px}.total{margin-top:20px;background:#203d31;color:white;padding:18px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;font-size:17px}.total strong{font-size:25px}.notes{margin-top:24px;font-size:11px;color:#66716b}.foot{margin-top:36px;padding-top:12px;border-top:1px solid #ddd;font-size:10px;color:#66716b}@media(max-width:600px){body{margin:18px}.meta{grid-template-columns:1fr}table{font-size:9px}th,td{padding:5px 3px}}@media print{body{margin:16mm}.total,.card,th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-  </style></head><body>
-   <div class="top"><div><div class="brand">RENOVA<span>.</span></div><div class="muted">Ponuda za radove i materijal</div></div><div style="text-align:right"><div class="label">Ponuda</div><strong>#${esc(q.id.slice(0,8).toUpperCase())}</strong><div class="muted">${esc(date)}</div></div></div>
-   <h1 style="font-size:24px;margin:26px 0 4px">Ponuda za renovaciju</h1><p class="muted" style="margin-top:0">${esc(project.title)}</p>
-   <div class="meta"><div class="card"><div class="label">Izvođač</div><strong>${esc(q.company_name||"RENOVA izvođač")}</strong><div class="muted">Podaci izvođača dostupni su na RENOVA profilu.</div></div><div class="card"><div class="label">Projekt</div><strong>${esc(project.title)}</strong><div class="muted">${esc(project.city||"")} · ${esc(project.property_type||"")} · ${esc(project.area_m2||"")} m²</div></div></div>
-   <h2 style="font-size:16px">Stavke i obračun</h2>${itemTable}
-   <h2 style="font-size:16px;margin-top:24px">Opis i uvjeti</h2><div>${detail}</div>
-   <div class="total"><span>UKUPNO ZA PONUDU</span><strong>${money(grossTotal)}</strong></div>
-   <div class="notes"><strong>Napomene:</strong><br>PDV je prikazan prema stopama i načinu unosa cijene za svaku stavku. Rok valjanosti ponude, rokovi izvođenja, dinamika plaćanja i jamstveni uvjeti vrijede samo ako su izričito navedeni u opisu ponude. Prije prihvaćanja usuglasite opseg radova, materijale i komercijalne uvjete. Ovaj dokument prikazuje podatke unesene u RENOVA-u i nije zaseban ugovor.</div>
-   <div class="foot">Dokument izrađen putem platforme RENOVA · ${esc(new Date().toLocaleString("hr-HR"))}</div>
-   <script>window.onload=()=>setTimeout(()=>window.print(),250);</script></body></html>`);
-  popup.document.close();
+ async function exportQuotePdf(q:Quote){
+  if(pdfBusy||!project)return;
+  setPdfBusy(q.id);
+  setError("");
+  try{
+   const {saveQuotePdf}=await import("@/lib/quote-pdf");
+   await saveQuotePdf({
+    id:q.id,company:q.company_name,project:project.title,city:project.city,propertyType:project.property_type,
+    createdAt:q.created_at,validUntil:q.valid_until,description:q.description,total:Number(q.total_eur),
+    items:quoteLineItems.filter(item=>item.quote_id===q.id),
+   });
+  }catch{setError("PDF se nije mogao preuzeti. Pokušaj ponovno.");}
+  finally{setPdfBusy(null);}
  }
 
  async function offer(e:React.FormEvent){
@@ -450,7 +429,7 @@ export default function Projekt(){
         <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginTop:8}}><span className="muted">Zbroj razrađenih stavki</span><strong>{formatEUR(itemizedTotal)}</strong></div>
         {difference>0.02&&<p className="notice error" style={{marginTop:8}}>Pažnja: zbroj stavki razlikuje se od ukupne cijene ponude za {formatEUR(difference)}. Zatraži pojašnjenje prije prihvaćanja.</p>}
        </div>:<p className="notice" style={{margin:"12px 0"}}>Ponuda nema strukturiranu razradu stavki. Ukupan iznos je prikazan, ali opseg radova i materijala nije moguće detaljno usporediti.</p>}
-       <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center",marginTop:10}}><button type="button" className="light" onClick={()=>exportQuotePdf(q)}>Ispiši / Spremi kao PDF</button>{q.id===lowestQuote?.id&&<span className="pill">Najniža aktivna ponuda</span>}</div>
+       <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center",marginTop:10}}><button type="button" className="light" disabled={pdfBusy!==null} onClick={()=>exportQuotePdf(q)}>{pdfBusy===q.id?"Pripremam PDF…":"Preuzmi PDF ponude"}</button>{q.id===lowestQuote?.id&&<span className="pill">Najniža aktivna ponuda</span>}</div>
       </div>
       {q.status==="sent"&&project.status==="open"&&<div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" disabled={!!quoteDecision} onClick={()=>decide(q.id,"accepted")}>{quoteDecision===q.id?"Spremam…":"Prihvati"}</button><button type="button" className="light" disabled={!!quoteDecision} onClick={()=>decide(q.id,"rejected")}>Odbij</button></div>}
      </div>;
@@ -488,7 +467,7 @@ export default function Projekt(){
     </div>
        </form>
   </div>}
-  {profile?.role==="contractor"&&quotes.filter(q=>q.contractor_id===profile.id).length>0&&<section className="section" id="moja-ponuda"><h2>Moja ponuda za ovaj projekt</h2><div className="list">{quotes.filter(q=>q.contractor_id===profile.id).map(q=><div className="item" key={q.id}><div style={{minWidth:0}}><strong>{formatEUR(Number(q.total_eur))}</strong><p className="muted">{q.status==="sent"?"Čeka odgovor klijenta":q.status==="accepted"?"Klijent je prihvatio ponudu":q.status==="rejected"?"Ponuda nije prihvaćena":q.status}</p></div><button type="button" className="light" onClick={()=>exportQuotePdf(q)}>Ispiši / Spremi kao PDF</button></div>)}</div>{ownQuote?.status==="sent"&&<p className="notice" role="status">Ponuda je već poslana. Ne možeš poslati drugu ponudu za isti projekt; pričekaj odgovor klijenta.</p>}</section>}
+  {profile?.role==="contractor"&&quotes.filter(q=>q.contractor_id===profile.id).length>0&&<section className="section" id="moja-ponuda"><h2>Moja ponuda za ovaj projekt</h2><div className="list">{quotes.filter(q=>q.contractor_id===profile.id).map(q=><div className="item" key={q.id}><div style={{minWidth:0}}><strong>{formatEUR(Number(q.total_eur))}</strong><p className="muted">{q.status==="sent"?"Čeka odgovor klijenta":q.status==="accepted"?"Klijent je prihvatio ponudu":q.status==="rejected"?"Ponuda nije prihvaćena":q.status}</p></div><button type="button" className="light" disabled={pdfBusy!==null} onClick={()=>exportQuotePdf(q)}>{pdfBusy===q.id?"Pripremam PDF…":"Preuzmi PDF ponude"}</button></div>)}</div>{ownQuote?.status==="sent"&&<p className="notice" role="status">Ponuda je već poslana. Ne možeš poslati drugu ponudu za isti projekt; pričekaj odgovor klijenta.</p>}</section>}
   {client&&<section className="section"><h2>Troškovi projekta</h2>
    <div style={{display:"flex",justifyContent:"flex-end",marginBottom:12}}><button type="button" className="light" onClick={exportExpenseReport}>Izvezi izvještaj / Spremi kao PDF</button></div>
    <div className="grid2" style={{marginBottom:16}}>
