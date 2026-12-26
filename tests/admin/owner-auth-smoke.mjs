@@ -84,7 +84,7 @@ assert.match(html,/Otvoreni projekti<\/dt><dd[^>]*>1<\/dd>/,"Owner sees actual a
 assert.doesNotMatch(html,/<form[\s>]/i);
 assert.match(html,/Pregledi: <strong>3<\/strong>/);
 assert.match(html,/Pregledi i jedinstvene sesije po danu<\/caption>/,"Accessible daily totals table in actual owner view");
-assert.equal((html.match(/<time dateTime=/g)??[]).length,14,"SSR shows 14 dates without client scripts");
+assert.equal((html.match(/<time datetime=/gi)??[]).length,14,"SSR shows 14 dates without client scripts");
 assert.match(html,/Jedinstvene sesije: <strong>2<\/strong>/);
 assert.match(html,/Pregledi: <strong>1<\/strong>/);
 for(const value of [sessionA,sessionB,sessionC,privatePath,"synthetic-referrer.invalid",privateTitle,client.email,owner.email,client.id,project.data.id,"Synthetic Private Name"])assert.ok(!html.includes(value),"No individual records or owner email in rendered dashboard");
