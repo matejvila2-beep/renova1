@@ -1,7 +1,7 @@
 name: RENOVA owner Auth smoke
 on:
   push:
-    branches: [internal-renova-owner-metrics]
+    branches: [internal-renova-owner-daily-trend]
   pull_request:
     paths:
       - 'app/admin/**'
@@ -54,6 +54,7 @@ jobs:
             cat supabase/migrations/20261225180000_site_pageview_analytics.sql
             cat supabase/migrations/20261225181000_harden_site_analytics_rpc.sql
             cat supabase/migrations/20261226005443_owner_public_traffic_totals.sql
+            cat supabase/migrations/20261226010000_owner_public_traffic_daily.sql
             echo "notify pgrst, 'reload schema';"
           } | docker exec -i supabase_db_renova-admin-auth-smoke psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1
           npm run build
