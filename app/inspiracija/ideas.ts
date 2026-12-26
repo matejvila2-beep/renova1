@@ -1,4 +1,4 @@
-type Idea = { id: string; title: string; room: string; style: string; note: string; image: string; imageAlt?: string; illustration?: true; };
+type Idea = { id: string; title: string; room: string; style: string; note: string; image: string; imageAlt?: string; illustration?: true; newIdea?: true; tip?: string; };
 export const ideas: readonly Idea[] = [
   { id: "warm-minimal", title: "Toplina prirodnih materijala", room: "Dnevni boravak", style: "Japandi", note: "Svijetlo drvo, mekane teksture i mirna paleta.", image: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=85" },
   { id: "soft-kitchen", title: "Kuhinja koja okuplja", room: "Kuhinja", style: "Moderni", note: "Čiste linije, topli tonovi i pametno spremanje.", image: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85" },
@@ -8,9 +8,17 @@ export const ideas: readonly Idea[] = [
   { id: "stone-kitchen", title: "Tekstura koja daje karakter", room: "Kuhinja", style: "Industrijski", note: "Kontrast kamena, metala i toplog drveta.", image: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1200&q=85" },
   { id: "bright-bath", title: "Svježina u svakom detalju", room: "Kupaonica", style: "Mediteranski", note: "Svijetle plohe i prirodni akcenti.", image: "/inspiracija/svijetla-kupaonica.svg", imageAlt: "Skica svijetle kupaonice s plavim pločicama u lučnoj tuš-niši i drvenim ormarićem", illustration: true },
   { id: "quiet-bedroom", title: "Jednostavno, mekano, tvoje", room: "Spavaća soba", style: "Japandi", note: "Uravnotežen prostor za sporiji ritam.", image: "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1200&q=85" },
+  {"id":"open-dining","title":"Dnevni boravak i blagovaonica bez pregrade","room":"Dnevni boravak","style":"Moderni","note":"Niski naslon kauča odvaja zonu sjedenja, dok okrugli stol ostavlja mekši prolaz do prozora.","tip":"Zalijepi obrise kauča i stola na pod i prođi između njih s izvučenim stolicama.","imageAlt":"Skica dnevnog boravka s niskim kaučem i okruglim blagovaonskim stolom","image":"/inspiracija/open-dining.svg","illustration":true,"newIdea":true},
+  {"id":"window-work","title":"Radni kutak uz prozor","room":"Dnevni boravak","style":"Skandinavski","note":"Plitak stol i zatvoreno spremište čuvaju dnevni boravak od vizualnog nereda, dok zavjesa ublažava odsjaj.","tip":"Prije kupnje stola provjeri odsjaj na ekranu u doba dana kad najviše radiš.","imageAlt":"Skica svijetlog radnog kutka s plitkim stolom, prozorom i zidnim policama","image":"/inspiracija/window-work.svg","illustration":true,"newIdea":true},
+  {"id":"galley-clear","title":"Uska kuhinja s više radne plohe","room":"Kuhinja","style":"Minimalistički","note":"Poveži radnu plohu u jedan niz i odvoji svakodnevne stvari od onih koje se koriste rijetko.","tip":"Otvori vrata pećnice i ladice te provjeri ostaje li ugodan prolaz i kad je još netko u kuhinji.","imageAlt":"Skica uske kuhinje s neprekinutom radnom plohom i slobodnim prolazom","image":"/inspiracija/galley-clear.svg","illustration":true,"newIdea":true},
+  {"id":"kitchen-refresh","title":"Novo lice stare kuhinje","room":"Kuhinja","style":"Mediteranski","note":"Zadrži korpuse koji su u dobrom stanju, a promjenu napravi na frontama, ručkama i rasvjeti iznad plohe.","tip":"Za početak testiraj jednu ručku u postojećem razmaku rupa i uzorak boje na jednoj fronti.","imageAlt":"Skica kuhinje s terakota zidom, svijetlim pločicama i maslinastim frontama","image":"/inspiracija/kitchen-refresh.svg","illustration":true,"newIdea":true},
+  {"id":"compact-shower","title":"Mala kupaonica s prozirnim tušem","room":"Kupaonica","style":"Moderni","note":"Prozirna pregrada, viseći ormarić i jedna mirna paleta drže pogled otvorenim u maloj kupaonici.","tip":"Izmjeri položaj odvoda i otvaranje vrata prije nego što odlučiš ima li smisla mijenjati raspored.","imageAlt":"Skica male kupaonice s prozirnim tušem, okruglim ogledalom i visećim ormarićem","image":"/inspiracija/compact-shower.svg","illustration":true,"newIdea":true},
+  {"id":"bath-light","title":"Osvježi kupaonicu bez pomicanja instalacija","room":"Kupaonica","style":"Skandinavski","note":"Ostavi sanitarije gdje jesu i promijeni ogledalo, rasvjetu i tekstil kako bi prostor djelovao svjetlije.","tip":"Slikaj kupaonicu pod postojećim svjetlom prije odabira novih tonova; za promjene rasvjete provjeri uvjete s električarom.","imageAlt":"Skica osvježene kupaonice sa zidnim svjetiljkama, ogledalom i lanenim ručnikom","image":"/inspiracija/bath-light.svg","illustration":true,"newIdea":true},
+  {"id":"bedroom-storage","title":"Spavaća soba s više mjesta za spremanje","room":"Spavaća soba","style":"Japandi","note":"Ormar uz jedan puni zid i spremište ispod kreveta rasterećuju ostatak sobe.","tip":"Izmjeri koliko prostora ladice trebaju da se potpuno izvuku. Označi tu zonu prije kupnje kreveta.","imageAlt":"Skica spavaće sobe s ormarom uz cijeli zid i ladicama ispod kreveta","image":"/inspiracija/bedroom-storage.svg","illustration":true,"newIdea":true},
+  {"id":"bedroom-reading","title":"Miran kut za čitanje uz krevet","room":"Spavaća soba","style":"Mediteranski","note":"Manji naslonjač, topla podna svjetiljka i jedna uska polica stvaraju mali mirni kut bez preuređenja cijele sobe.","tip":"Premjesti postojeći naslonjač na predloženo mjesto i jednu večer provjeri svjetlo i prolaz do kreveta.","imageAlt":"Skica spavaće sobe s naslonjačem, podnom svjetiljkom i uskom policom","image":"/inspiracija/bedroom-reading.svg","illustration":true,"newIdea":true},
 ];
 
-export const maxSharedIdeas = 8;
+export const maxSharedIdeas = 16;
 const allowedIdeaIds = new Set(ideas.map(idea => idea.id));
 export function readIdeaIds(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -19,6 +27,6 @@ export function readIdeaIds(value: unknown): string[] {
 
 export function parseSharedIdeaIds(value: string | string[] | undefined): string[] | null {
   if (value === undefined) return null;
-  if (typeof value !== "string" || value.length > 256) return [];
+  if (typeof value !== "string" || value.length > 512) return [];
   return readIdeaIds(value.split(","));
 }
