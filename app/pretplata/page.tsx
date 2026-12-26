@@ -32,7 +32,7 @@ export default function Pretplata() {
    <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><Link href="/dashboard">Moj račun</Link></nav>
    <header className="pricing-hero">
     <p className="kicker">RENOVA / PAKETI</p>
-    <h1>Što dobivaš s RENOVA-om?</h1>
+    <h1 id="glavni-sadrzaj" tabIndex={-1}>Što dobivaš s RENOVA-om?</h1>
     <p>Za osnovne upite i ponude ne trebaš pretplatu ni karticu.</p>
    </header>
    <div className="audience" role="group" aria-label="Prikaži pakete za">

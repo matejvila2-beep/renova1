@@ -37,7 +37,7 @@ export default function AboutPage() {
         <header className="about-hero">
           <div className="about-copy">
             <div className="eyebrow">Upoznaj RENOVA-u</div>
-            <h1>Renovacija, ali pametnije.</h1>
+            <h1 id="glavni-sadrzaj" tabIndex={-1}>Renovacija, ali pametnije.</h1>
             <p className="about-lead">
               Renoviranje doma ne bi trebalo početi kaosom, nejasnim troškovima i
               beskrajnim traženjem majstora. RENOVA okuplja ključne korake na

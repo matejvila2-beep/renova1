@@ -73,7 +73,7 @@ export default function Home() {
         <div className="cinema-shade" />
         <div className="cinema-content">
           <div className="cinema-kicker"><span /> RENOVACIJA, ALI PAMETNIJE</div>
-          <h1>Prostor kakav želiš.<br /><em>Put do njega bez kaosa.</em></h1>
+          <h1 id="glavni-sadrzaj" tabIndex={-1}>Prostor kakav želiš.<br /><em>Put do njega bez kaosa.</em></h1>
           <p>Od opisa radova do odabira izvođača i praćenja renovacije. U svakom koraku znaš što slijedi.</p>
           <div className="hero-entry" aria-label="Odaberi kako želiš krenuti">
             <Link className="hero-entry-card hero-entry-primary" href="/novi-projekt"><span><small>ZA KLIJENTE</small><strong>Započni renovaciju</strong></span><span aria-hidden="true">↗</span></Link>
