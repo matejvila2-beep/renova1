@@ -16,6 +16,7 @@ const client=await account("Synthetic client","client","Osijek");
 const osijek="Synthetic Osijek contractor",zagreb="Synthetic Zagreb contractor";
 await account(osijek,"contractor","Osijek");
 await account(zagreb,"contractor","Zagreb");
+for(let i=1;i<=4;i++)await account("Synthetic extra "+i,"contractor","Osijek");
 const browser=await chromium.launch({executablePath:await bundledChromium.executablePath(),args:bundledChromium.args,headless:true});
 try{
  const page=await browser.newPage({...devices["iPhone 13"],defaultBrowserType:"chromium"});
@@ -29,9 +30,16 @@ try{
  const city=page.locator("#project-city"),all=page.getByRole("checkbox");
  await city.fill("Osijek",{timeout:20000});
  const first=page.getByRole("checkbox",{name:new RegExp(osijek)});
- await expect(first).toBeVisible({timeout:15000});
+ const directory=page.locator("summary").filter({hasText:"Dostupni izvođači za odabir (5)"});
+ await expect(directory).toBeVisible({timeout:15000});
+ await expect(first).toBeHidden();
+ await directory.click();
+ await expect(first).toBeVisible();
  await first.check();
  const remove=page.getByRole("button",{name:"Ukloni primatelja: "+osijek,exact:true});
+ await expect(remove).toBeVisible();
+ await directory.click();
+ await expect(first).toBeHidden();
  await expect(remove).toBeVisible();
  await city.fill("Zagreb");
  await expect(first).toHaveCount(0);
