@@ -1,7 +1,7 @@
 name: RENOVA Client AI Planner Isolation
 on:
   push:
-    branches: [internal-renova-client-ai-planner]
+    branches: [internal-renova-client-ai-gateway]
 permissions:
   contents: read
 jobs:
@@ -15,6 +15,8 @@ jobs:
         with:
           node-version: '24'
       - run: node tests/client-ai/brief.cjs
+      - run: npm install --no-audit --no-fund
+      - run: node tests/client-ai/sdk.mjs
   actual-next-auth:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
