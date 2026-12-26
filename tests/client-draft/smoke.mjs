@@ -49,5 +49,11 @@ try{
  await expect(field).toBeVisible();
  await expect(draft).toHaveCount(0);
  assert.deepEqual(projectWrites,[],"the draft flow never makes a project write request");
+ const owner=createClient(api.href,process.env.ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+ const verified=await owner.auth.signInWithPassword({email,password});
+ assert.ifError(verified.error);
+ const ownProjects=await owner.from("projects").select("id").eq("client_id",data.user.id);
+ assert.ok(!ownProjects.error,JSON.stringify(ownProjects.error));
+ assert.equal(ownProjects.data.length,0,"saving a local draft never creates a project");
  console.log("PASS: verified local client; explicit save/reload/manual restore; dirty input protected; manual clear; handoff excluded; no project writes.");
 }finally{await browser.close();}
