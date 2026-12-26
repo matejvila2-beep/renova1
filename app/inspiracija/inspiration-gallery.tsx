@@ -46,6 +46,12 @@ export default function InspirationGallery({ clientTools, canCheckPlan, initialR
   }, [personalTools]);
   const visible = useMemo(() => sharedIdeaIds !== null ? ideas.filter(idea => sharedIdeaIds.includes(idea.id)) : ideas.filter((idea) => (room === "Sve" || idea.room === room) && (style === "Svi stilovi" || idea.style === style) && (!showSaved || saved.includes(idea.id)) && (!showNew || idea.newIdea)), [room, style, showSaved, showNew, saved, sharedIdeaIds]);
   const cards = isShared ? visible : visible.slice(0, shown);
+  function showMore() {
+    const next = visible[shown];
+    if (!next) return;
+    setShown(shown + batchSize);
+    requestAnimationFrame(() => document.getElementById("idea-" + next.id)?.focus());
+  }
   function toggleSaved(id: string) {
     if (!personalTools) return;
     setShareLink(""); setShareStatus("");
@@ -92,11 +98,11 @@ export default function InspirationGallery({ clientTools, canCheckPlan, initialR
           {personalTools && <><p className="saved-note">Favoriti se spremaju u ovom pregledniku, ne na računu.</p><p className="saved-note" role="status">{savedNotice}</p></>}
           {personalTools && showSaved && saved.length > 0 && <div className="share-shortlist"><button className="btn light" type="button" onClick={() => void copySelection()}>Kopiraj poveznicu za odabrane ideje</button><p>Poveznica uključuje sve spremljene ideje, bez osobnih podataka. Sam odlučuješ kome je poslati.</p><p role="status">{shareStatus}</p>{shareLink && <label>Poveznica za odabrane ideje<input value={shareLink} readOnly onFocus={(event) => event.currentTarget.select()} /></label>}</div>}
           <div className="results-heading"><div><span className="eyebrow">IDEJE ZA DOM</span><h2>{isShared ? "Ideje iz poveznice" : showSaved ? "Tvoje spremljene ideje" : showNew ? "Nove ideje za dom" : "Ideje koje pokreću promjenu"}</h2></div><span role="status">{cards.length < visible.length ? "Prikazano "+cards.length+" od "+visible.length : visible.length+" "+(visible.length >= 2 && visible.length <= 4 ? "ideje" : "ideja")}</span></div>
-          {visible.length ? <div className="idea-grid">{cards.map((idea, index) => <article className={index === 0 && !showSaved && !isShared ? "idea-card featured" : "idea-card"} key={idea.id}>
+          {visible.length ? <div className="idea-grid">{cards.map((idea, index) => <article className={index === 0 && !showSaved && !isShared ? "idea-card featured" : "idea-card"} key={idea.id} id={"idea-"+idea.id} tabIndex={-1}>
             <div className="idea-image-wrap"><img src={idea.image} alt={idea.imageAlt ?? idea.title} loading={index > 0 ? "lazy" : "eager"} decoding="async" referrerPolicy={isShared ? "no-referrer" : undefined} /><span className="idea-room">{idea.room}</span>{personalTools && <button type="button" className={saved.includes(idea.id) ? "save-idea is-saved" : "save-idea"} aria-label={"Favorit: " + idea.title} aria-pressed={saved.includes(idea.id)} onClick={() => toggleSaved(idea.id)}>{saved.includes(idea.id) ? "♥" : "♡"}</button>}</div>
             <div className="idea-info"><div className="idea-style">{idea.newIdea&&<span className="new-idea-tag">Novo</span>}{idea.style}</div><h3>{idea.title}</h3>{idea.illustration&&<p className="idea-sketch"><strong>Skica ideje</strong> · nije tehnički nacrt.</p>}<details className="idea-details"><summary>Opis i savjet</summary><p>{idea.note}</p><p className="idea-tip"><strong>Isprobaj:</strong> {idea.tip ?? inspirationTips[idea.id]}</p></details>{personalTools && <Link href={{pathname:"/novi-projekt",query:{idea:idea.title,room:idea.room,style:idea.style}}}>Kreni od ove ideje ↗</Link>}</div>
           </article>)}</div> : isShared ? <div className="empty-saved"><h3>U ovoj poveznici nema dostupnih ideja.</h3><p>Vrati se u galeriju za pregled svih ideja.</p></div> : <div className="empty-saved"><div>♡</div><h3>{showSaved ? "Još nema spremljenih ideja." : "Nema ideja za odabrane filtre."}</h3><p>{showSaved ? "Dodirni srce na ideji koja ti se sviđa i pronaći ćeš je ovdje." : "Pokušaj odabrati drugi prostor ili stil."}</p><button className="btn light" type="button" onClick={() => { setRoom("Sve"); setStyle("Svi stilovi"); setShowSaved(false); setShowNew(false); setShown(batchSize); }}>Prikaži sve ideje</button></div>}
-          {!isShared&&cards.length<visible.length&&<div className="more-ideas"><button className="btn light" type="button" onClick={()=>setShown(count=>count+batchSize)}>Prikaži još ideja</button></div>}
+          {!isShared&&cards.length<visible.length&&<div className="more-ideas"><button className="btn light" type="button" onClick={showMore}>Prikaži još ideja</button></div>}
         </section>
         {personalTools && <InspirationPlan canCheckPlan={canCheckPlan} />}
         {personalTools && <section className="inspiration-next"><div><span className="eyebrow">SLJEDEĆI KORAK</span><h2>Pronašao si inspiraciju?<br />Sada je učini svojom.</h2><p>Odaberi prostor, unesi svoje želje i pripremi plan renovacije koji možeš podijeliti s izvođačima.</p></div><Link className="btn lime" href="/novi-projekt">Kreiraj projekt ↗</Link></section>}
@@ -124,6 +130,7 @@ export default function InspirationGallery({ clientTools, canCheckPlan, initialR
         .new-idea-tag{display:inline-block;margin-right:8px;padding:3px 6px;border-radius:6px;background:#e8f1db;color:#2e543c;letter-spacing:0;font-size:10px;font-weight:800}
         .more-ideas{display:flex;justify-content:center;margin:16px 0}
         .more-ideas button{min-height:44px}
+        .idea-card:focus-visible{outline:2px solid #206348;outline-offset:3px}
       `}</style>
     </main>
   );
