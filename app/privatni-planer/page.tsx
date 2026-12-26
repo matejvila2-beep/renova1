@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import {useEffect,useRef,useState} from "react";
+import {parsePlannerHandoff,plannerHandoffKey,plannerHandoffHref,plannerNote,type PlannerHandoff} from "@/lib/calculator-planner-handoff";
 import {createClient} from "@/lib/supabase/client";
 
 type Item={id:string;item_type:"note"|"task";title:string;body:string;due_at:string|null;is_done:boolean};
@@ -34,6 +35,23 @@ export default function PrivatniPlaner(){
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
  const [status,setStatus]=useState("");
+ const [handoff,setHandoff]=useState<PlannerHandoff|null>(null);
+ const [handoffMissing,setHandoffMissing]=useState(false);
+ const [imported,setImported]=useState(false);
+ const draftInUse=!!(editId||draft.title||draft.body||draft.due_at);
+ function finishHandoff(){
+  try{sessionStorage.removeItem(plannerHandoffKey);}catch{/* Browser storage can be disabled. */}
+  const url=new URL(location.href);
+  url.searchParams.delete("iz");
+  window.history.replaceState(window.history.state,"",url);
+  setHandoff(null);setHandoffMissing(false);setImported(false);
+ }
+ function prepareNote(){
+  if(!handoff||draftInUse||busy)return;
+  setDraft({item_type:"note",due_at:"",...plannerNote(handoff)});
+  setImported(true);setError("");setStatus("Popis je u obrascu. Pregledaj ga i spremi kad budeš spreman/na.");
+  requestAnimationFrame(()=>document.getElementById("planner-title")?.focus());
+ }
  const focusResults=useRef(false);
  useEffect(()=>{
   if(state==="ready"&&focusResults.current){focusResults.current=false;document.getElementById("planner-list-title")?.focus();}
@@ -48,7 +66,8 @@ export default function PrivatniPlaner(){
     const db=createClient();
     const {data:{user},error:authError}=await db.auth.getUser();
     if(!active)return;
-    if(!user){if(authError&&authError.name!=="AuthSessionMissingError")throw authError;window.location.replace("/prijava?role=client&next=%2Fprivatni-planer");return;}
+    const wantsHandoff=new URLSearchParams(location.search).get("iz")==="kalkulator";
+    if(!user){if(authError&&authError.name!=="AuthSessionMissingError")throw authError;window.location.replace("/prijava?role=client&next="+encodeURIComponent(wantsHandoff?plannerHandoffHref:"/privatni-planer"));return;}
     const {data:role,error:roleError}=await db.from("profiles").select("role").eq("id",user.id).abortSignal(controller.signal).single();
     if(!active)return;
     if(roleError)throw roleError;
@@ -63,6 +82,11 @@ export default function PrivatniPlaner(){
     if(completed&&count===null)throw Error();
     const last=Math.max(0,Math.ceil((count??0)/20)-1);
     if(completed&&historyPage>last){setHistoryPage(last);return;}
+    if(wantsHandoff){
+     let pending:PlannerHandoff|null=null;
+     try{pending=parsePlannerHandoff(sessionStorage.getItem(plannerHandoffKey));}catch{/* No access to storage. */}
+     setHandoff(pending);setHandoffMissing(!pending);
+    }
     setHistoryCount(count??0);setItems((data||[]) as Item[]);setState("ready");
    }catch{if(active)setState("error");}
   }
@@ -83,6 +107,7 @@ export default function PrivatniPlaner(){
    if(result.error||!result.data)throw Error();
    const item=result.data as Item;
    setItems(current=>editId?current.map(row=>row.id===editId?item:row):completed?current:[item,...current].slice(0,150));
+   if(imported&&!editId)finishHandoff();
    setDraft(blank);setEditId(null);setStatus(editId?"Promjene su spremljene.":"Stavka je spremljena.");
   }catch{setError("Spremanje nije uspjelo. Unos je zadržan; pokušaj ponovno.");}
   finally{setBusy(false);}
@@ -115,6 +140,16 @@ export default function PrivatniPlaner(){
   {state==="loading"?<p role="status">Učitavamo planer…</p>:state==="denied"?<p role="alert">Planer je dostupan klijentima.</p>:state==="error"?<div className="panel"><p role="alert">Planer trenutačno nije dostupan.</p><button type="button" className="light" onClick={()=>setRetry(value=>value+1)}>Pokušaj ponovno</button></div>:<>
    {error&&<p className="notice error" role="alert">{error}</p>}
    {status&&<p className="notice" role="status">{status}</p>}
+   {!completed&&handoffMissing&&<p className="notice" role="status">U ovoj kartici nema popisa za prijenos ili je popis istekao. <Link href="/kalkulator">Otvori kalkulator</Link></p>}
+   {!completed&&handoff&&!imported&&<section className="panel" style={{marginBottom:16}} aria-labelledby="planner-import-title">
+    <h2 id="planner-import-title">Popis iz kalkulatora</h2>
+    <p className="muted">{handoff.lines.length} stavki iz procjene. Prenose se samo radovi i količine. Ništa se ne sprema dok ne potvrdiš.</p>
+    {draftInUse&&<p>Završi trenutni unos prije dodavanja popisa.</p>}
+    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+     <button type="button" disabled={draftInUse||busy} onClick={prepareNote}>Pripremi privatnu bilješku</button>
+     <button type="button" className="light" disabled={busy} onClick={finishHandoff}>Zanemari prijenos</button>
+    </div>
+   </section>}
    <section className="panel" aria-labelledby="planner-form-title">
     <h2 id="planner-form-title">{editId?"Uredi stavku":"Dodaj stavku"}</h2>
     <form className="form" onSubmit={save}>
@@ -137,7 +172,7 @@ export default function PrivatniPlaner(){
       {item.body&&<p style={{whiteSpace:"pre-wrap",margin:"5px 0"}}>{item.body}</p>}
       {item.due_at&&<p className="muted">Rok: {dateLabel(item.due_at)}{!item.is_done&&item.due_at<today?" · Rok je prošao":!item.is_done&&item.due_at===today?" · Danas":""}</p>}
      </div>
-     <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{item.item_type==="task"&&<button type="button" className="light" disabled={busy} onClick={()=>void toggle(item)}>{item.is_done?"Ponovno otvori":"Označi dovršeno"}</button>}<button type="button" className="light" disabled={busy} onClick={()=>{setEditId(item.id);setDraft({item_type:item.item_type,title:item.title,body:item.body,due_at:item.due_at||""});requestAnimationFrame(()=>document.getElementById("planner-title")?.focus());}}>Uredi</button>
+     <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{item.item_type==="task"&&<button type="button" className="light" disabled={busy} onClick={()=>void toggle(item)}>{item.is_done?"Ponovno otvori":"Označi dovršeno"}</button>}<button type="button" className="light" disabled={busy} onClick={()=>{setImported(false);setEditId(item.id);setDraft({item_type:item.item_type,title:item.title,body:item.body,due_at:item.due_at||""});requestAnimationFrame(()=>document.getElementById("planner-title")?.focus());}}>Uredi</button>
      {confirmId===item.id?<><button type="button" disabled={busy} onClick={()=>void remove(item)}>Potvrdi brisanje</button><button type="button" className="light" disabled={busy} onClick={()=>setConfirmId(null)}>Zadrži</button></>:<button type="button" className="light" disabled={busy} onClick={()=>setConfirmId(item.id)}>Obriši</button>}</div>
     </li>)}
    </ul>}
