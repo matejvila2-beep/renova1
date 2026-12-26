@@ -1,7 +1,7 @@
 name: RENOVA owner Auth smoke
 on:
   push:
-    branches: [internal-renova-owner-daily-trend]
+    branches: [internal-renova-owner-busiest-day]
   pull_request:
     paths:
       - 'app/admin/**'
