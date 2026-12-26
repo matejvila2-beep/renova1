@@ -48,7 +48,8 @@ jobs:
           export NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
           export RENOVA_ADMIN_EMAIL=owner@renova.invalid
           cd "$root"
-          npm install --no-audit --no-fund
+          npm install --no-audit --no-fund --no-save playwright@1.58.2
+          npx playwright install --with-deps chromium > "$RUNNER_TEMP/owner-playwright.log" 2>&1
           { cat tests/free-project/schema.sql
             cat supabase/migrations/20261225180000_site_pageview_analytics.sql
             cat supabase/migrations/20261225181000_harden_site_analytics_rpc.sql
