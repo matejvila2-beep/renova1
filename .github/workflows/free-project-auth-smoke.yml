@@ -11,7 +11,7 @@ permissions:
   contents: read
 jobs:
   free-project:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -33,11 +33,20 @@ jobs:
           trap '(cd "$stack" && supabase stop --no-backup >/dev/null 2>&1 || true)' EXIT
           cd "$stack"
           supabase init >/dev/null
-          if ! supabase start --exclude studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/free-project-supabase.log" 2>&1; then
-            echo "Disposable Supabase could not start."
+          started=0
+          for attempt in 1 2; do
+            if supabase start --exclude studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/free-project-supabase-$attempt.log" 2>&1; then
+              started=1
+              break
+            fi
+            echo "Disposable Supabase boot attempt $attempt failed before product tests."
             docker ps -a --format '{{.Names}} {{.Status}}'
-            exit 1
-          fi
+            if [[ "$attempt" == 1 ]]; then
+              supabase stop --no-backup >/dev/null 2>&1 || true
+              sleep 3
+            fi
+          done
+          if [[ "$started" != 1 ]]; then exit 1; fi
           supabase status -o env > "$RUNNER_TEMP/free-project-local.env"
           set -a
           source "$RUNNER_TEMP/free-project-local.env"
