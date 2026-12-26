@@ -69,7 +69,7 @@ jobs:
             cat supabase/migrations/20261225140925_use_invoker_for_quote_submission.sql
             cat <<'SQL'
           -- Test-only minimal table projections requested by the dashboard, not production migrations.
-          create table public.contractor_interests (contractor_id uuid not null, project_id uuid not null, status text not null, updated_at timestamptz not null default now(), primary key (contractor_id, project_id));
+          create table public.contractor_interests (contractor_id uuid not null, project_id uuid not null, status text not null, created_at timestamptz not null default now(), updated_at timestamptz not null default now(), primary key (contractor_id, project_id));
           alter table public.contractor_interests enable row level security;
           grant select on public.contractor_interests to authenticated;
           grant all on public.contractor_interests to service_role;
