@@ -59,7 +59,7 @@ try{
  await page.getByLabel("Moja niža procjena (€)").fill("200");
  await page.getByLabel("Moja viša procjena (€)").fill("100");
  await page.getByRole("button",{name:"Kreiraj privatni projekt",exact:true}).click();
- await expect(page.getByRole("alert")).toContainText("oba iznosa");
+ await expect(page.getByRole("alert").filter({hasText:"oba iznosa"})).toBeVisible();
  assert.equal(planWrites,0);
  await page.getByLabel("Moja viša procjena (€)").fill("300");
  await page.getByLabel("Scenarij za preporučeno trajanje").selectOption("bath-standard");
@@ -151,7 +151,7 @@ try{
   await outsider.goto(app.origin+"/moji-planovi/"+id);
   await outsider.waitForURL(u=>u.pathname==="/prijava"&&u.searchParams.get("next")==="/moji-planovi/"+id);
   await signIn(outsider,person);
-  await expect(outsider.getByRole("alert")).toHaveText(expected,{timeout:20000});
+  await expect(outsider.getByRole("alert").filter({hasText:expected})).toHaveText(expected,{timeout:20000});
   await expect(outsider.getByRole("heading",{name:"Synthetic private bathroom",exact:true})).toHaveCount(0);
   await outsider.close();
  }
