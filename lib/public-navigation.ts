@@ -4,7 +4,7 @@ export const marketingPages={
   "/inspiracija": {title:"Ideje za uređenje i renovaciju", description:"Pronađi ideje za kupaonicu, kuhinju i ostale prostorije, filtriraj po stilu i spremi favorite za svoju renovaciju."},
   "/izvodaci": {title:"Pronađi izvođače radova", description:"Pretraži javne profile izvođača po gradu i usluzi ili pripremi upit za svoju renovaciju ako trenutačno nema odgovarajućeg profila."},
   "/o-nama": {title:"O nama", description:"Upoznaj RENOVA-u: mjesto za ideje za uređenje, okvirno planiranje renovacije i pronalazak izvođača u Hrvatskoj."},
-  "/pretplata": {title:"Paketi za izvođače", description:"Pogledaj besplatne mogućnosti RENOVA-e za izvođače i pregled nadolazećih Pro alata za organizaciju ponuda."},
+  "/pretplata": {title:"Paketi za klijente i izvođače", description:"Pogledaj besplatne mogućnosti RENOVA-e te primjere klijentskog Premiuma i izvođačkog Pro paketa u pripremi."},
 } as const;
 export type MarketingPath=keyof typeof marketingPages;
 

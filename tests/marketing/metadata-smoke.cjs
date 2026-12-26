@@ -18,11 +18,18 @@ async function check(){
  for(const path of publicPages)assert.ok(sitemap.includes("<loc>"+canonical+path+"</loc>"),path);
  assert.ok(!sitemap.includes("<lastmod>"));
  assert.ok(!sitemap.includes("/dashboard"));
+ assert.ok(!sitemap.includes("/privatni-planer"));
  const robots=await (await fetch(base+"/robots.txt")).text();
  assert.match(robots,/Disallow: \/projekt/);
+ assert.match(robots,/Disallow: \/privatni-planer/);
  assert.ok(robots.includes("Sitemap: "+canonical+"/sitemap.xml"));
  const dashboard=await (await fetch(base+"/dashboard")).text();
  assert.match(dashboard,/<meta name="robots" content="noindex, nofollow"/);
- console.log("Canonical routes, rich share URLs, sitemap and private robots verified on the built app.");
+ const planner=await (await fetch(base+"/privatni-planer")).text();
+ assert.match(planner,/<title>Privatni planer \| RENOVA<\/title>/);
+ assert.match(planner,/<meta name="robots" content="noindex, nofollow"/);
+ const pricing=await (await fetch(base+"/pretplata?audience=client")).text();
+ assert.match(pricing,/<title>Paketi za klijente i izvođače \| RENOVA<\/title>/);
+ console.log("Canonical routes, role-aware packages title, sitemap and private robots verified on the built app.");
 }
 check().catch(err=>{console.error(err);process.exitCode=1;});
