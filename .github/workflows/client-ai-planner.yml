@@ -77,7 +77,7 @@ jobs:
           export RENOVA_CLIENT_AI_PLAN_FIXTURE=true NEXT_PUBLIC_RENOVA_CLIENT_AI_PLAN_TEST_UI=true
           node tests/client-ai/fixture.mjs &
           npm run build
-          if grep -R -F -q 'Dogovori pregled prije oblaganja' .next/static; then echo 'Premium content leaked in a browser asset'; exit 1; fi
+          if grep -R -F -q 'Potvrdi tlocrt, zaštitu prostora i opseg radova' .next/static; then echo 'Premium content leaked in a browser asset'; exit 1; fi
           npm run start -- --hostname 127.0.0.1 > "$RUNNER_TEMP/inspiration-next.log" 2>&1 &
           for _ in {1..30}; do
             if curl -fsS "$APP_URL/api/ai/client-plan" >/dev/null 2>&1; then break; fi

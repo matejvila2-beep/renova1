@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
-type Result={mode:"fixture";estimate:{phases:{title:string;lines:{label:string;minEur:number|null;maxEur:number|null;sourceUrl:string|null}[]}[]};planning:{remaining:{id:string;label:string}[];questions:string[]}};
+type Result={mode:"fixture";estimate:{phases:{title:string;lines:{label:string;minEur:number|null;maxEur:number|null;sourceUrl:string|null;sourceScope:string|null;quantity:number|null;unit:string|null;observedOn:string|null}[]}[]};planning:{remaining:{id:string;label:string}[];questions:string[]}};
 const endpoint="/api/ai/client-plan";
 const euro=new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR"});
 export default function ClientPlanner(){
@@ -25,6 +25,6 @@ export default function ClientPlanner(){
  <button type="submit" className="btn">Složi probni plan</button></fieldset></form>:<p>Probni pristup trenutačno nije dostupan ovom računu.</p>}
  <p role="status">{message}</p>
  {result&&<div><h3>Preostali koraci</h3><ol>{result.planning.remaining.map(x=><li key={x.id}>{x.label}</li>)}</ol><h3>Pitanja za izvođača</h3><ul>{result.planning.questions.map(q=><li key={q}>{q}</li>)}</ul><h3>Orijentacijske stavke, ne cijena cijelog projekta</h3>
- {result.estimate.phases.map(p=><div key={p.title}><h4>{p.title}</h4><ul>{p.lines.map(l=><li key={l.label}>{l.label}: {l.minEur===null?"potrebna ponuda":l.maxEur===null?"od "+euro.format(l.minEur)+" · nema gornje granice":euro.format(l.minEur)+" – "+euro.format(l.maxEur)}{l.sourceUrl&&<> · <a href={l.sourceUrl} target="_blank" rel="noreferrer">Izvor</a></>}</li>)}</ul></div>)}</div>}
+ {result.estimate.phases.map(p=><div key={p.title}><h4>{p.title}</h4><ul>{p.lines.map(l=><li key={l.label}>{l.label}{l.quantity!==null&&l.unit?" ("+l.quantity.toLocaleString("hr-HR")+" "+l.unit+")":""}: {l.minEur===null?"potrebna ponuda":l.maxEur===null?"od "+euro.format(l.minEur)+" · nema gornje granice":euro.format(l.minEur)+" – "+euro.format(l.maxEur)}{l.sourceUrl&&<> · <a href={l.sourceUrl} target="_blank" rel="noreferrer">Izvor</a>{l.observedOn&&" ("+l.observedOn+")"}{l.sourceScope&&" · "+l.sourceScope}</>}</li>)}</ul></div>)}</div>}
  </section>;
 }

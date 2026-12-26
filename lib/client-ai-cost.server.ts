@@ -59,13 +59,3 @@ export function buildPremiumEstimate(input:PremiumInput,rows:Benchmark[],day:str
   maxEur:!hasUnpriced?money(lines.reduce((sum,line)=>sum+(line.maxEur??0),0)):null,
   hasUnpriced},notice:"Zbroj prikazanih iznosa je djelomični orijentir iz objavljenih izvora za Osijek, ne ukupna cijena renovacije. PDV i preklapanje radova provjeri u stvarnoj ponudi."};
 }
-export function exportPremiumEstimate(report:ReturnType<typeof buildPremiumEstimate>){
- const cell=(value:unknown)=>{
-  const raw=String(value??"");const safe=/^[\s]*[=+@\-]/.test(raw)?"'"+raw:raw;
-  return '"'+safe.replaceAll('"','""')+'"';
- };
- const lines=[["Faza","Stavka","Količina","Jedinica","Donji iznos EUR","Gornji iznos EUR","Područje izvora","Datum izvora","Izvor","Obuhvat","Provjeri u ponudi","Pričekaj / preduvjet"],
-  ...report.phases.flatMap(phase=>phase.lines.map(line=>[phase.title,line.label,line.quantity,line.unit,line.minEur,line.maxEur,line.sourceRegion,line.observedOn,line.sourceUrl,line.sourceScope??phase.scope,phase.checks.join(" "),phase.wait])),
-  ["Napomena",report.notice]];
- return "\uFEFF"+lines.map(row=>row.map(cell).join(";")).join("\r\n");
-}
