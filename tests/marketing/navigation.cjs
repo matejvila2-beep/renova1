@@ -13,7 +13,7 @@ assert.equal(r("https://renova-dom.eu/projekt/identifier"),null);
 assert.equal(r("https://preview-renova.vercel.app/?token=abc"),null);
 assert.equal(r("android-app://com.example"),null);
 assert.equal(r("https://google.hr/search?q=home"),"google.hr");
-const sql=readFileSync("supabase/migrations/20261226004400_restrict_pageview_routes.sql","utf8");
+const sql=readFileSync("supabase/migrations/20261226004937_restrict_pageview_routes.sql","utf8");
 const inside=sql.match(/path in \(([\s\S]+?)\)/)[1];
 const sqlPaths=new Set([...inside.matchAll(/'([^']+)'/g)].map(x=>x[1]));
 assert.deepEqual(sqlPaths,new Set([...Object.keys(marketingPages),"/ai","/izvodac/profil","/pilot/osijek-kupaonica","/pilot/osijek-kupaonica/budzet","/pilot/osijek-kupaonica/usporedba"]));

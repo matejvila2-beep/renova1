@@ -6,7 +6,7 @@ create table public.site_pageviews (session_id uuid not null,path text not null,
 alter table public.site_pageviews enable row level security;
 grant insert on public.site_pageviews to anon,authenticated;
 create policy historical_insert on public.site_pageviews for insert to anon,authenticated with check (true);
-\ir ../../supabase/migrations/20261226004400_restrict_pageview_routes.sql
+\ir ../../supabase/migrations/20261226004937_restrict_pageview_routes.sql
 
 set local role anon;
 insert into public.site_pageviews (session_id,path) values ('a1133d54-155c-43f1-b1aa-db6f607a8847','/izvodac/profil'),('a1133d54-155c-43f1-b1aa-db6f607a8847','/kalkulator');
