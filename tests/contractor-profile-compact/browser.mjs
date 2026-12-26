@@ -73,9 +73,12 @@ try{
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"mobile width");
  const freshEmail=randomUUID()+"@renova.invalid",freshPassword=randomUUID();
  const {user:fresh}=ok(await ops.auth.admin.createUser({email:freshEmail,password:freshPassword,email_confirm:true,
-  user_metadata:{role:"contractor",city:"Osijek",full_name:"Synthetic first profile",
-   company_name:"Synthetic first contractor",services:["Keramika","Vodoinstalacije"],service_areas:["Osijek","Đakovo"]}}));
- ok(await ops.from("contractor_profiles").delete().eq("user_id",fresh.id));
+  user_metadata:{role:"contractor",city:"Osijek",full_name:"Synthetic first profile"}}));
+ const freshOwn=createClient(api.href,process.env.ANON_KEY,opts);
+ ok(await freshOwn.auth.signInWithPassword({email:freshEmail,password:freshPassword}));
+ // Model an older account with signup metadata but no contractor row, without expanding database grants.
+ ok(await freshOwn.auth.updateUser({data:{company_name:"Synthetic first contractor",
+  services:["Keramika","Vodoinstalacije"],service_areas:["Osijek","Đakovo"]}}));
  const freshCtx=await browser.newContext({...devices["iPhone 13"],defaultBrowserType:"chromium",locale:"hr-HR"});
  await freshCtx.route("**/*",route=>[app.origin,api.origin].includes(new URL(route.request().url()).origin)?route.continue():route.abort());
  const freshPage=await freshCtx.newPage();
@@ -90,12 +93,12 @@ try{
  await expect(freshPage.getByLabel("Usluge (odvoji zarezima)",{exact:true})).toHaveValue("Keramika, Vodoinstalacije");
  await expect(freshPage.getByLabel("Ostali gradovi i područja rada (odvoji zarezima)",{exact:true})).toHaveValue("Đakovo");
  await expect(freshPage.getByRole("link",{name:/Pogledaj javni profil/})).toHaveCount(0);
- assert.equal(ok(await ops.from("contractor_profiles").select("user_id").eq("user_id",fresh.id).maybeSingle()),null);
+ assert.equal(ok(await freshOwn.from("contractor_profiles").select("user_id").eq("user_id",fresh.id).maybeSingle()),null);
  await firstCompany.fill("Synthetic edited contractor");
  await freshPage.getByRole("button",{name:"Spremi prvi profil",exact:true}).click();
  await expect(freshPage.getByRole("status").filter({hasText:"Profil izvođača uspješno je spremljen."})).toBeVisible();
  await expect(freshPage.getByRole("link",{name:/Pogledaj javni profil/})).toHaveAttribute("href","/izvodac/"+fresh.id);
- const firstSaved=ok(await ops.from("contractor_profiles").select("company_name,services,service_areas").eq("user_id",fresh.id).single());
+ const firstSaved=ok(await freshOwn.from("contractor_profiles").select("company_name,services,service_areas").eq("user_id",fresh.id).single());
  assert.equal(firstSaved.company_name,"Synthetic edited contractor");
  assert.deepEqual(firstSaved.services,["Keramika","Vodoinstalacije"]);
  assert.deepEqual(firstSaved.service_areas,["Osijek","Đakovo"]);
