@@ -144,6 +144,8 @@ for(const party of [contractor,client]){
 }
 for(const party of [outsider,second])assert.deepEqual(ok(await party.db.from("contractor_interests").select("id").eq("id",interestId),"Unrelated role cannot read private interest"),[]);
 assert.deepEqual(ok(await contractor.db.from("project_members").select("user_id").eq("project_id",target).eq("user_id",contractor.id),"Interest alone grants no membership"),[]);
+const pendingRetry=await contractor.db.rpc("express_contractor_interest",expression);
+assert.equal(pendingRetry.error?.code,"23505","Pending duplicate is rejected with unique conflict");
 const decide={p_interest_id:interestId,p_decision:"accepted"};
 assert.ok((await contractor.db.rpc("decide_contractor_interest",decide)).error,"Sender cannot accept own interest");
 assert.ok((await outsider.db.rpc("decide_contractor_interest",decide)).error,"Unrelated client cannot decide interest");
@@ -160,7 +162,7 @@ async function repeatDecision(projectId,id,decision,memberCount){
  const initial=ok(await notices(),"Owner has initial interest notification").length;
  assert.equal(initial,1);
  const repeated=await contractor.db.rpc("express_contractor_interest",{...expression,p_project_id:projectId});
- if(!repeated.error)assert.equal(repeated.data,id,"An idempotent retry may return only original interest ID");
+ assert.equal(repeated.error?.code,"23505","Decided duplicate is rejected with unique conflict");
  assert.equal(ok(await contractor.db.from("contractor_interests").select("status").eq("id",id).single(),"Interest survives repeat").status,decision,"The decision must not be reset by re-expression");
  assert.equal(ok(await contractor.db.from("project_members").select("user_id").eq("project_id",projectId).eq("user_id",contractor.id),"Membership after repeat").length,memberCount);
  assert.equal(ok(await notices(),"Owner notification count after repeat").length,initial,"Owner must not receive another notification");
@@ -171,3 +173,8 @@ const declinedId=ok(await contractor.db.rpc("express_contractor_interest",{...ex
 ok(await client.db.rpc("decide_contractor_interest",{p_interest_id:declinedId,p_decision:"declined"}),"Owner declines interest");
 await repeatDecision(declinedProject,declinedId,"declined",0);
 console.log("Passed post-decision retries for accepted and declined interest: stable decisions and membership, no duplicate owner notification.");
+
+const formalId=ok(await contractor.db.rpc("submit_contractor_quote",{...params,p_project_id:target}),"Formal quote remains available after accepted interest");
+assert.equal(ok(await client.db.from("quotes").select("id,status").eq("id",formalId).single(),"Owner sees separate formal quote").status,"sent");
+assert.equal(ok(await contractor.db.from("contractor_interests").select("status").eq("id",interestId).single(),"Formal quote leaves specific interest accepted").status,"accepted");
+console.log("Passed distinct manual quote after accepted interest.");
