@@ -13,7 +13,7 @@ export const requireRenovaOwner=cache(async()=>{
   global:{fetch:(input,init)=>fetch(input,{...init,cache:"no-store"})},
  });
  const {data:{user},error}=await db.auth.getUser();
- if(error||!user)redirect("/prijava?next=%2Fadmin%2Fpregled");
+ if(error||!user)redirect("/prijava?mode=login&next=%2Fadmin%2Fpregled");
  if(!user.email_confirmed_at||user.email?.trim().toLowerCase()!==email)notFound();
  const {data:profile,error:roleError}=await db.from("profiles").select("role").eq("id",user.id).maybeSingle();
  if(roleError||profile?.role!=="admin")notFound();
