@@ -1,10 +1,13 @@
 name: Disposable confirmation resend smoke
 on:
   push:
-    branches: [test/local-auth-confirmation-resend]
+    branches: [feature/flagged-confirmation-resend]
   pull_request:
     paths:
       - 'tests/auth-resend/**'
+      - 'app/potvrda-racuna/**'
+      - 'app/auth/callback/route.ts'
+      - 'lib/signup-resend.ts'
       - '.github/workflows/local-auth-confirmation-resend.yml'
 permissions:
   contents: read
@@ -51,9 +54,21 @@ jobs:
           cd "$root"
           npm install --no-audit --no-fund
           export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
-          ./node_modules/.bin/next dev --port 3100 --hostname 127.0.0.1 > "$RUNNER_TEMP/resend-next.log" 2>&1 &
-          for _ in {1..45}; do
-            if curl -sS -o /dev/null http://localhost:3100/auth/callback 2>/dev/null; then break; fi
-            sleep 1
-          done
+          wait_next() {
+            local port="$1"
+            for _ in {1..45}; do
+              if curl -sS -o /dev/null "http://localhost:$port/auth/callback" 2>/dev/null; then return; fi
+              sleep 1
+            done
+            echo "Loopback Next server did not start"; exit 1
+          }
+          RENOVA_SIGNUP_RESEND_ENABLED=false ./node_modules/.bin/next dev --port 3101 --hostname 127.0.0.1 > "$RUNNER_TEMP/resend-next-off.log" 2>&1 &
+          off_pid=$!
+          wait_next 3101
+          [[ "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:3101/potvrda-racuna)" == 404 ]]
+          [[ "$(curl -sS -o /dev/null -w '%{redirect_url}' http://localhost:3101/auth/callback)" == http://localhost:3101/prijava\?* ]]
+          kill "$off_pid"
+          wait "$off_pid" || true
+          RENOVA_SIGNUP_RESEND_ENABLED=true ./node_modules/.bin/next dev --port 3100 --hostname 127.0.0.1 > "$RUNNER_TEMP/resend-next.log" 2>&1 &
+          wait_next 3100
           node tests/auth-resend/local.mjs
