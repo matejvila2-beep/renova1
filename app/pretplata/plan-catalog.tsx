@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import ContractorProDemo from "./contractor-pro-demo";
 import { useEffect, useState } from "react";
 
 type Audience = "client" | "contractor";
@@ -66,7 +67,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
      <p>Plan je da do 3 ponude mjesečno možeš poslati besplatno. Ako redovito šalješ više, Pro će nuditi veći mjesečni limit.</p>
      <ul><li>Više poslanih ponuda mjesečno nego u besplatnom paketu</li><li>Spremljeni predlošci kao dodatak, da ne prepisuješ iste stavke</li><li>Ti provjeravaš i šalješ ponudu. Ništa se ne šalje samo.</li></ul>
      <p className="launch-note"><strong>Ograničenje još ne vrijedi.</strong> Broj ponuda u Pro paketu i cijena bit će navedeni prije otvaranja kupnje.</p>
-     <a className="btn lime" href="#primjer-predloska">Pogledaj primjer predloška</a>
+     <a className="btn lime" href="#pro-demo">Isprobaj kako bi radio Pro</a>
     </article>}
     {!contractor && <article className="tier pro" aria-labelledby="plan-client-premium-title">
      <p className="kicker">PREMIUM ZA KLIJENTE · U PRIPREMI</p>
@@ -90,6 +91,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
      </article>
     ))}
    </section>
+   {contractor && <ContractorProDemo />}
    {contractor && <section id="primjer-predloska" className="demo" aria-labelledby="example-title">
     <div><p className="kicker">INTERAKTIVNI PRIMJER · NE SPREMA SE</p><h2 id="example-title">Jedan predložak, dvije varijante ponude</h2><p className="muted">Na primjeru vidi što se mijenja kad klijent nabavlja pločice ili kad ih nudiš ti. Ovo nije stvarna ponuda ni procjena cijene.</p></div>
     <div className="sample">
