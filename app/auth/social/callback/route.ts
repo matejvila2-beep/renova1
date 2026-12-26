@@ -1,16 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { socialNext, socialProvider, socialRoleDestination } from "@/lib/social-auth-routing";
-import { SOCIAL_COOKIE, activeSocialProviders, socialServer } from "@/lib/social-auth-server";
+import { SOCIAL_COOKIE, activeSocialProviders, socialOrigin, socialServer } from "@/lib/social-auth-server";
 
 export async function GET(request:NextRequest){
+ const origin = socialOrigin(request);
+ if(!origin)return new Response(null,{status:404});
  const url = new URL(request.url);
- const fallback = new URL("/prijava",url.origin);
+ const fallback = new URL("/prijava",origin.origin);
  fallback.searchParams.set("mode","login");
  fallback.searchParams.set("greska","drustvena-prijava");
  try {
   const {jar,supabase} = await socialServer();
   const raw = jar.get(SOCIAL_COOKIE)?.value;
-  jar.set(SOCIAL_COOKIE,"",{path:"/auth/social/callback",maxAge:0,httpOnly:true,sameSite:"lax",secure:url.protocol==="https:"});
+  jar.set(SOCIAL_COOKIE,"",{path:"/auth/social/callback",maxAge:0,httpOnly:true,sameSite:"lax",secure:origin.protocol==="https:"});
   const state = raw ? JSON.parse(raw) : null;
   const provider = socialProvider(typeof state?.provider==="string" ? state.provider : null);
   const next = socialNext(typeof state?.next==="string" ? state.next : null);
@@ -29,6 +31,6 @@ export async function GET(request:NextRequest){
    await supabase.auth.signOut({scope:"local"});
    return NextResponse.redirect(fallback);
   }
-  return NextResponse.redirect(new URL(destination,url.origin));
+  return NextResponse.redirect(new URL(destination,origin.origin));
  } catch { return NextResponse.redirect(fallback); }
 }
