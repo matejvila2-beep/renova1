@@ -54,7 +54,9 @@ try {
    await expect(render).toBeDisabled();
    await concept.getByRole("checkbox").check();
    const conceptResponse=page.waitForResponse(r=>r.url()===app+"/api/ai/client-photo-concept"&&r.request().method()==="POST");
-   await render.click();assert.equal((await conceptResponse).status(),200);
+   await render.click();
+   const photoResult=await conceptResponse;assert.equal(photoResult.status(),200);
+   const photoBody=await photoResult.json();assert.equal(photoBody.webLookup,"off");assert.deepEqual(photoBody.materials,[]);
    await expect(concept.getByRole("heading",{name:"Simulirani vizualni koncept"})).toBeVisible();
    await concept.locator("summary",{hasText:"Širi obuhvat"}).click();
    await expect(concept.getByText("Već poznati dio premašuje uneseni budžet.")).toBeVisible();

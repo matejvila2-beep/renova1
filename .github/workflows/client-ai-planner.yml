@@ -1,7 +1,7 @@
 name: RENOVA Client AI Planner Isolation
 on:
   push:
-    branches: [internal-renova-client-ai-gateway, internal-renova-client-photo-budget]
+    branches: [internal-renova-client-ai-gateway, internal-renova-client-photo-budget, internal-renova-premium-web-prices]
 permissions:
   contents: read
 jobs:
@@ -15,6 +15,7 @@ jobs:
         with:
           node-version: '24'
       - run: node tests/client-ai/brief.cjs
+      - run: node tests/client-ai/public-material-search.mjs
       - run: npm install --no-audit --no-fund
       - run: node tests/client-ai/sdk.mjs
   actual-next-auth:
