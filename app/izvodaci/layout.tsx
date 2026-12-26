@@ -1,9 +1,6 @@
-import type { Metadata } from "next";
+import {marketingMetadata} from "@/lib/marketing-metadata";
 
-export const metadata: Metadata = {
-  title: "Pronađi izvođače radova",
-  description: "Pregledaj izvođače za adaptacije i renovacije, usporedi usluge i pronađi majstore za svoj projekt.",
-};
+export const metadata=marketingMetadata("/izvodaci");
 
 export default function IzvodaciLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return children;

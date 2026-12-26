@@ -1,16 +1,7 @@
-import type { Metadata } from "next";
+import {marketingMetadata} from "@/lib/marketing-metadata";
 import Link from "next/link";
 
-export const metadata: Metadata = {
-  title: "O nama",
-  description: "Upoznaj RENOVA-u — digitalnu platformu koja povezuje ideje za renovaciju, planiranje troškova i pronalazak izvođača na jednom mjestu.",
-  alternates: { canonical: "/o-nama" },
-  openGraph: {
-    title: "O nama | RENOVA",
-    description: "Renovacija, ali pametnije. Ideje, planiranje i izvođači na jednom mjestu.",
-    url: "/o-nama",
-  },
-};
+export const metadata=marketingMetadata("/o-nama");
 
 const principles = [
   {
