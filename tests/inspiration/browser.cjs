@@ -77,6 +77,8 @@ const uuid="01234567-89ab-4cde-8012-3456789abcde";
   assert.doesNotMatch(html,/Premium za klijente|Primjer plana: osvježenje/);
   await view.getByRole("heading",{name:"Mali kućni wellness"}).waitFor();
   assert.equal(await view.getByRole("link",{name:/Kreni od ove ideje/}).count(),0);
+  assert.equal(await view.getByRole("button",{name:/Favorit:|Spremljene ideje/}).count(),0);
+  assert.equal(await view.getByRole("link",{name:/Nadzorna ploča/}).getAttribute("href"),"/dashboard");
   assert.equal(touchPremium,0);
   const after=await counts();
   assert.ok(after.user>before.user && after.profile>before.profile,"SSR used real cookie path, verified user then authoritative profile fixture");
