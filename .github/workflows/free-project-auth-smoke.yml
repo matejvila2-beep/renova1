@@ -1,7 +1,7 @@
 name: RENOVA Free Project Auth Smoke
 on:
   push:
-    branches: [internal-renova-free-project-actions]
+    branches: [internal-renova-free-contractor-interest]
   pull_request:
     paths:
       - 'tests/free-project/**'
@@ -57,6 +57,11 @@ jobs:
             cat supabase/migrations/20261225140556_submit_contractor_quote_atomically.sql
             cat supabase/migrations/20261225140925_use_invoker_for_quote_submission.sql
             cat .completion-candidate/supabase/migrations/20261225235544_allow_valid_project_completion.sql
+            cat supabase/migrations/20261225180000_contractor_interest_workflow.sql
+            cat supabase/migrations/20261225174000_restrict_contractor_rpcs_to_authenticated.sql
+            cat supabase/migrations/20261225193000_validate_contractor_interest_dates.sql
+            # Match the deployed Data API grants, which are default privileges in hosted Supabase.
+            echo "grant all privileges on public.contractor_interests to anon, authenticated;"
             echo "notify pgrst, 'reload schema';"
           } | docker exec -i "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1
           node tests/free-project/authenticated.mjs

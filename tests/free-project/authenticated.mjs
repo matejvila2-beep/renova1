@@ -121,3 +121,36 @@ const repeated=await client.db.from("contractor_reviews").insert(review);
 assert.equal(repeated.error?.code,"23505","Review is unique per completed project");
 assert.equal(ok(await anon.from("contractor_reviews").select("rating").eq("id",published.id).single(),"Synthetic completed review is visible to public local reader").rating,5);
 console.log("Passed review only after completed, accepted contractor only, one per project, public read on disposable local stack.");
+
+const company={user_id:contractor.id,company_name:"Synthetic Osijek Renovation",description:"Synthetic contractor profile",services:["Keramika"],service_areas:["Osijek","Čepin"],website:"https://example.invalid",logo_path:null,portfolio_paths:[]};
+ok(await contractor.db.from("profiles").update({phone:null,city:"Osijek"}).eq("id",contractor.id),"Contractor saves own account basics");
+const companySaved=ok(await contractor.db.from("contractor_profiles").upsert(company,{onConflict:"user_id"}).select("company_name,service_areas").single(),"Contractor saves own public profile");
+assert.equal(companySaved.company_name,company.company_name);
+assert.deepEqual(companySaved.service_areas,company.service_areas);
+const forbiddenEdit=await second.db.from("contractor_profiles").update({company_name:"Wrong owner"}).eq("user_id",contractor.id).select("user_id");
+assert.ok(forbiddenEdit.error||forbiddenEdit.data.length===0,"A different contractor cannot update the company");
+assert.equal(ok(await contractor.db.from("contractor_profiles").select("company_name").eq("user_id",contractor.id).single(),"Saved profile stays unchanged").company_name,company.company_name);
+console.log("Passed contractor own profile save with no file uploads and unrelated company edit denial.");
+
+const target=ok(await client.db.from("projects").insert({client_id:client.id,title:"Synthetic interest-only renovation",property_type:"Kupaonica",city:"Osijek",area_m2:9,status:"open"}).select("id").single(),"Open project for contractor interest").id;
+const expression={p_project_id:target,p_start_date:"2099-01-03",p_end_date:"2099-01-04",p_message:"Synthetic proposed window"};
+assert.ok((await anon.rpc("express_contractor_interest",expression)).error,"Anonymous cannot express interest");
+assert.ok((await client.db.rpc("express_contractor_interest",expression)).error,"Client cannot express contractor interest");
+assert.match((await contractor.db.rpc("express_contractor_interest",{...expression,p_start_date:"2000-01-03"})).error?.message??"",/prošlosti/,"Past proposed date is rejected by later migration");
+const interestId=ok(await contractor.db.rpc("express_contractor_interest",expression),"Contractor expresses interest in open project");
+for(const party of [contractor,client]){
+ const row=ok(await party.db.from("contractor_interests").select("status,contractor_id,proposed_start_date").eq("id",interestId).single(),"Interest visible to sender and owner");
+ assert.equal(row.status,"pending");assert.equal(row.contractor_id,contractor.id);assert.equal(row.proposed_start_date,expression.p_start_date);
+}
+for(const party of [outsider,second])assert.deepEqual(ok(await party.db.from("contractor_interests").select("id").eq("id",interestId),"Unrelated role cannot read private interest"),[]);
+assert.deepEqual(ok(await contractor.db.from("project_members").select("user_id").eq("project_id",target).eq("user_id",contractor.id),"Interest alone grants no membership"),[]);
+const decide={p_interest_id:interestId,p_decision:"accepted"};
+assert.ok((await contractor.db.rpc("decide_contractor_interest",decide)).error,"Sender cannot accept own interest");
+assert.ok((await outsider.db.rpc("decide_contractor_interest",decide)).error,"Unrelated client cannot decide interest");
+ok(await client.db.rpc("decide_contractor_interest",decide),"Owner accepts contractor interest");
+assert.equal(ok(await contractor.db.from("contractor_interests").select("status").eq("id",interestId).single(),"Sender sees accepted interest").status,"accepted");
+assert.equal(ok(await contractor.db.from("project_members").select("member_role").eq("project_id",target).eq("user_id",contractor.id).single(),"Owner acceptance grants contractor membership").member_role,"contractor");
+assert.equal(ok(await client.db.from("projects").select("status").eq("id",target).single(),"Accepting interest does not advance project status").status,"open");
+assert.deepEqual(ok(await client.db.from("quotes").select("id").eq("project_id",target),"Interest is not a quote"),[]);
+assert.equal(ok(await contractor.db.from("notifications").select("notification_type").eq("project_id",target).eq("notification_type","new_project_inquiry").single(),"Accepted contractor sees local in-app decision notification").notification_type,"new_project_inquiry");
+console.log("Passed free contractor interest, prior-date denial, sender/owner visibility, outsider denial, owner acceptance and membership with no quote or status change.");
