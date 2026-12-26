@@ -12,7 +12,7 @@ export default function RadimSam() {
     <header className="pagehead">
       <p className="eyebrow">RENOVA · SAM SVOJ MAJSTOR</p>
       <h1 id="glavni-sadrzaj" tabIndex={-1}>Radim sam</h1>
-      <p>Ideje, okvirni trošak i privatni popis radova. Ništa se ne objavljuje i ne šalje izvođačima.</p>
+      <p>Ideje, okvirni trošak i privatni popis radova. Ništa se ne objavljuje i ne šalje se upit izvođačima.</p>
     </header>
     <section aria-labelledby="diy-steps">
       <h2 id="diy-steps">Tri koraka za tvoj prostor</h2>
