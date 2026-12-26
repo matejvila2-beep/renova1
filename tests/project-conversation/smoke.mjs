@@ -142,7 +142,15 @@ try{
  await expect(submitQuote).toBeEnabled();
  await submitQuote.click();
  await expect(worker.getByRole("heading",{name:"Moja ponuda za ovaj projekt"})).toBeVisible({timeout:15000});
- await client.goto(app.origin+pilotPath+"#ponude");
+ const clientNotice=ok(await owner.db.from("notifications").select("id,href").eq("project_id",pilotId).eq("notification_type","new_quote"),"Client's quote notification");
+ assert.equal(clientNotice.length,1);
+ assert.ok(clientNotice[0].href.startsWith(pilotPath));
+ // Same-document hash navigation would leave the original empty quote list mounted.
+ await client.goto(app.origin+"/dashboard");
+ const received=client.locator(".item").filter({hasText:"Stigla je nova ponuda"}).filter({hasText:pilotTitle});
+ await expect(received).toBeVisible({timeout:15000});
+ await received.getByRole("link",{name:"Otvori →",exact:true}).click();
+ await expect(client).toHaveURL(new RegExp(pilotPath+"(?:#.*)?$"));
  const quoteList=client.locator("#ponude");
  await expect(quoteList.getByRole("heading",{name:"Usporedba ponuda",exact:true})).toBeVisible({timeout:15000});
  await expect(quoteList.getByText("MessageContractor",{exact:true}).first()).toBeVisible();
