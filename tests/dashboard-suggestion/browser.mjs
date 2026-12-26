@@ -30,6 +30,7 @@ const entry=ok(await diy.db.from("diy_plan_entries").insert({plan_id:privateId,t
 const contractor=await account("SuggestionsContractor","contractor");
 const projectTitle="Synthetic bathroom with ready quote";
 const projectId=await project(owner,projectTitle,"open");
+const waitingId=await project(owner,"Synthetic bathroom waiting for first quote","open");
 const quoteId=ok(await contractor.db.rpc("submit_contractor_quote",{p_project_id:projectId,p_total_eur:125,p_description:"Synthetic smoke offer",p_items:[{name:"Keramičarski radovi",category:"radovi",quantity:5,unit:"m2",unit_price_eur:20,vat_rate_percent:25,price_includes_vat:false,line_total_eur:125}]}),"Submit a real local quote");
 const browser=await chromium.launch();
 const start=async(person)=>{
@@ -73,6 +74,12 @@ try{
  const p=await start(owner);
  const compare=p.page.getByRole("region",{name:"Pregledaj pristigle ponude"});
  await expect(compare.getByRole("link")).toHaveAttribute("href","/projekt/"+projectId);
+ const projectCard=p.page.locator(".item").filter({has:p.page.getByRole("heading",{name:projectTitle,exact:true})});
+ const waitingCard=p.page.locator(".item").filter({has:p.page.getByRole("heading",{name:"Synthetic bathroom waiting for first quote",exact:true})});
+ await expect(projectCard.getByText("Stigla je ponuda",{exact:true})).toBeVisible();
+ await expect(projectCard.getByRole("link",{name:"Pregledaj ponude →"})).toHaveAttribute("href","/projekt/"+projectId+"#ponude");
+ await expect(waitingCard.getByText("Još nema ponuda",{exact:true})).toBeVisible();
+ await expect(waitingCard.getByRole("link")).toHaveAttribute("href","/projekt/"+waitingId);
  await compare.getByText("Cijeli put i savjet",{exact:true}).click();
  const checklist=p.page.getByRole("region",{name:"Usporedi isto s istim"});
  await expect(checklist).toContainText("PDV");
@@ -84,6 +91,8 @@ try{
  await expect(p.page.getByRole("region",{name:"Dopuni opis zahvata"})).toBeVisible();
  await expect(p.page.getByRole("region",{name:"Usporedi isto s istim"})).toHaveCount(0);
  await expect(p.page.getByRole("heading",{name:projectTitle})).toBeVisible();
+ await expect(projectCard.getByText("Stigla je ponuda",{exact:true})).toHaveCount(0);
+ await expect(waitingCard.getByText("Još nema ponuda",{exact:true})).toHaveCount(0);
  await p.page.unroute(api.origin+"/rest/v1/quotes?**");
  ok(await owner.db.from("quotes").update({status:"accepted"}).eq("id",quoteId).select("id").single(),"Owner accepts quote");
  await p.page.reload();
