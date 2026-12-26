@@ -1,4 +1,5 @@
 "use client";
+import {safeLoginDestination} from "@/lib/login-destination";
 import Link from "next/link";
 import {useEffect,useState} from "react";
 import {createClient} from "@/lib/supabase/client";
@@ -30,10 +31,6 @@ function CompactChoices({id,title,help,noun,items,quick=[],selected,onToggle}:{
   {!normalized&&<button type="button" className="light compact-expand" aria-expanded={expanded} aria-controls={filtered.length>0?id+"-choices":undefined} onClick={()=>setExpanded(x=>!x)}>{expanded?"Sakrij cijeli popis":"Prikaži sve "+(noun==="gradova"?"gradove":"djelatnosti")+" ("+items.length+")"}</button>}
  </fieldset>;
 }
-function safeNext(value:string|null):string{
- if(!value||!value.startsWith("/")||value.startsWith("//")||value.includes("\\"))return "/dashboard";
- return value;
-}
 export default function Prijava(){
  const [mode,setMode]=useState("signup");const [role,setRole]=useState("client");
  const [name,setName]=useState("");const [company,setCompany]=useState("");const [phone,setPhone]=useState("");
@@ -43,7 +40,7 @@ export default function Prijava(){
  const [services,setServices]=useState<string[]>([]);
  const [email,setEmail]=useState("");const [password,setPassword]=useState("");
  const [nextPath,setNextPath]=useState("/dashboard");const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);
- useEffect(()=>{const params=new URLSearchParams(window.location.search);if(params.get("mode")==="login")setMode("login");if(params.get("role")==="contractor")setRole("contractor");if(params.get("role")==="client")setRole("client");setNextPath(safeNext(params.get("next")));if(params.get("greska")==="potvrda")setMessage("Poveznicu za potvrdu nismo mogli otvoriti. Provjeri zadnji RENOVA e-mail ili se prijavi ako si već potvrdio račun.");},[]);
+ useEffect(()=>{const params=new URLSearchParams(window.location.search);if(params.get("mode")==="login")setMode("login");if(params.get("role")==="contractor")setRole("contractor");if(params.get("role")==="client")setRole("client");setNextPath(safeLoginDestination(params.get("next")));if(params.get("greska")==="potvrda")setMessage("Ovu poveznicu nismo mogli potvrditi. Otvori zadnji RENOVA e-mail u istom pregledniku ili se prijavi ako je račun već potvrđen. Za novu lozinku odaberi „Zaboravljena lozinka?”.");},[]);
  function toggle(list:string[],value:string,setter:(value:string[])=>void){setter(list.includes(value)?list.filter(x=>x!==value):[...list,value]);}
  async function submit(e:React.FormEvent){
   e.preventDefault();setBusy(true);setMessage("");
@@ -62,9 +59,8 @@ export default function Prijava(){
     const selectedAreas=role==="contractor"?Array.from(new Set([city,...areas])):[];
     const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:name.trim(),role,city:city||null,company_name:company.trim(),phone:phone.trim(),services:role==="contractor"?services:[],service_areas:selectedAreas},emailRedirectTo:window.location.origin+"/auth/callback?next="+encodeURIComponent(nextPath)}});
     if(error){if(error.message.toLowerCase().includes("rate limit")||error.message.toLowerCase().includes("email rate"))throw new Error("Trenutačno je dosegnuto ograničenje slanja e-mailova. Pokušaj ponovno kasnije; potvrda nije poslana.");throw error;}
-    if(!data.session&&data.user&&(!data.user.identities||data.user.identities.length===0))setMessage("Račun s ovom e-mail adresom već postoji. Pokušaj se prijaviti ili upotrijebi drugu adresu.");
-    else if(data.session)window.location.href=nextPath;
-    else setMessage(role==="contractor"?"Provjeri e-mail i potvrdi račun. Zatim možeš dovršiti profil izvođača. Ako poruke nema, pogledaj neželjenu poštu.":"Provjeri e-mail i potvrdi račun. Nakon potvrde možeš nastaviti tamo gdje si stao. Ako poruke nema, pogledaj neželjenu poštu.");
+    if(data.session)window.location.href=nextPath;
+    else setMessage("Ako je potrebna potvrda, u e-mailu potraži RENOVA poveznicu i provjeri neželjenu poštu. Ako već imaš potvrđen račun, odaberi Prijava.");
    }else{
     const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
     if(nextPath.includes("select=")){const {data:profile,error:profileError}=await db.from("profiles").select("role").eq("id",data.user.id).maybeSingle();if(profileError)throw profileError;if(profile?.role!=="contractor")throw new Error("Odabrani paket namijenjen je izvođačima. Ovaj račun nije registriran kao izvođač.");}

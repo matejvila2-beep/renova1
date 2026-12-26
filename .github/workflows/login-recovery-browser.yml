@@ -1,0 +1,30 @@
+name: RENOVA Login Recovery Browser
+on:
+  pull_request:
+    paths:
+      - 'app/auth/callback/route.ts'
+      - 'app/prijava/page.tsx'
+      - 'lib/login-destination.ts'
+      - 'tests/login/**'
+      - '.github/workflows/login-recovery-browser.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund --no-save playwright@1.66.1
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: |
+          npm run start -- --hostname 127.0.0.1 --port 3100 >/tmp/login-smoke.log 2>&1 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:3100/prijava >/dev/null && break; sleep 2; done
+          node tests/login/recovery-browser.cjs || { cat /tmp/login-smoke.log; exit 1; }

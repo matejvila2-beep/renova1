@@ -2,15 +2,13 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { cookies } from "next/headers";
 
-function safeNext(value:string|null,origin:string):URL{
-  if(!value||!value.startsWith("/")||value.startsWith("//")||value.includes("\\"))return new URL("/dashboard",origin);
-  return new URL(value,origin);
-}
+import {confirmationFallback,safeLoginDestination} from "@/lib/login-destination";
 
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get("code");
-  const destination=safeNext(requestUrl.searchParams.get("next"),requestUrl.origin);
+  const next=requestUrl.searchParams.get("next");
+  const destination=new URL(safeLoginDestination(next),requestUrl.origin);
 
   if (code) {
     const cookieStore = await cookies();
@@ -48,5 +46,5 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  return NextResponse.redirect(new URL("/prijava?greska=potvrda", requestUrl.origin));
+  return NextResponse.redirect(new URL(confirmationFallback(next),requestUrl.origin));
 }
