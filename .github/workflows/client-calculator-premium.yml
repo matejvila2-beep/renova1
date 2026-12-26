@@ -1,5 +1,7 @@
 name: RENOVA Client Calculator Entitlement
 on:
+  push:
+    branches: [internal-renova-client-calculator-combined]
   pull_request:
     paths:
       - 'app/api/calculator/premium/**'
