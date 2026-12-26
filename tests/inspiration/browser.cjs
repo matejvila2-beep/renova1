@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
-const base = "http://127.0.0.1:3100";
+const base = "http://127.0.0.1:" + (process.env.INSPIRATION_TEST_PORT || "3100");
 const endpoint = "**/api/inspiration/premium/plan";
 const b64=obj=>Buffer.from(JSON.stringify(obj)).toString("base64url");
 const uuid="01234567-89ab-4cde-8012-3456789abcde";
@@ -8,6 +8,24 @@ const uuid="01234567-89ab-4cde-8012-3456789abcde";
 (async()=>{
  const browser=await chromium.launch();
  try {
+  if (process.env.INSPIRATION_ASSERT_NO_API === "true") {
+   const page = await browser.newPage({viewport:{width:375,height:850}});
+   let requests=0;
+   await page.route("https://images.unsplash.com/**", route=>route.abort());
+   await page.route(endpoint, route=>{ requests++; return route.fulfill({json:{status:"ready"}}); });
+   await page.goto(base+"/inspiracija");
+   const controls = page.getByRole("region",{name:"Filtriraj inspiraciju"});
+   const bathroom = controls.getByRole("button",{name:"Kupaonica",exact:true});
+   await bathroom.click();
+   assert.equal(await bathroom.getAttribute("aria-pressed"),"true");
+   await page.getByText("Premium za klijente · u pripremi",{exact:true}).waitFor();
+   await page.getByRole("heading",{name:"2. Popis materijala"}).waitFor();
+   await page.waitForLoadState("networkidle");
+   assert.equal(requests,0,"Public sample must not fetch the test-only plan API");
+   assert.equal(await page.getByRole("button",{name:"Složi plan"}).count(),0);
+   console.log("Public sample and usable gallery with zero test API requests.");
+   return;
+  }
   for (const width of [375,412,1366]) {
    const context=await browser.newContext({viewport:{width,height:850}});
    const page=await context.newPage();
