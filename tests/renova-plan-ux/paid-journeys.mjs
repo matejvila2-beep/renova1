@@ -32,6 +32,11 @@ try {
  await page.getByRole("button",{name:"Preuzmi ogledni PDF"}).click();
  const download=await wait;
  assert.equal(download.suggestedFilename(),"RENOVA-ponuda-DEMO-PRO.pdf");
+ await page.getByRole("button",{name:"Spremi kopiju na ovom uređaju"}).click();
+ await page.getByText("Kopija je spremljena samo u ovom pregledniku.",{exact:true}).waitFor();
+ await page.reload();
+ await page.getByRole("button",{name:"Učitaj lokalno spremljenu kopiju"}).click();
+ await page.getByText(/Ukupno u kopiji: 388,00/).waitFor();
  await page.goto(base+"/dvije-ponude-proba");
  await page.getByRole("button",{name:"Probaj s nejasnim PDV-om i odvozom"}).click();
  await page.getByText("Pitanja za izvođača · ponuda B",{exact:true}).click();

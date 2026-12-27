@@ -24,6 +24,10 @@ try {
   await pane.getByRole("checkbox",{name:/iznosi konačni/}).check();
  }
  assert(await terms.isEnabled());
+ await page.getByText("Potpuno provjereno ponuda: 2 od 2",{exact:true}).waitFor();
+ const size=await page.locator("main").evaluate(el=>({offset:el.clientWidth,scroll:el.scrollWidth}));
+ assert(size.scroll<=size.offset+1,"reviewed scan form must fit mobile viewport: "+JSON.stringify(size));
+ assert.equal(await page.getByRole("link",{name:/Prijeđi na ponudu B/}).getAttribute("href"),"#sken-ponuda-B");
  await terms.check();
  await page.getByRole("heading",{name:/Ponuda B niža je za 400,00/}).waitFor();
  const b=page.getByRole("region",{name:"Sken ponude B"});
