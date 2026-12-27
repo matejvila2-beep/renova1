@@ -70,7 +70,7 @@ update public.contractor_subscriptions
  set status='active', stripe_subscription_id='sub_test_renewal', current_period_start=now(), current_period_end=now()+interval '1 month'
  where contractor_id='00000000-0000-4000-8000-000000000022';
 set local role authenticated;
-do $
+do $$
 declare q record;
 begin
  if not public.has_contractor_pro() then raise exception 'current Pro renewal did not restore access'; end if;
@@ -82,23 +82,23 @@ begin
  exception when raise_exception then
   if sqlerrm<>'RENOVA_QUOTE_MONTHLY_LIMIT' then raise; end if;
  end;
-end $;
+end $$;
 reset role;
 update public.contractor_subscriptions set stripe_livemode=true where contractor_id='00000000-0000-4000-8000-000000000022';
 set local role authenticated;
-do $
+do $$
 begin
  if public.has_contractor_pro() then raise exception 'live-mode fixture granted sandbox Pro'; end if;
-end $;
+end $$;
 reset role;
 update public.contractor_subscriptions set stripe_livemode=false,current_period_start=now()-interval '1 month',current_period_end=now()-interval '1 second'
  where contractor_id='00000000-0000-4000-8000-000000000022';
 set local role authenticated;
-do $
+do $$
 begin
  if public.has_contractor_pro() then raise exception 'expired active period granted Pro'; end if;
  if (select count(*) from public.quotes where contractor_id=auth.uid())<>30 then raise exception 'expired Pro hid old quotes'; end if;
-end $;
+end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000011',true);
 do $$
 begin
