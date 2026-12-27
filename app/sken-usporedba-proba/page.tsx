@@ -6,6 +6,7 @@ import {scanReviewSources,suggestScanReview,verifyReviewedScan,scanCompareFields
 import {toCents} from "@/lib/osijek-quote-compare";
 import styles from "../odluka-proba/report.module.css";
 import actions from "../provjera-ponude-proba/review.module.css";
+import compare from "./pair.module.css";
 type Side="A"|"B";
 const money=(n:number)=>new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR"}).format(n/100);
 const mock={
@@ -46,7 +47,7 @@ function Pane({side,onState}:{side:Side;onState:(side:Side,total:number|null)=>v
   }catch{if(mounted.current){onState(side,checked.total);setStatus("Novo čitanje nije završeno. Prethodna provjera nije promijenjena.");}}
   finally{running.current=null;if(mounted.current)setBusy(false);}
  }
- return <section className={styles.panel} aria-label={"Sken ponude "+side}>
+ return <section className={styles.panel+" "+compare.card} aria-label={"Sken ponude "+side}>
   <h2>Ponuda {side}</h2><label htmlFor={"scan-pair-"+side}>Odaberi lokalni sken ponude {side}</label>
   <input id={"scan-pair-"+side} type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/jpeg,image/png" disabled={busy} style={{width:"100%",maxWidth:"100%",minWidth:0,boxSizing:"border-box"}} onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)void load(async()=>f);}}/>
   <div className={styles.selector}><button type="button" disabled={busy} onClick={()=>void load(()=>picture(side))}>Učitaj ogledni sken {side}</button>
@@ -75,6 +76,7 @@ function Pane({side,onState}:{side:Side;onState:(side:Side,total:number|null)=>v
     })}
     <label><input type="checkbox" checked={gross} onChange={e=>update(review,e.target.checked)}/> Potvrđujem da su iznosi konačni i s uključenim PDV-om.</label>
     {checked.mismatch&&<p role="status"><strong>Zbroj stavki {money(checked.mismatch.subtotal)} nije jednak ukupnom iznosu {money(checked.mismatch.total)}.</strong> Razlika {money(checked.mismatch.difference)} znači da trebaš ponovno provjeriti iznose uz sliku.</p>}
+    {checked.total!==null&&<p><a href="#rezultat-pregleda">Otvori rezultat usporedbe ↑</a></p>}
     {checked.blockers.length>0&&<ul>{checked.blockers.map(x=><li key={x}>{x}</li>)}</ul>}
    </details>
   </>}
@@ -87,11 +89,13 @@ export default function SignedScanComparison(){
  function update(side:Side,total:number|null){setTotals(old=>({...old,[side]:total}));confirmSame(false);}
  return <main className={styles.main}>
   <header className={styles.header}><small>RENOVA PREMIUM · PROBA</small><h1>Usporedi dva pregledana skena.</h1><p>Skenovi ostaju u pregledniku. Ovdje se mogu usporediti samo potpune, ručno provjerene ponude za isti posao.</p></header>
-  <section className={styles.panel} aria-live="polite">
+  <section className={styles.panel+" "+compare.result} id="rezultat-pregleda" aria-live="polite">
+   <small>Potpuno provjereno ponuda: {[totals.A,totals.B].filter(x=>x!==null).length} od 2</small>
    <h2>{result?result.cheaper?"Ponuda "+result.cheaper+" niža je za "+money(result.difference):"Navedeni iznosi su jednaki":"Razlika još nije izračunata"}</h2>
    <label><input type="checkbox" checked={same} disabled={totals.A===null||totals.B===null} onChange={e=>confirmSame(e.target.checked)}/> Potvrđujem isti opseg, količine i materijale u obje ponude.</label>
   </section>
-  <Pane side="A" onState={update}/><Pane side="B" onState={update}/>
+  <p className={compare.jumps}><a href="#sken-ponuda-A">Prijeđi na ponudu A ↓</a><a href="#sken-ponuda-B">Prijeđi na ponudu B ↓</a></p>
+  <div className={compare.panes}><div id="sken-ponuda-A"><Pane side="A" onState={update}/></div><div id="sken-ponuda-B"><Pane side="B" onState={update}/></div></div>
   <footer><Link href="/dvije-ponude-proba">Umjesto skena učitaj dva PDF-a s tekstom →</Link></footer>
  </main>
 }
