@@ -1,5 +1,6 @@
 "use client";
-import {useState} from "react";
+import {useRef,useState} from "react";
+import {toCents} from "@/lib/osijek-quote-compare";
 import Link from "next/link";
 import {contractorTemplates,createLocalDraft,lineCents,totalCents,type DraftLine,type Template} from "@/lib/contractor-workshop-preview";
 import styles from "../odluka-proba/report.module.css";
@@ -11,14 +12,29 @@ export default function ContractorWorkshopPreview(){
  const [rows,setRows]=useState<DraftLine[]|null>(null);
  const [notice,setNotice]=useState("");
  const [pending,setPending]=useState<Template|null>(null);
+ const [exporting,setExporting]=useState(false);
+ const [exportNotice,setExportNotice]=useState("");
+ const exportingNow=useRef(false);
  const original=createLocalDraft(template);
  const originalTotal=totalCents(original);
  const draftTotal=rows?totalCents(rows):null;
+ async function exportDemo(){
+  if(exportingNow.current||rows===null||draftTotal===null)return;
+  exportingNow.current=true;setExporting(true);setExportNotice("");
+  try{
+   const {saveQuotePdf}=await import("@/lib/quote-pdf");
+   await saveQuotePdf({id:"DEMO-PRO",company:"Ogledni izvođač",project:contractorTemplates[template].label,total:draftTotal/100,demo:true,
+    description:"Ogledna radna kopija predloška. Ne predstavlja ponudu niti potvrdu stvarne cijene.",
+    items:rows.map(row=>({name:row.label,category:"radovi",quantity:toCents(row.quantity)!/100,unit:row.unit,unit_price_eur:toCents(row.rate)!/100,vat_rate_percent:25,price_includes_vat:true,line_total_eur:lineCents(row)!/100}))});
+   setExportNotice("Ogledni PDF je spreman za preuzimanje. Ništa nije poslano.");
+  }catch{setExportNotice("PDF nije dostupan. Radna kopija ostala je otvorena.");}
+  finally{exportingNow.current=false;setExporting(false);}
+ }
  function useTemplate(which:Template){
-  setTemplate(which);setRows(createLocalDraft(which));setPending(null);setNotice("Nova kopija je spremna. Izvorni predložak nije promijenjen.");
+  setTemplate(which);setRows(createLocalDraft(which));setPending(null);setExportNotice("");setNotice("Nova kopija je spremna. Izvorni predložak nije promijenjen.");
  }
  function request(which:Template){if(rows)setPending(which);else useTemplate(which);}
- function edit(id:string,field:"quantity"|"rate",value:string){setRows(old=>old?.map(row=>row.id===id?{...row,[field]:value}:row)??null);}
+ function edit(id:string,field:"quantity"|"rate",value:string){setExportNotice("");setRows(old=>old?.map(row=>row.id===id?{...row,[field]:value}:row)??null);}
  return <main className={styles.main}>
   <header className={styles.header}><small>RENOVA PRO · OGLEDNA RADIONICA</small><h1>Ne piši istu ponudu dvaput.</h1>
    <p>Kreni od predloška i prilagodi kopiju novom poslu. Primjer ništa ne šalje ni sprema; iznosi su izmišljeni.</p></header>
@@ -42,6 +58,8 @@ export default function ContractorWorkshopPreview(){
    </fieldset>)}</div>
    <p role="status">{draftTotal===null?"Ukupno se ne može izračunati dok ne ispraviš označene stavke.":"Ukupno u kopiji: "+money(draftTotal)}</p>
    <p>Izvorni predložak ostaje {originalTotal===null?"bez iznosa":money(originalTotal)}.</p>
+   <div className={styles.selector}><button type="button" disabled={draftTotal===null||exporting} onClick={()=>void exportDemo()}>{exporting?"Pripremam PDF…":"Preuzmi ogledni PDF"}</button></div>
+   {exportNotice&&<p role="status">{exportNotice}</p>}
   </section>}
   <footer><Link href="/pretplata?audience=contractor">Vidi plan Pro za izvođače →</Link></footer>
  </main>
