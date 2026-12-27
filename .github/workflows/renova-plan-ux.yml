@@ -1,7 +1,7 @@
 name: RENOVA Plans UX and Accessibility
 on:
   push:
-    branches: [preview/renova-role-plans, preview/renova-paid-journey-checks, preview/renova-quote-clarifications, preview/renova-premium-budget-scopes, preview/renova-premium-preview-gate, preview/renova-client-project-premium, preview/renova-ocr-review-export, preview/renova-mobile-browser-coverage, preview/renova-scan-camera-entry, preview/renova-sprint-candidate, preview/renova-reviewed-scan-comparison, preview/renova-scan-review-navigation]
+    branches: [preview/renova-role-plans, preview/renova-paid-journey-checks, preview/renova-quote-clarifications, preview/renova-premium-budget-scopes, preview/renova-premium-preview-gate, preview/renova-client-project-premium, preview/renova-ocr-review-export, preview/renova-mobile-browser-coverage, preview/renova-scan-camera-entry, preview/renova-sprint-candidate, preview/renova-reviewed-scan-comparison, preview/renova-scan-review-navigation, preview/renova-pro-template-to-quote]
   pull_request:
     paths:
       - 'app/pretplata/**'
@@ -47,6 +47,10 @@ jobs:
           if [ -f tests/renova-plan-ux/reviewed-scan-pair.mjs ]; then
             npx tsc --outDir "$RUNNER_TEMP/renova-scan-pair" --target ES2017 --module commonjs --skipLibCheck lib/bathroom-scan-comparison.ts
             RENOVA_TEST_SCAN_PAIR_JS="$RUNNER_TEMP/renova-scan-pair/bathroom-scan-comparison.js" node tests/renova-plan-ux/reviewed-scan-pair.mjs
+          fi
+          if [ -f tests/renova-plan-ux/pro-blueprints.mjs ]; then
+            npx tsc --outDir "$RUNNER_TEMP/renova-pro-blueprint" --target ES2017 --lib esnext,dom --module commonjs --skipLibCheck --strict lib/contractor-quote-blueprints.ts
+            RENOVA_TEST_PRO_BLUEPRINT_JS="$RUNNER_TEMP/renova-pro-blueprint/contractor-quote-blueprints.js" node tests/renova-plan-ux/pro-blueprints.mjs
           fi
           for engine in chromium webkit; do
             export RENOVA_BROWSER="$engine"
