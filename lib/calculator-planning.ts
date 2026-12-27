@@ -70,3 +70,12 @@ export function estimatePaintTiming(area: string, requiresPrep: boolean) {
   if (requiresPrep || size > 20) return {kind:"site-check"} as const;
   return {kind:"range",workdays:[1, 2]} as const;
 }
+
+
+// This only checks for a note. It never interprets "included", "excluded" or an amount.
+export function hasCatalogTaxNote(row:{
+ scope?:string|null;includes?:readonly string[]|null;excludes?:readonly string[]|null;
+}):boolean{
+ return [row.scope??"",...(row.includes??[]),...(row.excludes??[])]
+  .some(value=>/\b(?:pdv|vat)\b/i.test(value));
+}

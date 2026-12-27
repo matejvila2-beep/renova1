@@ -2,7 +2,7 @@
 import Link from "next/link";
 import {useEffect,useMemo,useState} from "react";
 import {createClient} from "@/lib/supabase/client";
-import {calculatorLineCents,matchesCalculatorSearch,readCalculatorQuantity} from "@/lib/calculator-planning";
+import {calculatorLineCents,hasCatalogTaxNote,matchesCalculatorSearch,readCalculatorQuantity} from "@/lib/calculator-planning";
 import {estimateSessionKey,maxEstimateLines,matchSavedEstimate,parseSavedEstimate,type SavedEstimate} from "@/lib/calculator-session-estimate";
 import {buildOsijekScopeHandoff} from "@/lib/osijek-scope-handoff";
 import {buildPlannerHandoff,plannerHandoffHref,plannerHandoffKey} from "@/lib/calculator-planner-handoff";
@@ -94,6 +94,7 @@ export default function Kalkulator(){
       <details className={compact.disclosure}><summary>Izvor cijene i što je uključeno</summary><p className="calc-muted">{current.scope}</p>
       <div className="calc-actions" style={{margin:"10px 0"}}><span className="calc-tag">{confidence(current.confidence,current.sample_count)}</span><span className="calc-tag">{current.sample_count} {current.sample_count===1?"uzorak":"uzoraka"}</span><span className="calc-tag">Zabilježeno: {date(current.observed_on)}</span></div>
       <div className="calc-data-grid"><div><strong>Uključeno u cijenu</strong><p className="calc-muted">{current.includes?.length?current.includes.join(", "):"Nije specificirano u izvoru."}</p></div><div><strong>Nije uključeno / provjeriti</strong><p className="calc-muted">{current.excludes?.length?current.excludes.join(", "):"Nije specificirano u izvoru."}</p></div></div>
+      {!hasCatalogTaxNote(current)&&<p className="calc-muted">PDV nije naveden u prikazanim podacima. Provjeri kod izvora.</p>}
       <p className="calc-source"><a href={current.source_url} target="_blank" rel="noreferrer">Izvor: {current.source_name} ↗</a></p>{current.valid_until&&<p className="calc-muted">Vrijedi do: {date(current.valid_until)}</p>}</details>
       {current.region!==region&&region!=="Hrvatska"&&<p className="notice">{current.region==="Hrvatska"?"Ovo je nacionalni orijentir":`Ovo je cjenik za područje ${current.region}`}, ne lokalno potvrđena cijena za {region}.</p>}
      </div>}
@@ -117,6 +118,7 @@ export default function Kalkulator(){
      <p className="calc-muted">Prenesi odabrane kupaonske radove i količine u opis za izvođače. Cijene, izvori i ostali radovi ostaju ovdje. Bez računa i bez slanja.</p>
      <Link href={osijekScope.href} className="btn light" prefetch={false}>Pregledaj opseg kupaonice ↗</Link>
    </div>}
+     {estimate.some(line=>!hasCatalogTaxNote(line.benchmark))&&<p className="calc-muted">Za neke stavke PDV nije naveden. Zbroj koristi objavljene cijene bez dodavanja ili oduzimanja PDV-a.</p>}
      <div className="calc-print-only" style={{marginTop:20}}><p>Područja cjenovnih referenci: {estimateRegions.join(", ")} · Datum izrade: {new Date().toLocaleDateString("hr-HR")}</p><p>Procjena nije ponuda izvođača niti jamstvo konačne cijene.</p></div>
     </>}
     <div className="calc-no-print">
