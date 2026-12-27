@@ -63,6 +63,7 @@ export default function MojPaket({role,userId}:{role:RenovaRole;userId:string}){
    <p>{contractor?"Veći mjesečni limit slanja, predlošci ponuda i radionica za izvoz.":"U pripremi: usporedba PDF ponuda uz izvore te detaljni budžet kupaonice po fazama."}</p>
    <p className="muted">{current.status==="not_ready"?"Plaćeni paketi još nisu u prodaji. Nova ograničenja nisu uključena.":"Ovo je probno okruženje i nema stvarne naplate."}</p>
    <Link href={catalog}>Usporedi Free i {paidName}</Link>
+   {!contractor&&<> · <Link href="/premium-projekt-proba">Ogledni Premium projekt</Link></>}
   </details>
  </section>;
 }

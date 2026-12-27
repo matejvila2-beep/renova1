@@ -76,7 +76,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
      <p>Pogledaj jesu li u cijenu uključeni isti radovi, što treba dodatno pitati i kako se uklapa u budžet projekta.</p>
      <ul><li>Usporedba dvaju PDF-ova: izvorni redak, nejasan PDV i stavke koje nedostaju</li><li>Za kupaonicu: razrada troškova po fazama, popis materijala i izvoz plana</li><li>Osnovni kalkulator, privatni planovi, stare ponude i poruke ostaju dostupni besplatno</li></ul>
      <p><strong>Kupnja još nije dostupna.</strong> Pogledaj besplatne primjere prije odluke.</p>
-     <div className="client-plan-links"><Link className="btn lime" href="/odluka-proba">Isprobaj usporedbu na primjeru</Link><Link className="btn light" href="/kalkulator#calc-premium-title">Vidi plan troškova</Link></div>
+     <div className="client-plan-links"><Link className="btn lime" href="/odluka-proba">Isprobaj usporedbu na primjeru</Link><Link className="btn light" href="/premium-projekt-proba">Otvori ogledni Premium projekt</Link></div>
     </article>}
    </section>
    <section className="comparison" aria-labelledby="plan-comparison">
