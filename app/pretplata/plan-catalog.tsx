@@ -46,7 +46,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
    <header className="pricing-hero">
     <p className="kicker">RENOVA / PAKETI</p>
     <h1 id="glavni-sadrzaj" tabIndex={-1}>Što dobivaš s RENOVA-om?</h1>
-    <p>Usporedi što možeš besplatno već danas i što plaćeni paket dodaje. Oba plaćena paketa još su u pripremi.</p>
+    <p>Besplatni alati dostupni su već danas. Pro za izvođače i Premium za klijente stižu uskoro. Kupnja još nije dostupna.</p>
    </header>
    <div className="audience" role="group" aria-label="Prikaži pakete za">
     <button type="button" aria-pressed={contractor} onClick={() => changeAudience("contractor")}>Izvodim radove</button>
@@ -58,18 +58,19 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
      <h2>Besplatno <span className="price">0 €</span></h2>
      <p>{contractor ? "Izradi profil, odgovori na upite i ručno sastavi ponudu. Bez kartice." : "Isplaniraj zahvat i prati dogovore na jednom mjestu."}</p>
      <ul>{freeFeatures[audience].map(feature => <li key={feature}>{feature}</li>)}</ul>
-     <Link className="btn light" href={contractor ? "/prijava?role=contractor" : "/novi-projekt"}>{contractor ? "Izradi besplatan profil" : "Započni svoj projekt"}</Link>
+     {contractor?<Link className="btn light" href="/prijava?role=contractor">Izradi besplatan profil</Link>:
+      <div className="client-plan-links"><Link className="btn light" href="/novi-projekt">Započni svoj projekt</Link><Link className="btn light" href="/kalkulator">Otvori besplatni kalkulator</Link></div>}
     </article>
     {contractor && <article className="tier pro">
-     <p className="kicker">PRO U PRIPREMI · KUPOVNJA NIJE OTVORENA</p>
+     <p className="kicker">PRO ZA IZVOĐAČE · USKORO DOSTUPNO</p>
      <h2>Pro: za izvođače koji šalju više ponuda</h2>
      <p>Plan je da do 3 ponude mjesečno možeš poslati besplatno. Ako redovito šalješ više, Pro će nuditi veći mjesečni limit.</p>
      <ul><li>Više poslanih ponuda mjesečno nego u besplatnom paketu</li><li>Spremljeni predlošci kao dodatak, da ne prepisuješ iste stavke</li><li>Ti provjeravaš i šalješ ponudu. Ništa se ne šalje samo.</li></ul>
-     <p className="launch-note"><strong>Ograničenje još ne vrijedi.</strong> Broj ponuda u Pro paketu i cijena bit će navedeni prije otvaranja kupnje.</p>
+     <p className="launch-note"><strong>Ograničenje još ne vrijedi.</strong> Kupnja još nije dostupna. Broj ponuda i cijena bit će navedeni prije otvaranja kupnje.</p>
      <a className="btn lime" href="#primjer-predloska">Pogledaj primjer predloška</a>
     </article>}
     {!contractor && <article className="tier pro" aria-labelledby="plan-client-premium-title">
-     <p className="kicker">PREMIUM ZA KLIJENTE · U PRIPREMI</p>
+     <p className="kicker">PREMIUM ZA KLIJENTE · USKORO DOSTUPNO</p>
      <h2 id="plan-client-premium-title">Premium: detaljniji plan radova i budžeta</h2>
      <p>Za klijente koji žele razraditi detalje prije kupnje materijala ili prihvaćanja ponude.</p>
      <ul><li>Razrada troškova po fazama kupaonice, s označenim nepoznatim stavkama i izvozom</li><li>Osobni plan inspiracije za podržane prostorije: koraci, materijal i provjere mjera</li><li>Osnovni kalkulator, upiti i pregled ideja ostaju besplatni</li></ul>
@@ -78,14 +79,14 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
     </article>}
    </section>
    <section className="comparison" aria-labelledby="plan-comparison">
-    <h2 id="plan-comparison">Što konkretno dobivaš plaćanjem?</h2>
+    <h2 id="plan-comparison">Što će dodati plaćeni paketi?</h2>
     <p>{contractor ? "Plan za buduće pakete. Slanje ponuda trenutačno se ne mijenja." : "Premium je zamišljen za trenutak kad trebaš detalje prije kupnje materijala ili dogovora o radovima."}</p>
     {comparison[audience].map(([label, free, paid]) => (
      <article className="comparison-row" key={label}>
       <h3>{label}</h3>
       <dl>
        <div><dt>{contractor ? "Besplatno · plan" : "Besplatno · sada"}</dt><dd>{free}</dd></div>
-       <div><dt>{contractor ? "Pro" : "Premium"} · u pripremi</dt><dd>{paid}</dd></div>
+       <div><dt>{contractor ? "Pro" : "Premium"} · uskoro</dt><dd>{paid}</dd></div>
       </dl>
      </article>
     ))}
