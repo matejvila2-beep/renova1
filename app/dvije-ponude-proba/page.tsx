@@ -17,14 +17,14 @@ function ViewOffer({offer,side}:{offer:Offer;side:Side}){
  const draft=offerClarification(offer);
  const [copied,setCopied]=useState("");
  async function copyDraft(){if(!draft)return;try{await navigator.clipboard.writeText(draft);setCopied("Nacrt je kopiran. Ništa nije poslano.");}catch{setCopied("Kopiranje nije dostupno. Tekst možeš označiti i kopirati ručno.");}}
- return <section className={styles.panel}><h2>Ponuda {side}</h2>
+ return <section className={styles.panel} style={{overflowWrap:"anywhere"}}><h2>Ponuda {side}</h2>
   {offer.blocks.length>0&&<div role="status"><strong>Za pregled</strong><ul>{offer.blocks.map(x=><li key={x}>{x}</li>)}</ul></div>}
   <dl>{categories.map(([id,label])=><div key={id}><dt><strong>{label}</strong></dt><dd>{offer.byCategory[id]?.map((row,i)=><p key={i}>Str. {row.page}: {row.quote}</p>)||"Nije pronađeno u PDF-u."}</dd></div>)}</dl>
   {offer.total&&<p><strong>Zbroj naveden u dokumentu</strong><br/>Str. {offer.total.page}: {offer.total.quote}</p>}
   {draft&&<details><summary>Pitanja za izvođača · ponuda {side}</summary>
    <p>Ovo je nacrt. Provjeri ga prije nego ga pošalješ.</p>
    <label htmlFor={"clarify-"+side}>Nacrt poruke za ponudu {side}</label>
-   <textarea id={"clarify-"+side} value={draft} readOnly rows={8} style={{width:"100%",boxSizing:"border-box"}}/>
+   <textarea id={"clarify-"+side} value={draft} readOnly rows={8} style={{width:"100%",boxSizing:"border-box",maxWidth:"100%",minWidth:0}}/>
    <div className={styles.selector}><button type="button" onClick={()=>void copyDraft()}>Kopiraj pitanja za ponudu {side}</button></div>
    {copied&&<p role="status">{copied}</p>}
   </details>}
@@ -66,7 +66,7 @@ export default function PdfPairDemo(){
    <p>Uspoređuje samo jednostavne tekstualne PDF-ove za cijelu kupaonicu. PDF i tekst ostaju u pregledniku. Ova proba ne zove AI.</p></header>
   <section className={styles.panel}><h2>Odaberi dvije ponude</h2><p>Za probu koristi izmišljene dokumente. Svaki PDF smije imati do 3 MB i 6 stranica.</p>
    {(["A","B"] as const).map(side=><p key={side}><label htmlFor={"pair-"+side}>PDF ponuda {side}</label>{" "}
-    <input id={"pair-"+side} ref={side==="A"?inputA:inputB} type="file" accept=".pdf,application/pdf" disabled={busy} onChange={e=>{
+    <input id={"pair-"+side} style={{display:"block",width:"100%",maxWidth:"100%",minWidth:0,boxSizing:"border-box",marginTop:6}} ref={side==="A"?inputA:inputB} type="file" accept=".pdf,application/pdf" disabled={busy} onChange={e=>{
      const file=e.target.files?.[0];if(file)void execute(async()=>({[side]:readSimpleQuote((await inspectBathroomPdf(file)).pages)}),false,side);
     }}/></p>)}
    <div className={styles.selector}><button type="button" disabled={busy} className={actions.button} onClick={()=>example(false)}>Učitaj dvije ogledne ponude</button>

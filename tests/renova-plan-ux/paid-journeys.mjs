@@ -11,8 +11,8 @@ try {
   const result=await new AxeBuilder({page}).include("main").withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
   const violations=result.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,detail:n.failureSummary}))}));
   assert.deepEqual(violations,[],label+" "+JSON.stringify(violations));
-  const size=await page.locator("main").evaluate(el=>({offset:el.clientWidth,scroll:el.scrollWidth}));
-  assert(size.scroll<=size.offset+1,label+" overflows mobile");
+  const size=await page.locator("main").evaluate(el=>({offset:el.clientWidth,scroll:el.scrollWidth,offenders:[...el.querySelectorAll("*")].filter(x=>x.getBoundingClientRect().right>el.getBoundingClientRect().right+1).slice(0,6).map(x=>[x.tagName,x.id,x.getBoundingClientRect().right])}));
+  assert(size.scroll<=size.offset+1,label+" overflows mobile "+JSON.stringify(size));
  }
  await page.goto(base+"/pretplata?audience=client");
  await page.getByRole("link",{name:"Otvori ogledni Premium projekt"}).click();
