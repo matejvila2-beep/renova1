@@ -3,6 +3,8 @@ import {toCents} from "./osijek-quote-compare";
 import {scanAmountCandidates} from "./bathroom-scan-price-review";
 export type ScanSource={key:string;page:number;quote:string;suggest:string};
 export type ReviewState=Record<string,{source:string;amount:string;checked:boolean}>;
+export const fullScanScope=categories.map(([id])=>id);
+export type ScanScopeItem=typeof fullScanScope[number];
 export const scanCompareFields=[...categories.map(([id,label])=>({id,label})),{id:"total",label:"Konačno ukupno s PDV-om"}];
 type OCRPage={number:number;text:string};
 export function scanReviewSources(pages:OCRPage[]){
@@ -17,10 +19,13 @@ export function suggestScanReview(pages:OCRPage[],sources:ScanSource[]):ReviewSt
  }));
 }
 const fold=(s:string)=>s.normalize("NFD").replace(/\p{Diacritic}/gu,"").toLowerCase();
-export function verifyReviewedScan(sources:readonly ScanSource[],review:ReviewState,confirmedGross:boolean){
+export function verifyReviewedScan(sources:readonly ScanSource[],review:ReviewState,confirmedGross:boolean,scope:readonly ScanScopeItem[]=fullScanScope){
+ const count=new Set(scope);
+ const valid=scope.length>0&&count.size===scope.length&&scope.every(id=>fullScanScope.includes(id));
+ const fields=valid?scanCompareFields.filter(item=>item.id==="total"||scope.some(id=>id===item.id)):[];
  const checked=new Map<string,number>(),used=new Set<string>();
- const blockers:string[]=[];
- for(const {id,label} of scanCompareFields){
+ const blockers:string[]=valid?[]:["Odaberi barem jednu stavku opsega."];
+ for(const {id,label} of fields){
   const r=review[id],source=r&&sources.find(x=>x.key===r.source);
   const number=r?toCents(r.amount):null;
   if(!r?.checked||!source||number===null){blockers.push(label+": nedostaje potvrđen iznos i izvor.");continue;}
@@ -34,10 +39,10 @@ export function verifyReviewedScan(sources:readonly ScanSource[],review:ReviewSt
   used.add(source.key);checked.set(id,number);
  }
  const total=checked.get("total")??null;
- const subtotal=total!==null&&checked.size===scanCompareFields.length?[...checked].reduce((sum,[id,cents])=>id==="total"?sum:sum+cents,0):null;
+ const subtotal=total!==null&&checked.size===fields.length?[...checked].reduce((sum,[id,cents])=>id==="total"?sum:sum+cents,0):null;
  const mismatch=total!==null&&subtotal!==null&&subtotal!==total?{subtotal,total,difference:Math.abs(subtotal-total)}:null;
  if(mismatch)blockers.push("Potvrđeni zbroj stavki ne odgovara ukupnom iznosu.");
- if(sources.some(source=>!used.has(source.key))&&checked.size===scanCompareFields.length)blockers.push("Postoji još redaka s iznosima koji nisu obuhvaćeni pregledom.");
+ if(sources.some(source=>!used.has(source.key))&&checked.size===fields.length)blockers.push("Postoji još redaka s iznosima koji nisu obuhvaćeni pregledom.");
  if(!confirmedGross)blockers.push("Potvrdi da su navedene cijene konačne i da uključuju PDV.");
  return {total:blockers.length===0?total:null,blockers,confirmed:checked.size,mismatch};
 }

@@ -24,4 +24,11 @@ assert.deepEqual(verifyReviewedScan(changed.evidence,changed.reviewed,true).mism
 changed.reviewed.seal.source=changed.reviewed.tile.source;assert.equal(result(changed),null);
 assert.equal(decideReviewedScans(result(A),result(B),false),null);
 assert.deepEqual(decideReviewedScans(result(A),result(B),true),{difference:40000,cheaper:"B"});
+const partial=[{number:1,text:"Hidroizolacija: 470,00 EUR\nPločice: 1.430,00 EUR\nUKUPNO S PDV-om: 1.900,00 EUR"}];
+const pe=scanReviewSources(partial);
+const pr=Object.fromEntries(Object.entries(suggestScanReview(partial,pe)).map(([k,r])=>[k,{...r,checked:true}]));
+assert.equal(verifyReviewedScan(pe,pr,true).total,null);
+assert.equal(verifyReviewedScan(pe,pr,true,["seal","tile"]).total,190000);
+assert.equal(verifyReviewedScan(A.evidence,A.reviewed,true,["seal","tile"]).total,null);
+assert.equal(verifyReviewedScan(pe,pr,true,["seal","seal"]).total,null);
 console.log("Reviewed scan comparison holds on missing/duplicate evidence, mismatched totals, extra priced items, missing VAT or scope.");

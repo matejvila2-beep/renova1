@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import {scanQuotePdf,type ScanPage} from "@/lib/bathroom-pdf-ocr-preview";
-import {scanReviewSources,suggestScanReview,verifyReviewedScan,scanCompareFields,decideReviewedScans,type ReviewState} from "@/lib/bathroom-scan-comparison";
+import {scanReviewSources,suggestScanReview,verifyReviewedScan,scanCompareFields,decideReviewedScans,fullScanScope,type ReviewState,type ScanScopeItem} from "@/lib/bathroom-scan-comparison";
 import {toCents} from "@/lib/osijek-quote-compare";
 import styles from "../odluka-proba/report.module.css";
 import actions from "../provjera-ponude-proba/review.module.css";
@@ -13,16 +13,20 @@ const mock={
  A:["480,00","180,00","1.020,00","470,00","1.730,00","980,00","4.860,00"],
  B:["480,00","180,00","1.020,00","470,00","1.430,00","880,00","4.460,00"],
 };
-function picture(side:Side,incomplete=false):Promise<Blob>{
+function picture(side:Side,scope:readonly ScanScopeItem[],incomplete=false):Promise<Blob>{
  const c=document.createElement("canvas");c.width=1250;c.height=760;
  const x=c.getContext("2d");if(!x)return Promise.reject(new Error("Nema podrške za sliku"));
  x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.fillStyle="#151515";x.font="36px sans-serif";
  const names=["Demontaža","Odvoz šute","Vodovod","Hidroizolacija","Pločice","Montaža sanitarija","UKUPNO S PDV-om"];
  x.fillText("TEST PONUDA "+side,35,60);
- names.forEach((name,i)=>x.fillText(incomplete&&i===1?"Odvoz šute nije uključen.":name+": "+mock[side][i]+" EUR",35,140+i*76));
+ const lines=fullScanScope.flatMap((id,i)=>scope.includes(id)?[{name:names[i],amount:mock[side][i],excluded:incomplete&&id==="haul"}]:[]);
+ const total=lines.reduce((n,x)=>n+(toCents(x.amount.replace(/\./g,""))??0),0);
+ const totalText=new Intl.NumberFormat("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2}).format(total/100);
+ lines.forEach((line,i)=>x.fillText(line.excluded?"Odvoz šute nije uključen.":line.name+": "+line.amount+" EUR",35,140+i*76));
+ x.fillText("UKUPNO S PDV-om: "+totalText+" EUR",35,140+lines.length*76);
  return new Promise((ok,no)=>c.toBlob(blob=>blob?ok(blob):no(new Error("Ne mogu stvoriti sliku")),"image/png"));
 }
-function Pane({side,onState}:{side:Side;onState:(side:Side,total:number|null)=>void}){
+function Pane({side,scope,onState}:{side:Side;scope:readonly ScanScopeItem[];onState:(side:Side,total:number|null)=>void}){
  const [pages,setPages]=useState<ScanPage[]>([]);
  const [review,setReview]=useState<ReviewState>({});
  const [gross,setGross]=useState(false);
@@ -33,8 +37,13 @@ function Pane({side,onState}:{side:Side;onState:(side:Side,total:number|null)=>v
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;running.current?.abort();};},[]);
  useEffect(()=>()=>{pages.forEach(p=>URL.revokeObjectURL(p.url));},[pages]);
  const sources=scanReviewSources(pages);
- const checked=verifyReviewedScan(sources,review,gross);
- function update(next:ReviewState,vat=gross){setReview(next);setGross(vat);onState(side,verifyReviewedScan(sources,next,vat).total);}
+ const checked=verifyReviewedScan(sources,review,gross,scope);
+ const fields=scanCompareFields.filter(item=>item.id==="total"||scope.some(id=>id===item.id));
+ useEffect(()=>{
+  setReview(current=>Object.fromEntries(Object.entries(current).map(([id,line])=>[id,{...line,checked:false}])));
+  setGross(false);
+ },[scope]);
+ function update(next:ReviewState,vat=gross){setReview(next);setGross(vat);onState(side,verifyReviewedScan(sources,next,vat,scope).total);}
  async function load(get:()=>Promise<Blob>){
   if(running.current)return;
   const controller=new AbortController();running.current=controller;setBusy(true);onState(side,null);setStatus("Pripremam lokalno čitanje…");
@@ -50,15 +59,15 @@ function Pane({side,onState}:{side:Side;onState:(side:Side,total:number|null)=>v
  return <section className={styles.panel+" "+compare.card} aria-label={"Sken ponude "+side}>
   <h2>Ponuda {side}</h2><label htmlFor={"scan-pair-"+side}>Odaberi lokalni sken ponude {side}</label>
   <input id={"scan-pair-"+side} type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/jpeg,image/png" disabled={busy} style={{width:"100%",maxWidth:"100%",minWidth:0,boxSizing:"border-box"}} onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)void load(async()=>f);}}/>
-  <div className={styles.selector}><button type="button" disabled={busy} onClick={()=>void load(()=>picture(side))}>Učitaj ogledni sken {side}</button>
-   {side==="B"&&<button type="button" disabled={busy} onClick={()=>void load(()=>picture(side,true))}>Probaj B bez odvoza</button>}
+  <div className={styles.selector}><button type="button" disabled={busy} onClick={()=>void load(()=>picture(side,scope))}>Učitaj ogledni sken {side}</button>
+   {side==="B"&&scope.includes("haul")&&<button type="button" disabled={busy} onClick={()=>void load(()=>picture(side,scope,true))}>Probaj B bez odvoza</button>}
    {busy&&<button type="button" onClick={()=>running.current?.abort()}>Prekini čitanje ponude {side}</button>}</div>
   {status&&<p role="status">{status}</p>}
   {pages.length>0&&<>
    <details><summary>Prikaži izvorne stranice ponude {side}</summary>{pages.map(p=><img key={p.url} src={p.url} alt={"Snimka stranice "+p.number+" ponude "+side} style={{width:"100%",height:"auto"}}/>)}</details>
    <details open><summary>Pregled stavki · {side}</summary>
-    <p>Potvrđenih redaka: {checked.confirmed} od {scanCompareFields.length}.</p>
-    {scanCompareFields.map(({id,label})=>{
+    <p>Potvrđenih redaka: {checked.confirmed} od {fields.length}.</p>
+    {fields.map(({id,label})=>{
      const row=review[id]??{source:"",amount:"",checked:false};
      const entry=sources.find(x=>x.key===row.source);
      const apply=(value:typeof row)=>update({...review,[id]:value});
@@ -85,6 +94,11 @@ function Pane({side,onState}:{side:Side;onState:(side:Side,total:number|null)=>v
 export default function SignedScanComparison(){
  const [totals,setTotals]=useState<Record<Side,number|null>>({A:null,B:null});
  const [same,confirmSame]=useState(false);
+ const [scope,setScope]=useState<ScanScopeItem[]>(fullScanScope);
+ function toggleScope(id:ScanScopeItem){
+  setTotals({A:null,B:null});confirmSame(false);
+  setScope(prev=>prev.includes(id)?prev.length>1?prev.filter(x=>x!==id):prev:fullScanScope.filter(x=>x===id||prev.includes(x)));
+ }
  const result=decideReviewedScans(totals.A,totals.B,same);
  function update(side:Side,total:number|null){setTotals(old=>({...old,[side]:total}));confirmSame(false);}
  return <main className={styles.main}>
@@ -94,8 +108,10 @@ export default function SignedScanComparison(){
    <h2>{result?result.cheaper?"Ponuda "+result.cheaper+" niža je za "+money(result.difference):"Navedeni iznosi su jednaki":"Razlika još nije izračunata"}</h2>
    <label><input type="checkbox" checked={same} disabled={totals.A===null||totals.B===null} onChange={e=>confirmSame(e.target.checked)}/> Potvrđujem isti opseg, količine i materijale u obje ponude.</label>
   </section>
+  <details className={styles.panel}><summary>Prilagodi opseg usporedbe</summary><p>Označi radove koje obje ponude trebaju pokriti. Ako naknadno promijeniš opseg, potvrde se poništavaju, a skenovi ostaju otvoreni. Za djelomičnu obnovu probaj odabrati samo one stavke koje želiš provjeriti.</p>
+  {scanCompareFields.filter(x=>x.id!=="total").map(x=><p key={x.id}><label><input type="checkbox" checked={scope.some(id=>id===x.id)} disabled={scope.length===1&&scope.some(id=>id===x.id)} onChange={()=>toggleScope(x.id as ScanScopeItem)}/> {x.label}</label></p>)}</details>
   <p className={compare.jumps}><a href="#sken-ponuda-A">Prijeđi na ponudu A ↓</a><a href="#sken-ponuda-B">Prijeđi na ponudu B ↓</a></p>
-  <div className={compare.panes}><div id="sken-ponuda-A"><Pane side="A" onState={update}/></div><div id="sken-ponuda-B"><Pane side="B" onState={update}/></div></div>
+  <div className={compare.panes}><div id="sken-ponuda-A"><Pane side="A" scope={scope} onState={update}/></div><div id="sken-ponuda-B"><Pane side="B" scope={scope} onState={update}/></div></div>
   <footer><Link href="/dvije-ponude-proba">Umjesto skena učitaj dva PDF-a s tekstom →</Link></footer>
  </main>
 }
