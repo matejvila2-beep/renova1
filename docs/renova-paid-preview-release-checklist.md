@@ -40,3 +40,15 @@ Ovo nije nalog za produkcijsku objavu ni uključivanje naplate.
 - Ako je ponuda odbijena na limitu, ne tretiraj lokalnu presliku kao poslan dokument. Korisnik mora sam preuzeti kopiju, a postojanje ponude provjeri u bazi, ne prema obavijesti.
 - Ako je zamjenski PDF nečitljiv, prethodni dokument ostaje dostupno ogledno dokazno gradivo. Prijašnji rezultat više nije potvrđen. Za uklonjeni dokument resetiraj ukupni iznos, potvrde i opciju izvoza usporedbe.
 - Ako se testni povrat ili webhook ne može vezati za potvrđenu testnu kupnju, ne dodjeljuj pristup. Produkcijska kupnja i stvarni PDV nisu dio ove probe.
+
+## Kandidat za zatvoreni pregled
+- [Jedan ulaz u ogledne pakete](https://renova-platform-p8a6kxigy-matejvila2-5394.vercel.app/pregled-paketa-proba) za vlasnika i probne korisnike. Ne koristiti stvarne ponude za probu.
+- 52132236904: stvarna testna baza odbija četvrtu Free ponudu, preglednik čuva unos i preuzima označenu kopiju. U bazi ne nastaje ponuda. Nakon uklanjanja probnog ograničenja potvrđen je redovan unos i prijem ponude u kontroliranom testu.
+- 52131179290 i 52131906676: pregled i izvoz oglednog plana, provjera skenova, uklanjanje jedne ponude i oporavak nakon nečitljivog PDF-a.
+- 52132420528: sandbox povratak nakon odustajanja ne potvrđuje uplatu; javni pregled ne prikazuje mogućnost naplate.
+- 52132839911: izravni pristup besplatnom kalkulatoru i početku projekta; u oglednom mobilnom scenariju gost unosi Osijek i odabire kupaonicu prije prijave.
+
+Za odluku o početku prodaje odvojiti sljedeće provjere:
+1. **Poslovno:** potvrditi tko prodaje RENOVA pakete, račun, porezni tretman i modele trajanja/otkazivanja. Jednokratni Stripe testni Checkout nije dokaz ponavljajuće Premium naplate.
+2. **Proizvod:** potvrditi granice i cijene prije nego se prikažu kao važeće. Ne tvrditi da Premium plan koristi AI ili tržišne cijene kada proba koristi proračun i pravila.
+3. **Objava:** provjeriti izolirani kandidat s nekoliko stvarnih testera koji koriste izmišljene dokumente. Tek zatim odvojeno odobriti objavu, pristup i eventualno uključivanje naplate.
