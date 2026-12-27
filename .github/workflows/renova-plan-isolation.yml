@@ -1,0 +1,38 @@
+name: Disposable RENOVA plan entitlement isolation
+on:
+  push:
+    branches: [internal-renova-roles-entitlements]
+  pull_request:
+    paths:
+      - 'tests/renova-plan-isolation/**'
+      - 'supabase/preview/quote-monthly-quota.sql'
+      - 'supabase/preview/client-*-limit.sql'
+      - 'supabase/preview/client-premium-plan-access.sql'
+      - '.github/workflows/renova-plan-isolation.yml'
+permissions:
+  contents: read
+jobs:
+  sql:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
+        with:
+          version: 2.108.0
+      - name: Verify quotas and role boundaries on a disposable database
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          stack="$RUNNER_TEMP/renova-entitlement-isolation"
+          mkdir -p "$stack"
+          trap '(cd "$stack" && supabase stop --no-backup >/dev/null 2>&1 || true)' EXIT
+          cd "$stack"
+          supabase init >/dev/null
+          supabase start --exclude studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/renova-isolation.log" 2>&1
+          cd "$root"
+          cat tests/free-project/schema.sql tests/renova-plan-isolation/fixture.sql supabase/preview/quote-monthly-quota.sql supabase/preview/client-active-inquiry-limit.sql supabase/preview/client-premium-plan-access.sql tests/renova-plan-isolation/check.sql | docker exec -i supabase_db_renova-entitlement-isolation psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1
+          echo "Verified isolated Free/Pro offer quota, separate Premium grants and downgrade retention."

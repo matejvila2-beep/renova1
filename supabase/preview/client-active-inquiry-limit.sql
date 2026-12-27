@@ -36,7 +36,11 @@ begin
  if tg_op <> 'DELETE' and renova_private.is_active_published_project(new.status::text) then next_client:=new.client_id; end if;
  if previous_client is not distinct from next_client then return null; end if;
  if next_client is not null then
-  select exists(select 1 from renova_private.client_premium_preview_grants g where g.client_id=next_client and g.expires_at>now()) into premium;
+  select exists(
+    select 1 from renova_private.client_premium_preview_grants g
+    join public.profiles p on p.id=g.client_id and p.role::text='client'
+    where g.client_id=next_client and g.expires_at>now()
+  ) into premium;
   insert into renova_private.client_active_project_usage as u(client_id,used) values(next_client,1)
   on conflict(client_id) do update set used=u.used+1 where premium or u.used<1;
   if not found then raise exception using errcode='P0001',message='RENOVA_ACTIVE_INQUIRY_LIMIT'; end if;
