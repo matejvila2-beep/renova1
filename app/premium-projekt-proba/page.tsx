@@ -2,7 +2,7 @@
 import {useState} from "react";
 import Link from "next/link";
 import {toCents} from "@/lib/osijek-quote-compare";
-import {bathroomPlanScopes,buildPremiumBathroomPlan,type BathroomPlanScope} from "@/lib/client-premium-bathroom";
+import {bathroomPlanScopes,buildPremiumBathroomPlan,premiumPlanCsv,type BathroomPlanScope} from "@/lib/client-premium-bathroom";
 import styles from "../odluka-proba/report.module.css";
 const euro=new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR"});
 const money=(cents:number)=>euro.format(cents/100);
@@ -15,6 +15,13 @@ export default function BathroomPremiumProject(){
  const [budget,setBudget]=useState("5000");
  const [scope,setScope]=useState<BathroomPlanScope>("full");
  const scopedPlan=buildPremiumBathroomPlan(budget,scope);
+ function downloadSample(){
+  if(!scopedPlan)return;
+  const url=URL.createObjectURL(new Blob([premiumPlanCsv(scopedPlan)],{type:"text/csv;charset=utf-8"}));
+  const link=document.createElement("a");
+  link.href=url;link.download="RENOVA-ogledni-plan-kupaonice.csv";link.click();
+  window.setTimeout(()=>URL.revokeObjectURL(url),2000);
+ }
  const cents=toCents(budget);
  const offer=486000;
  const delta=cents===null?null:cents-offer;
@@ -42,7 +49,8 @@ export default function BathroomPremiumProject(){
     {Object.entries(bathroomPlanScopes).map(([id,label])=><option key={id} value={id}>{label}</option>)}
    </select>
    <p>Okvirna raspodjela unesenog budžeta; nije procjena tržišne cijene. Odabrani opseg ne mijenja ukupni iznos iz ogledne ponude iznad.</p>
-   <div aria-live="polite">{scopedPlan?<ul>{scopedPlan.items.map(item=><li key={item.phase}><strong>{item.phase}: {money(item.amountCents)}</strong><br/>{item.measure}</li>)}</ul>:<p>Za raspodjelu unesi budžet od 100 € do 1.000.000 €.</p>}</div>
+   <div aria-live="polite">{scopedPlan?<ul>{scopedPlan.items.map(item=><li key={item.phase}><strong>{item.phase}: {money(item.amountCents)}</strong><br/>Materijali za provjeru: {item.materials}<br/>{item.measure}</li>)}</ul>:<p>Za raspodjelu unesi budžet od 100 € do 1.000.000 €.</p>}</div>
+   {scopedPlan&&<button type="button" onClick={downloadSample}>Preuzmi ogledni plan (CSV)</button>}
   </section>
   <footer><Link href="/sken-ponuda-proba">Probaj i čitanje skenirane ponude →</Link><p>Ovo su povezane probe. Ne učitavaju tvoj stvarni projekt, ne spremaju podatke i ne pokreću AI.</p></footer>
  </main>

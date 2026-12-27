@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
 import {AxeBuilder} from "@axe-core/playwright";
 import {chromium,webkit,devices} from "@playwright/test";
 const engine=process.env.RENOVA_BROWSER==="webkit"?webkit:chromium;
@@ -26,6 +27,19 @@ try {
  const budget=page.getByLabel("Primjer budžeta u eurima",{exact:true});
  await budget.fill("4500");await page.getByText(/prelazi budžet za 360,00/).waitFor();
  await budget.fill("4860");await page.getByText(/točno je na granici budžeta/).waitFor();
+ await page.getByLabel("Opseg u oglednom projektu").selectOption("shower");
+ await page.getByText("Hidroizolacija i obloge mokre zone:",{exact:false}).waitFor();
+ const budgetDownload=page.waitForEvent("download");
+ await page.getByRole("button",{name:"Preuzmi ogledni plan (CSV)"}).click();
+ const sample=await budgetDownload;
+ assert.equal(sample.suggestedFilename(),"RENOVA-ogledni-plan-kupaonice.csv");
+ const exported=await readFile(await sample.path(),"utf8");
+ assert.match(exported,/Hidroizolacija i obloge mokre zone/);
+ assert.match(exported,/4860,00/);
+ assert.match(exported,/ne tržišna procjena ni ponuda/);
+ await budget.fill("0");
+ assert.equal(await page.getByRole("button",{name:"Preuzmi ogledni plan (CSV)"}).count(),0);
+ await budget.fill("4860");
  await scan("Premium project");
  await page.goto(base+"/pretplata?audience=contractor");
  await page.getByRole("link",{name:"Isprobaj limite bez naplate"}).click();
