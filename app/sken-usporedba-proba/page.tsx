@@ -32,6 +32,7 @@ function Pane({side,scope,onState}:{side:Side;scope:readonly ScanScopeItem[];onS
  const [gross,setGross]=useState(false);
  const [busy,setBusy]=useState(false);
  const [status,setStatus]=useState("");
+ const [askRemove,setAskRemove]=useState(false);
  const running=useRef<AbortController|null>(null);
  const mounted=useRef(true);
  const currentScope=useRef(scope);
@@ -46,9 +47,14 @@ function Pane({side,scope,onState}:{side:Side;scope:readonly ScanScopeItem[];onS
   setGross(false);
  },[scope]);
  function update(next:ReviewState,vat=gross){setReview(next);setGross(vat);onState(side,verifyReviewedScan(sources,next,vat,scope).total);}
+ function clearScan(){
+  if(running.current)return;
+  setPages([]);setReview({});setGross(false);setAskRemove(false);
+  onState(side,null);setStatus("Sken ponude "+side+" i potvrde uklonjeni su iz ove probe.");
+ }
  async function load(get:()=>Promise<Blob>){
   if(running.current)return;
-  const controller=new AbortController();running.current=controller;setBusy(true);onState(side,null);setStatus("Pripremam lokalno čitanje…");
+  const controller=new AbortController();running.current=controller;setBusy(true);setAskRemove(false);onState(side,null);setStatus("Pripremam lokalno čitanje…");
   try{
    const next=await scanQuotePdf(await get(),text=>{if(mounted.current)setStatus(text);},controller.signal);
    if(!mounted.current){next.forEach(p=>URL.revokeObjectURL(p.url));return;}
@@ -63,7 +69,9 @@ function Pane({side,scope,onState}:{side:Side;scope:readonly ScanScopeItem[];onS
   <input id={"scan-pair-"+side} type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/jpeg,image/png" disabled={busy} style={{width:"100%",maxWidth:"100%",minWidth:0,boxSizing:"border-box"}} onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)void load(async()=>f);}}/>
   <div className={styles.selector}><button type="button" disabled={busy} onClick={()=>void load(()=>picture(side,scope))}>Učitaj ogledni sken {side}</button>
    {side==="B"&&scope.includes("haul")&&<button type="button" disabled={busy} onClick={()=>void load(()=>picture(side,scope,true))}>Probaj B bez odvoza</button>}
-   {busy&&<button type="button" onClick={()=>running.current?.abort()}>Prekini čitanje ponude {side}</button>}</div>
+   {busy&&<button type="button" onClick={()=>running.current?.abort()}>Prekini čitanje ponude {side}</button>}
+   {pages.length>0&&!askRemove&&<button type="button" disabled={busy} onClick={()=>setAskRemove(true)}>Ukloni sken ponude {side}</button>}</div>
+  {askRemove&&<div role="group" aria-label={"Potvrda uklanjanja ponude "+side}><p>Uklonit će se samo ovaj sken i njegove potvrde. Druga ponuda ostaje.</p><div className={styles.selector}><button type="button" onClick={clearScan}>Ukloni sken i potvrde {side}</button><button type="button" onClick={()=>setAskRemove(false)}>Zadrži sken {side}</button></div></div>}
   {status&&<p role="status">{status}</p>}
   {pages.length>0&&<>
    <details><summary>Prikaži izvorne stranice ponude {side}</summary>{pages.map(p=><img key={p.url} src={p.url} alt={"Snimka stranice "+p.number+" ponude "+side} style={{width:"100%",height:"auto"}}/>)}</details>

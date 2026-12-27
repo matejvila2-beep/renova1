@@ -31,6 +31,15 @@ try {
  await terms.check();
  await page.getByRole("heading",{name:/Ponuda B niža je za 400,00/}).waitFor();
  const b=page.getByRole("region",{name:"Sken ponude B"});
+ await b.getByRole("button",{name:"Ukloni sken ponude B"}).click();
+ await b.getByRole("button",{name:"Zadrži sken B"}).click();
+ await page.getByRole("heading",{name:/Ponuda B niža je za 400,00/}).waitFor();
+ await b.getByRole("button",{name:"Ukloni sken ponude B"}).click();
+ await b.getByRole("button",{name:"Ukloni sken i potvrde B"}).click();
+ await b.getByRole("status").filter({hasText:"Sken ponude B i potvrde uklonjeni su iz ove probe."}).waitFor();
+ await page.getByText("Potpuno provjereno ponuda: 1 od 2",{exact:true}).waitFor();
+ assert.equal(await b.getByText("Prikaži izvorne stranice ponude B",{exact:true}).count(),0);
+ assert.equal(await page.getByRole("button",{name:"Preuzmi sažetak usporedbe"}).count(),0);
  await b.getByRole("button",{name:"Probaj B bez odvoza"}).click();
  await b.getByText("Potvrđenih redaka: 0 od 7.",{exact:true}).waitFor({timeout:38000});
  assert(!await terms.isEnabled());
