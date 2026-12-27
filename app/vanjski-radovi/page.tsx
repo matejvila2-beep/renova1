@@ -1,0 +1,56 @@
+"use client";
+
+import Link from "next/link";
+import {useState} from "react";
+
+const scope = ["Skela i zaštita okoline","Priprema i popravak podloge","Toplinska izolacija i završna obrada","Špalete i prozorske klupčice","Podnožje fasade (sokl)","Odvoz otpada"] as const;
+const format = new Intl.NumberFormat("hr-HR",{maximumFractionDigits:2});
+function area(raw:string) {
+ const value=raw.trim().replace(",",".");
+ if(!/^\d{1,5}(\.\d{1,2})?$/.test(value))return null;
+ const n=Number(value);
+ return n<=10000?n:null;
+}
+export default function ExteriorWork(){
+ const [gross,setGross]=useState(""),[openings,setOpenings]=useState("");
+ const [selected,setSelected]=useState<string[]>([]),[feedback,setFeedback]=useState("");
+ const whole=area(gross), holes=openings.trim()?area(openings):0;
+ const valid=whole!==null&&whole>0&&holes!==null&&holes<whole;
+ const net=valid?format.format(Math.round((whole-holes)*100)/100):null;
+ const invalid=!!(gross.trim()||openings.trim())&&!valid;
+ const brief=net===null?"":[
+  "Upit za fasaderske radove",
+  "Bruto površina: "+format.format(whole!)+" m²; otvori: "+format.format(holes!)+" m².",
+  "Okvirna neto površina: "+net+" m². Molim potvrdu izmjere i načina obračuna otvora.",
+  ...(selected.length?["Stavke za ponudu: "+selected.join("; ")+"."]:[]),
+  "Molim odvojeno iskazati rad i materijal te navesti uključuje li ponuda PDV, rok i što nije uključeno."
+ ].join("\n");
+ async function copy(){
+  if(!brief)return;
+  try{await navigator.clipboard.writeText(brief);setFeedback("Opis fasade je kopiran.");}
+  catch{setFeedback("Kopiranje nije uspjelo. Označi tekst i kopiraj ga ručno.");}
+ }
+ return <main className="page"><div className="wrap">
+  <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><div className="navlinks"><Link href="/kalkulator">Kalkulator</Link></div></nav>
+  <header className="pagehead"><div className="eyebrow">RENOVA · vanjski radovi</div>
+  <h1 id="glavni-sadrzaj">Fasada i vanjski radovi</h1><p className="muted">Pripremi površinu i opseg radova prije nego što tražiš ponude.</p></header>
+  <section className="panel" aria-labelledby="fasada-mjera"><h2 id="fasada-mjera">1. Procijeni površinu fasade</h2>
+   <p className="muted">Zbroji površine vanjskih zidova, uključujući zabate ako ih obnavljaš. Zasebno zbroji vrata i prozore koje želiš oduzeti.</p>
+   <div className="field"><label htmlFor="exterior-gross">Ukupno zidovi (m²)</label><input id="exterior-gross" name="gross" type="text" inputMode="decimal" maxLength={8} placeholder="npr. 120,50" value={gross} onChange={e=>{setGross(e.target.value);setFeedback("");}}/></div>
+   <div className="field" style={{marginTop:12}}><label htmlFor="exterior-openings">Prozori i vrata (m², neobavezno)</label><input id="exterior-openings" name="openings" type="text" inputMode="decimal" maxLength={8} placeholder="npr. 18,25" value={openings} onChange={e=>{setOpenings(e.target.value);setFeedback("");}}/></div>
+   <div aria-live="polite" style={{marginTop:16}}>
+    {net!==null?<strong>Okvirna neto površina: {net} m²</strong>:invalid?<p className="muted">Upiši površinu zidova veću od nule. Otvori moraju biti manji od zidova. Oba polja primaju do 10.000 m² i najviše dvije decimale.</p>:null}
+   </div>
+   <p className="muted">Ovo nije obračunska površina ponude. Izvođač treba potvrditi izmjeru i kako obračunava otvore i špalete.</p>
+  </section>
+  <section className="panel" style={{marginTop:16}} aria-labelledby="fasada-opseg"><h2 id="fasada-opseg">2. Odaberi stavke za ponudu</h2>
+   {scope.map(label=><label key={label} style={{display:"flex",alignItems:"center",gap:10,minHeight:44}}><input type="checkbox" checked={selected.includes(label)} onChange={e=>{const checked=e.target.checked;setSelected(old=>checked?[...old,label]:old.filter(s=>s!==label));setFeedback("");}}/>{label}</label>)}
+   {brief&&<div className="field" style={{marginTop:16}}><label htmlFor="exterior-brief">Opis fasade za ponudu</label><textarea rows={7} id="exterior-brief" value={brief} readOnly/></div>}
+   <button type="button" className="btn light" disabled={!brief} onClick={copy} style={{marginTop:12}}>Kopiraj opis fasade</button>
+   <p role="status">{feedback}</p><p className="muted">Ništa se ne šalje izvođaču i ne stvara se javni upit. Ovdje nema procjene cijene bez provjerenog izvora.</p>
+  </section>
+  <section className="panel" style={{marginTop:16}} aria-labelledby="exterior-other"><h2 id="exterior-other">Još vanjskih radova</h2><p className="muted">Otvori pretragu aktivnih cjenika. Ako nema provjerene stavke za područje, kalkulator to prikazuje.</p>
+    <div style={{display:"flex",flexWrap:"wrap",gap:8}}>{[["Fasada","fasad"],["Krov","krov"],["Oluci","oluk"],["Terasa","terasa"],["Popločenje dvorišta","oploč"]].map(([label,term])=><Link className="btn light" key={term} href={"/kalkulator?radovi="+encodeURIComponent(term)}>{label}</Link>)}</div>
+  </section>
+ </div></main>;
+}
