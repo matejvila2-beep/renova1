@@ -17,6 +17,17 @@ try {
   assert(size.scroll<=size.offset+1,label+" overflows mobile "+JSON.stringify(size));
  }
  await page.goto(base+"/pretplata?audience=client");
+ await page.getByRole("link",{name:"Otvori besplatni kalkulator",exact:true}).click();
+ await page.getByRole("heading",{name:"Kalkulator cijene i trajanja radova.",exact:true}).waitFor();
+ assert.equal(new URL(page.url()).pathname,"/kalkulator");
+ await page.goto(base+"/pretplata?audience=client");
+ await page.getByRole("link",{name:"Započni svoj projekt",exact:true}).click();
+ await page.getByRole("heading",{name:"Što želiš renovirati?",exact:true}).waitFor();
+ await page.getByLabel("U kojem je gradu projekt?",{exact:true}).fill("Osijek");
+ await page.getByRole("button",{name:"Kupaonica",exact:true}).click();
+ await page.getByRole("button",{name:"Kopiraj kratki opis",exact:true}).waitFor();
+ assert.equal(new URL(page.url()).pathname,"/novi-projekt");
+ await page.goto(base+"/pretplata?audience=client");
  await page.getByRole("link",{name:"Isprobaj limite bez naplate"}).click();
  await page.waitForURL(u=>u.pathname==="/paketi-proba"&&u.searchParams.get("audience")==="client");
  assert.equal(await page.getByRole("button",{name:"Renoviram dom"}).getAttribute("aria-pressed"),"true");

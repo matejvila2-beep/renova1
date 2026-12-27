@@ -60,7 +60,8 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
      <h2>Free <span className="price">0 €</span></h2>
      <p>{contractor ? "Izradi profil, odgovori na upite i ručno sastavi ponudu. Bez kartice." : "Procijeni trošak, isplaniraj radove i prati dogovore. Bez kartice."}</p>{contractor&&<p><strong>Plan za Free: do 3 poslane ponude mjesečno.</strong> Još ne primjenjujemo taj limit.</p>}
      <ul>{freeFeatures[audience].map(feature => <li key={feature}>{feature}</li>)}</ul>
-     <Link className="btn light" href={contractor ? "/prijava?role=contractor" : "/novi-projekt"}>{contractor ? "Izradi besplatan profil" : "Započni svoj projekt"}</Link>
+     {contractor?<Link className="btn light" href="/prijava?role=contractor">Izradi besplatan profil</Link>:
+      <div className="client-plan-links"><Link className="btn light" href="/novi-projekt">Započni svoj projekt</Link><Link className="btn light" href="/kalkulator">Otvori besplatni kalkulator</Link></div>}
     </article>
     {contractor && <article className="tier pro">
      <p className="kicker">PRO U PRIPREMI · KUPOVNJA NIJE OTVORENA</p>
