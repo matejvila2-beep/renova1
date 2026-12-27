@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import {useState,useRef} from "react";
+import {useState,useRef,useEffect} from "react";
 import {createClient} from "@/lib/supabase/client";
 import type {PremiumBathroomPlan} from "@/lib/client-premium-bathroom";
 const eur=new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR"});
@@ -11,6 +11,41 @@ export default function BathroomPremiumPlan(){
  const [notice,setNotice]=useState("");
  const [busy,setBusy]=useState(false);
  const pending=useRef(false);
+ const checkoutAttempted=useRef(false);
+ async function billing(action:"checkout"|"confirm-payment",sessionId?:string){
+  if(pending.current)return;
+  pending.current=true;setBusy(true);setNotice("");
+  try{
+   const {data:{session}}=await createClient().auth.getSession();
+   if(!session){setNotice("Prijavi se kao klijent za testnu naplatu.");return;}
+   const response=await fetch("/api/client-premium/"+action,{method:"POST",cache:"no-store",
+    headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},
+    body:JSON.stringify(sessionId?{sessionId}:{})});
+   const data=await response.json().catch(()=>null);
+   if(!response.ok){setNotice(data?.message||"Testnu uplatu nije moguće provjeriti.");return;}
+   if(action==="checkout"){
+    const url=new URL(data?.url||"");
+    if(url.origin!=="https://checkout.stripe.com")throw new Error("Unverified checkout");
+    window.location.assign(url.href);
+   }else{
+    setNotice(data?.message||"Testna uplata je provjerena.");
+    history.replaceState(history.state,"",window.location.pathname);
+   }
+  }catch{setNotice("Testna naplata trenutačno nije dostupna.");}
+  finally{pending.current=false;setBusy(false);}
+ }
+ useEffect(()=>{
+  if(checkoutAttempted.current)return;
+  const query=new URLSearchParams(location.search);
+  if(query.get("test_checkout")!=="success")return;
+  const id=query.get("session_id");
+  if(id&&/^cs_test_[A-Za-z0-9]+$/.test(id)){
+   checkoutAttempted.current=true;
+   void billing("confirm-payment",id);
+  }
+  // The return only needs to be verified once per page visit.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[]);
  async function requestPlan(format:"plan"|"csv"){
   if(pending.current)return;
   pending.current=true;setBusy(true);setNotice("");
@@ -41,6 +76,11 @@ export default function BathroomPremiumPlan(){
    <p role="status">{notice}</p>
    <Link href="/prijava?next=%2Fkalkulator%2Fpremium-plan">Prijavi se</Link>
   </form></section>
+  <section className="panel" style={{marginTop:16}}>
+   <h2>Probna naplata</h2>
+   <p>Samo Stripe sandbox. Ne plaćaš stvarnim novcem i ovo nije prodajna cijena.</p>
+   <button type="button" className="btn light" disabled={busy} onClick={()=>void billing("checkout")}>Pokreni testni Checkout</button>
+  </section>
   {plan&&<section aria-label="Plan po fazama" className="panel" style={{marginTop:16}}>
    <h2>Plan po fazama · {eur.format(plan.cents/100)}</h2>
    <ul style={{paddingLeft:20}}>{plan.items.map(r=><li key={r.phase} style={{marginBottom:14}}>
