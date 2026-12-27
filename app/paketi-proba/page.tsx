@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 type Profile = "client" | "contractor";
 type State = { profile: Profile; paid: boolean; sent: number; active: number; draft: boolean; planOpen: boolean; notice: string };
@@ -28,12 +29,12 @@ function step(s: State, action: Action): State {
 const plans = {
  client:{
   free:["Besplatan kalkulator, okvirni budžet i trajanje","Jedan aktivni upit izvođačima","Privatni planovi, poruke i pregled ponuda"],
-  paid:["Više istodobnih upita izvođačima","Budžet kupaonice po fazama: rad, materijal i rezerva","Checklista materijala i mjera te plan za izvoz"],
+  paid:["Dvije ponude uz izvornu stranicu i provjeru nejasnih stavki","Prilagođene faze i raspodjela budžeta za kupaonicu","Više istodobnih javnih upita u testnoj verziji"],
   name:"Premium", tagline:"Od okvirne procjene do plana po kojem možeš krenuti u radove."
  },
  contractor:{
   free:["Profil i pregled upita","3 poslane ponude mjesečno","Poruke, nacrti i već dogovoreni poslovi"],
-  paid:["30 poslanih ponuda mjesečno (probni limit)","Privatni predlošci ponuda i PDF","Pretvori prihvaćenu ponudu u plan radova po fazama"],
+  paid:["30 poslanih ponuda mjesečno (probni limit)","Ponovi posao pomoću kopije predloška","Preuzmi ogledni PDF bez promjene izvornog predloška"],
   name:"Pro", tagline:"Pošalji više ponuda i manje prepisuj."
  }
 };
@@ -50,16 +51,16 @@ export default function PackagesPreview() {
   <button type="button" aria-pressed={!contractor} onClick={()=>set(starts("client"))}>Renoviram dom</button>
  </div>
  <section className="cards" aria-label="Usporedba paketa">
-  <article><small>ZA POČETAK</small><h2>Besplatno <em>0 €</em></h2><ul>{p.free.map(f=><li key={f}>{f}</li>)}</ul></article>
+  <article><small>ZA POČETAK</small><h2>Free <em>0 €</em></h2><ul>{p.free.map(f=><li key={f}>{f}</li>)}</ul></article>
   <article className="paid"><small>PLAĆENI PAKET U PRIPREMI</small><h2>{p.name}</h2><p>{p.tagline}</p><ul>{p.paid.map(f=><li key={f}>{f}</li>)}</ul></article>
  </section>
  <section className="demo" aria-label="Isprobaj ograničenja">
   <small>ISPROBAJ U PRAKSI</small><h2>{contractor?"Slanje ponuda":"Moj projekt"}</h2>
-  <p>Paket u probi: <strong>{s.paid?p.name:"Besplatno"}</strong></p>
+  <p>Paket u probi: <strong>{s.paid?p.name:"Free"}</strong></p>
   {contractor ? <><p><strong>{s.sent} / {limit(s.paid)}</strong> poslanih ponuda ovaj mjesec.</p>{s.draft && <p>Nacrt ponude: obnova kupaonice.</p>}<button type="button" onClick={()=>act("send")}>Pošalji probnu ponudu</button></> :
    <><p>Aktivni upiti: <strong>{s.active}</strong>. Privatni planovi, zadaci, poruke i stare ponude ostaju dostupni.</p><div className="actions"><button type="button" onClick={()=>act("project")}>Dodaj probni upit</button><button type="button" onClick={()=>act("plan")}>Otvori detaljan plan</button></div></>}
   <button type="button" className="secondary" onClick={()=>act("upgrade")}>{s.paid?"Vrati besplatni paket":"Isprobaj "+p.name+" bez naplate"}</button>
-  <p role="status">{s.notice}</p>
+  <p role="status">{s.notice}</p><p><Link href={contractor?"/ponude-radionica":"/premium-projekt-proba"}>{contractor?"Isprobaj Pro radionicu":"Otvori ogledni Premium projekt"}</Link></p>
   {s.planOpen && <div className="example"><strong>Budžet po fazama: primjer kupaonice</strong><ul><li>Priprema i demontaža: 450 €</li><li>Instalacije: 900 €</li><li>Pločice i završni radovi: 1.050 €</li><li>Rezerva: 240 €. Odvoz provjeriti u ponudi.</li></ul></div>}
  </section>
  <footer>Ograničenja ne brišu postojeće podatke. Kupnja, cijena i uključivanje stvarnih ograničenja nisu dio ove probe.</footer>
