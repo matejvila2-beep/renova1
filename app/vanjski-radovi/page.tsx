@@ -4,6 +4,9 @@ import Link from "next/link";
 import {useState} from "react";
 
 const scope = ["Skela i zaštita okoline","Priprema i popravak podloge","Toplinska izolacija i završna obrada","Špalete i prozorske klupčice","Podnožje fasade (sokl)","Odvoz otpada"] as const;
+const systems = {eps:{name:"EPS 10–15 cm",min:45,max:75}, wool:{name:"Kamena vuna",min:60,max:120}} as const;
+const euro = new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR",maximumFractionDigits:2});
+function priceRange(qty:number,min:number,max:number){return euro.format(qty*min)+" – "+euro.format(qty*max);}
 const format = new Intl.NumberFormat("hr-HR",{maximumFractionDigits:2});
 function area(raw:string) {
  const value=raw.trim().replace(",",".");
@@ -13,6 +16,11 @@ function area(raw:string) {
 }
 export default function ExteriorWork(){
  const [gross,setGross]=useState(""),[openings,setOpenings]=useState("");
+ const [system,setSystem]=useState<keyof typeof systems>("eps");
+ const [billingArea,setBillingArea]=useState(""),[scaffoldArea,setScaffoldArea]=useState("");
+ const rate=systems[system], bill=area(billingArea), scaffold=area(scaffoldArea);
+ const envelope=bill!==null&&bill>0?priceRange(bill,rate.min,rate.max):null;
+ const scaffoldPrice=scaffold!==null&&scaffold>0?priceRange(scaffold,6,13):null;
  const [selected,setSelected]=useState<string[]>([]),[feedback,setFeedback]=useState("");
  const whole=area(gross), holes=openings.trim()?area(openings):0;
  const valid=whole!==null&&whole>0&&holes!==null&&holes<whole;
@@ -47,7 +55,20 @@ export default function ExteriorWork(){
    {scope.map(label=><label key={label} style={{display:"flex",alignItems:"center",gap:10,minHeight:44}}><input type="checkbox" checked={selected.includes(label)} onChange={e=>{const checked=e.target.checked;setSelected(old=>checked?[...old,label]:old.filter(s=>s!==label));setFeedback("");}}/>{label}</label>)}
    {brief&&<div className="field" style={{marginTop:16}}><label htmlFor="exterior-brief">Opis fasade za ponudu</label><textarea rows={7} id="exterior-brief" value={brief} readOnly/></div>}
    <button type="button" className="btn light" disabled={!brief} onClick={copy} style={{marginTop:12}}>Kopiraj opis fasade</button>
-   <p role="status">{feedback}</p><p className="muted">Ništa se ne šalje izvođaču i ne stvara se javni upit. Ovdje nema procjene cijene bez provjerenog izvora.</p>
+   <p role="status">{feedback}</p><p className="muted">Ništa se ne šalje izvođaču i ne stvara se javni upit. Raspon iz cjenika ispod nije dio kopiranog opisa.</p>
+  </section>
+  <section className="panel" style={{marginTop:16}} aria-labelledby="fasada-cijene">
+   <h2 id="fasada-cijene">3. Izračunaj orijentacijski budžet</h2>
+   <p className="muted">Koristi obračunsku površinu iz izmjere ili ponude. Za radnu simulaciju možeš prepisati neto površinu iz prvog koraka, ali izvođač može drukčije obračunati otvore.</p>
+   <div className="field"><label htmlFor="exterior-system">Vrsta fasade</label><select id="exterior-system" value={system} onChange={e=>setSystem(e.target.value==="wool"?"wool":"eps")}>{Object.entries(systems).map(([key,v])=><option key={key} value={key}>{v.name}</option>)}</select></div>
+   <p className="muted">{rate.min}–{rate.max} €/m² bez PDV-a. Rad i materijal za kompletan sustav, uključujući izolaciju i završnu žbuku. Skela nije uključena.</p>
+   <div className="field"><label htmlFor="exterior-billing">Obračunska površina fasade (m²)</label><input id="exterior-billing" type="text" inputMode="decimal" maxLength={8} value={billingArea} onChange={e=>setBillingArea(e.target.value)}/></div>
+   <p data-testid="exterior-envelope" aria-live="polite">{envelope?<strong>Fasadni sustav: {envelope} bez PDV-a</strong>:billingArea.trim()?"Upiši površinu veću od nule, do 10.000 m².":null}</p>
+   <div className="field"><label htmlFor="exterior-scaffold">Obračunska površina skele (m², neobavezno)</label><input id="exterior-scaffold" type="text" inputMode="decimal" maxLength={8} value={scaffoldArea} onChange={e=>setScaffoldArea(e.target.value)}/></div>
+   <p className="muted">Skela se mjeri zasebno. Cjenik navodi 6–13 €/m² za montažu i demontažu do 30 dana, do visine 10 m.</p>
+   <p data-testid="exterior-scaffold-price" aria-live="polite">{scaffoldPrice?<strong>Skela zasebno: {scaffoldPrice} bez PDV-a</strong>:scaffoldArea.trim()?"Upiši površinu veću od nule, do 10.000 m².":"Skela nije uračunata."}</p>
+   <p className="muted">Provjeri jesu li uključeni popravci podloge, klupčice, špalete, sokl i odvoz. Nisu uračunati u ovaj izračun.</p>
+   <p className="muted"><a href="https://id-lux.com/cjenik/">ID-Lux Project, objavljeni cjenik (kolovoz 2026.)</a>. Jedan izvor, ne tržišni prosjek, lokalna cijena ni ponuda izvođača.</p>
   </section>
   <section className="panel" style={{marginTop:16}} aria-labelledby="exterior-other"><h2 id="exterior-other">Još vanjskih radova</h2><p className="muted">Otvori pretragu aktivnih cjenika. Ako nema provjerene stavke za područje, kalkulator to prikazuje.</p>
     <div style={{display:"flex",flexWrap:"wrap",gap:8}}>{[["Fasada","fasad"],["Krov","krov"],["Oluci","oluk"],["Terasa","terasa"],["Popločenje dvorišta","oploč"]].map(([label,term])=><Link className="btn light" key={term} href={"/kalkulator?radovi="+encodeURIComponent(term)}>{label}</Link>)}</div>
