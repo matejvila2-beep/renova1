@@ -37,3 +37,20 @@ export function confirmedDifference(a:Offer,b:Offer,confirmed:boolean){
  if(!confirmed||a.blocks.length||b.blocks.length||a.total?.cents==null||b.total?.cents==null)return null;
  return {cheaper:a.total.cents===b.total.cents?null:a.total.cents<b.total.cents?"A":"B",cents:Math.abs(a.total.cents-b.total.cents)};
 }
+
+export function offerClarification(offer:Offer){
+ if(!offer.blocks.length)return null;
+ const questions=categories.flatMap(([id,label])=>{
+  const rows=offer.byCategory[id]??[];
+  if(rows.length===1&&rows[0].cents!==null)return [];
+  if(rows.some(r=>/nije ukljucen|izvan ponude/.test(fold(r.quote))))
+   return [label+": možete li tu stavku ponuditi zasebno i navesti cijenu s PDV-om?"];
+  if(rows.length>1)return [label+": možete li pojasniti koji redovi ulaze u konačnu cijenu i koje količine pokrivaju?"];
+  return [label+": je li uključeno i možete li navesti zasebnu cijenu?"];
+ });
+ if(offer.total?.vat!==true||offer.total.cents===null)
+  questions.push("Koji je konačan iznos za plaćanje? Navedite je li PDV uključen ili se ne obračunava.");
+ if(offer.blocks.some(x=>x.startsWith("Zbroj")))questions.push("Možete li poslati usklađen zbroj stavki i konačan iznos?");
+ if(offer.unknown.length||offer.blocks.some(x=>x.startsWith("Jedna")))questions.push("Možete li poslati čitljivu tablicu s količinama i iznosima po stavci?");
+ return ["Pozdrav, hvala na ponudi za kupaonicu. Prije odluke molim pojašnjenje:","",...questions.map((q,i)=>(i+1)+". "+q),"","Hvala!"].join("\n");
+}

@@ -1,7 +1,7 @@
 "use client";
 import {useRef,useState} from "react";
 import Link from "next/link";
-import {categories,confirmedDifference,readSimpleQuote} from "@/lib/bathroom-pdf-pair";
+import {categories,confirmedDifference,offerClarification,readSimpleQuote} from "@/lib/bathroom-pdf-pair";
 import {inspectBathroomPdf} from "@/lib/bathroom-pdf-local-preview";
 import styles from "../odluka-proba/report.module.css";
 import actions from "../provjera-ponude-proba/review.module.css";
@@ -14,10 +14,20 @@ const fixtures={
  B:["TEST PONUDA B","Demontaza: 480,00 EUR","Odvoz sute: 180,00 EUR","Vodovod: 1.020,00 EUR","Hidroizolacija: 470,00 EUR","Plocice: 1.430,00 EUR","Montaza sanitarija: 880,00 EUR","UKUPNO S PDV-om: 4.460,00 EUR"],
 };
 function ViewOffer({offer,side}:{offer:Offer;side:Side}){
+ const draft=offerClarification(offer);
+ const [copied,setCopied]=useState("");
+ async function copyDraft(){if(!draft)return;try{await navigator.clipboard.writeText(draft);setCopied("Nacrt je kopiran. Ništa nije poslano.");}catch{setCopied("Kopiranje nije dostupno. Tekst možeš označiti i kopirati ručno.");}}
  return <section className={styles.panel}><h2>Ponuda {side}</h2>
   {offer.blocks.length>0&&<div role="status"><strong>Za pregled</strong><ul>{offer.blocks.map(x=><li key={x}>{x}</li>)}</ul></div>}
   <dl>{categories.map(([id,label])=><div key={id}><dt><strong>{label}</strong></dt><dd>{offer.byCategory[id]?.map((row,i)=><p key={i}>Str. {row.page}: {row.quote}</p>)||"Nije pronađeno u PDF-u."}</dd></div>)}</dl>
   {offer.total&&<p><strong>Zbroj naveden u dokumentu</strong><br/>Str. {offer.total.page}: {offer.total.quote}</p>}
+  {draft&&<details><summary>Pitanja za izvođača · ponuda {side}</summary>
+   <p>Ovo je nacrt. Provjeri ga prije nego ga pošalješ.</p>
+   <label htmlFor={"clarify-"+side}>Nacrt poruke za ponudu {side}</label>
+   <textarea id={"clarify-"+side} value={draft} readOnly rows={8} style={{width:"100%",boxSizing:"border-box"}}/>
+   <div className={styles.selector}><button type="button" onClick={()=>void copyDraft()}>Kopiraj pitanja za ponudu {side}</button></div>
+   {copied&&<p role="status">{copied}</p>}
+  </details>}
   {offer.unknown.length>0&&<details><summary>Ostali nerazvrstani redovi</summary><ul>{offer.unknown.map((row,i)=><li key={i}>Str. {row.page}: {row.quote}</li>)}</ul></details>}
  </section>
 }

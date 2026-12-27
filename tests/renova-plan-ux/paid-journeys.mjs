@@ -31,5 +31,12 @@ try {
  await page.getByRole("button",{name:"Preuzmi ogledni PDF"}).click();
  const download=await wait;
  assert.equal(download.suggestedFilename(),"RENOVA-ponuda-DEMO-PRO.pdf");
- console.log("Verified mobile budget, reusable quote draft, demo PDF and automated accessibility checks.");
+ await page.goto(base+"/dvije-ponude-proba");
+ await page.getByRole("button",{name:"Probaj s nejasnim PDV-om i odvozom"}).click();
+ await page.getByText("Pitanja za izvođača · ponuda B",{exact:true}).click();
+ const draft=await page.getByLabel("Nacrt poruke za ponudu B",{exact:true}).inputValue();
+ assert(draft.includes("Odvoz šute: možete li tu stavku ponuditi zasebno"));
+ assert(draft.includes("je li PDV uključen ili se ne obračunava"));
+ await scan("Quote clarification");
+ console.log("Verified mobile budget, reusable quote draft, demo PDF, quote follow-up and accessibility.");
 }finally{await browser.close();}
