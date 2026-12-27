@@ -1,6 +1,7 @@
 import {maxPdfBytes} from "./bathroom-pdf-local-preview";
+import {withPreviewDeadline} from "./preview-deadline";
 export type ScanPage={number:number;url:string;text:string;confidence:number};
-export async function scanQuotePdf(file:Blob,report:(message:string)=>void):Promise<ScanPage[]>{
+export async function scanQuotePdf(file:Blob,report:(message:string)=>void,signal?:AbortSignal):Promise<ScanPage[]>{
  if(!file.size||file.size>maxPdfBytes)throw new Error("Odaberi PDF do 3 MB.");
  const bytes=new Uint8Array(await file.arrayBuffer());
  if(new TextDecoder().decode(bytes.subarray(0,5))!=="%PDF-")throw new Error("Ovo nije valjana PDF datoteka.");
@@ -21,14 +22,14 @@ export async function scanQuotePdf(file:Blob,report:(message:string)=>void):Prom
   report("Učitavam hrvatski paket za čitanje teksta…");
   const {createWorker}=await import("tesseract.js");
   const root=window.location.origin+"/renova-ocr/";
-  worker=await createWorker("hrv",1,{workerPath:root+"worker.min.js",corePath:root+"tesseract-core-lstm.wasm.js",langPath:root,workerBlobURL:false,cacheMethod:"none"});
+  worker=await withPreviewDeadline(createWorker("hrv",1,{workerPath:root+"worker.min.js",corePath:root+"tesseract-core-lstm.wasm.js",langPath:root,workerBlobURL:false,cacheMethod:"none"}),35000,late=>{void late.terminate().catch(()=>{});},signal);
   for(let i=1;i<=doc.numPages;i++){
    report("Čitam stranicu "+i+" od "+doc.numPages+"…");
    const vp=(await doc.getPage(i)).getViewport({scale:1});
-   const image=await renderPageAsImage(doc,i,{scale:Math.min(2.2,1650/Math.max(vp.width,vp.height))});
+   const image=await withPreviewDeadline(renderPageAsImage(doc,i,{scale:Math.min(2.2,1650/Math.max(vp.width,vp.height))}),17000,undefined,signal);
    if(typeof image==="string")throw new Error("Sken nije moguće prikazati.");
    const blob=new Blob([image],{type:"image/png"});
-   const {data}=await worker.recognize(blob);
+   const {data}=await withPreviewDeadline(worker.recognize(blob),25000,undefined,signal);
    pages.push({number:i,url:URL.createObjectURL(blob),text:data.text.slice(0,20000),confidence:data.confidence});
   }
   return pages;

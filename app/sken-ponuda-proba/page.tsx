@@ -6,22 +6,24 @@ import styles from "../odluka-proba/report.module.css";
 import ScanPriceReview from "./scan-price-review";
 export default function BathroomScanPreview(){
  const running=useRef(false);
+ const current=useRef<AbortController|null>(null);
  const mounted=useRef(true);
  const [busy,setBusy]=useState(false);
  const [status,setStatus]=useState("");
  const [error,setError]=useState("");
  const [pages,setPages]=useState<ScanPage[]>([]);
  const file=useRef<HTMLInputElement>(null);
- useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;current.current?.abort();};},[]);
  useEffect(()=>()=>{for(const p of pages)URL.revokeObjectURL(p.url);},[pages]);
  async function read(get:()=>Blob|Promise<Blob>){
-  if(running.current)return;running.current=true;setBusy(true);setError("");setPages([]);
+  if(running.current)return;running.current=true;
+  const controller=new AbortController();current.current=controller;setBusy(true);setError("");setPages([]);
   try{
-   const next=await scanQuotePdf(await get(),text=>{if(mounted.current)setStatus(text);});
+   const next=await scanQuotePdf(await get(),text=>{if(mounted.current)setStatus(text);},controller.signal);
    if(mounted.current){setPages(next);setStatus("Čitanje završeno. Provjeri svaki iznos na slici.");}
    else for(const p of next)URL.revokeObjectURL(p.url);
-  }catch(e){if(mounted.current){setStatus("");setError(e instanceof Error&&/^(Odaberi PDF|Ovo nije|PDF je|Proba skenova|Dimenzije|Sken nije)/.test(e.message)?e.message:"Čitanje skena nije uspjelo u ovom pregledniku.");}}
-  finally{running.current=false;if(mounted.current)setBusy(false);}
+  }catch(e){if(mounted.current){setStatus("");setError(e instanceof Error&&/^(Odaberi PDF|Ovo nije|PDF je|Proba skenova|Dimenzije|Sken nije|Čitanje je prekinuto|Čitanje traje predugo)/.test(e.message)?e.message:"Čitanje skena nije uspjelo u ovom pregledniku.");}}
+  finally{running.current=false;current.current=null;if(mounted.current)setBusy(false);}
  }
  function tryExample(){
   if(file.current)file.current.value="";
@@ -40,6 +42,7 @@ export default function BathroomScanPreview(){
   <section className={styles.panel}><h2>Odaberi izmišljeni sken</h2><p>PDF do 3 MB i dvije stranice. Prepoznati iznosi nisu provjereni i ne ulaze u usporedbu.</p>
    <label htmlFor="scan-quote">Sken u PDF-u</label>{" "}<input id="scan-quote" ref={file} type="file" accept=".pdf,application/pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)void read(()=>f);}}/>
    <div className={styles.selector}><button type="button" disabled={busy} onClick={tryExample}>Učitaj ogledni sken</button>
+    {busy&&<button type="button" onClick={()=>current.current?.abort()}>Prekini čitanje</button>}
     {!!pages.length&&<button type="button" disabled={busy} onClick={()=>{setPages([]);setStatus("Sken je maknut iz prikaza.");if(file.current)file.current.value="";}}>Ukloni sken</button>}
    </div>
    {status&&<p role="status">{status}</p>}{error&&<p role="alert">{error}</p>}
