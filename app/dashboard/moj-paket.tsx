@@ -13,10 +13,12 @@ export default function MojPaket({role,userId}:{role:RenovaRole;userId:string}){
  const subject=role+":"+userId;
  const [view,setView]=useState<AccountView>({subject,status:previewBuild?"checking":"not_ready",quota:null});
  const contractor=role==="contractor";
+ const [refresh,setRefresh]=useState(0);
  useEffect(()=>{
   if(!previewBuild)return;
   if(!window.location.hostname.endsWith(".vercel.app")){setView({subject,status:"not_ready",quota:null});return;}
   let active=true;
+  setView({subject,status:"checking",quota:null});
   const controller=new AbortController();
   const timeout=window.setTimeout(()=>{if(active)setView({subject,status:"unverified",quota:null});controller.abort();},3500);
   const read=async()=>{
@@ -28,14 +30,15 @@ export default function MojPaket({role,userId}:{role:RenovaRole;userId:string}){
     ]);
     if(!active||controller.signal.aborted)return;
     const status=resolveRenovaPackage(true,entitlement.data,entitlement.error);
-    const quota=allowance&&!allowance.error&&(status==="free"||status==="paid")?readQuoteAllowance(allowance.data):null;
+    const candidate=allowance&&!allowance.error&&(status==="free"||status==="paid")?readQuoteAllowance(allowance.data):null;
+    const quota=candidate&&candidate.limit===(status==="paid"?30:3)?candidate:null;
     setView({subject,status,quota});
    }catch{if(active&&!controller.signal.aborted)setView({subject,status:"unverified",quota:null});}
    finally{window.clearTimeout(timeout);}
   };
   void read();
   return()=>{active=false;controller.abort();window.clearTimeout(timeout);};
- },[contractor,subject]);
+ },[contractor,subject,refresh]);
  const current=view.subject===subject?view:{subject,status:previewBuild?"checking" as const:"not_ready" as const,quota:null};
  const paidName=contractor?"Pro":"Premium";
  const paid=current.status==="paid";
@@ -51,6 +54,7 @@ export default function MojPaket({role,userId}:{role:RenovaRole;userId:string}){
    current.status==="unverified"?"Paket nije potvrđen. Osnovni alati i prethodni rad ostaju dostupni.":
    paid?<strong>Trenutni paket: {paidName} · test</strong>:
    <strong>Trenutni paket: Free (besplatno)</strong>}</p>
+  {previewBuild&&current.status!=="not_ready"&&<button type="button" className="light" disabled={current.status==="checking"} onClick={()=>setRefresh(i=>i+1)}>Osvježi paket i limit</button>}
   {quota&&<div className={exhausted?"notice":undefined} aria-label="Mjesečni limit ponuda">
    <p><strong>{quota.used} / {quota.limit}</strong> poslanih ponuda ovaj mjesec. {describeQuoteAllowance(quota)}</p>
    <p className="muted">Brojač se obnavlja {resetDate.format(new Date(quota.resetsAt))}</p>
