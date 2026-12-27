@@ -34,11 +34,13 @@ export async function POST(request:Request){
    if(!response.ok)throw new Error("Stripe read failed");
    return response.json();
   };
-  const [account,offer]=await Promise.all([stripeGet("account"),stripeGet("prices/"+encodeURIComponent(price))]);
+  const [account,offer,tax]=await Promise.all([stripeGet("account"),stripeGet("prices/"+encodeURIComponent(price)),stripeGet("tax/settings")]);
   if(account?.id!=="acct_1UqxhZ0FKLUg3TJA"||offer?.id!==price||offer?.livemode!==false||
      offer?.active!==true||offer?.type!=="one_time"||offer?.currency!=="eur"||
      offer?.lookup_key!=="renova_client_premium_one_time_test"||!Number.isSafeInteger(offer?.unit_amount)||offer.unit_amount<=0)
      return respond(503,"Točna testna Premium cijena nije konfigurirana.");
+  if(tax?.livemode!==false||tax?.status!=="active"||!tax?.head_office?.address||
+     !["inclusive","exclusive"].includes(offer.tax_behavior))return respond(503,"Najprije dovrši postavke Stripe Taxa i porezni tretman testne cijene.");
   const writer=createClient(db,service,{auth:{persistSession:false,autoRefreshToken:false}});
   const reservation=await writer.rpc("reserve_renova_client_premium_checkout",{p_client:user.id}).maybeSingle();
   const attempt=reservation.data as {attempt_id?:string;expires_epoch?:number}|null;
@@ -46,7 +48,7 @@ export async function POST(request:Request){
     return respond(409,"Postojeći Premium pristup ili rezervacija nije dostupna.");
   const form=new URLSearchParams({mode:"payment",expires_at:String(attempt.expires_epoch),
    "payment_method_types[0]":"card","line_items[0][price]":price,"line_items[0][quantity]":"1",
-   "adaptive_pricing[enabled]":"false","metadata[renova_product]":"client_premium_sandbox",
+   "adaptive_pricing[enabled]":"false","automatic_tax[enabled]":"true",billing_address_collection:"required","metadata[renova_product]":"client_premium_sandbox",
    "metadata[supabase_user_id]":user.id,"metadata[renova_checkout_attempt]":attempt.attempt_id,
    "payment_intent_data[metadata][renova_product]":"client_premium_sandbox",
    "payment_intent_data[metadata][supabase_user_id]":user.id,client_reference_id:user.id,
