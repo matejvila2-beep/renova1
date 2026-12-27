@@ -63,3 +63,26 @@ begin
  return null;
 end $$;
 revoke all on function renova_private.enforce_project_limit_preview() from public,anon,authenticated;
+
+create table if not exists renova_private.client_premium_sandbox_reservations (
+ client_id uuid primary key references public.profiles(id),
+ attempt_id uuid not null default gen_random_uuid(),
+ expires_at timestamptz not null
+);
+alter table renova_private.client_premium_sandbox_reservations enable row level security;
+revoke all on renova_private.client_premium_sandbox_reservations from public,anon,authenticated;
+create or replace function public.reserve_renova_client_premium_checkout(p_client uuid)
+returns table(attempt_id uuid, expires_epoch bigint)
+language plpgsql security definer set search_path='' as $$
+begin
+ if p_client is null or not exists(select 1 from public.profiles p where p.id=p_client and p.role::text='client')
+ or renova_private.has_client_premium_sandbox(p_client) then return; end if;
+ return query insert into renova_private.client_premium_sandbox_reservations as r(client_id,expires_at)
+ values(p_client,date_trunc('second',now()+interval '60 minutes'))
+ on conflict(client_id) do update set
+ attempt_id=case when r.expires_at<=now() then gen_random_uuid() else r.attempt_id end,
+ expires_at=case when r.expires_at<=now() then excluded.expires_at else r.expires_at end
+ returning r.attempt_id, extract(epoch from r.expires_at)::bigint;
+end $$;
+revoke all on function public.reserve_renova_client_premium_checkout(uuid) from public,anon,authenticated;
+grant execute on function public.reserve_renova_client_premium_checkout(uuid) to service_role;
