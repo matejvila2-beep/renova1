@@ -1,0 +1,194 @@
+{
+  "pages": {
+    "A": [
+      [
+        "PONUDA A | IZMIŠLJENI TEST",
+        "",
+        "Demontaža postojećih obloga: 480,00 EUR",
+        "",
+        "Odvoz građevinske šute: 180,00 EUR",
+        "",
+        "Prespajanje dovoda i odvoda: 1.020,00 EUR"
+      ],
+      [
+        "Hidroizolacija mokre zone: 470,00 EUR",
+        "",
+        "Postava pločica: 1.730,00 EUR",
+        "",
+        "Montaža sanitarija: 980,00 EUR",
+        "",
+        "UKUPNO S PDV-om: 4.860,00 EUR"
+      ]
+    ],
+    "B": [
+      [
+        "PONUDA B | IZMIŠLJENI TEST",
+        "",
+        "Demontaža: 480,00 EUR",
+        "",
+        "Odvoz šute nije uključen.",
+        "",
+        "Dovod i odvod vode: 1.020,00 EUR",
+        "",
+        "Hidroizolacija prema dogovoru, nije obračunata u cijeni."
+      ],
+      [
+        "Keramičarski radovi: 1.980,00 EUR",
+        "",
+        "Montaža sanitarija: 980,00 EUR",
+        "",
+        "UKUPNO S PDV-om: 4.460,00 EUR",
+        "",
+        "Rok ponude: 30 dana."
+      ]
+    ],
+    "C": [
+      [
+        "PONUDA C | IZMIŠLJENI TEST",
+        "",
+        "Keramičarski radovi: 1.400,00 EUR",
+        "",
+        "Montaža sanitarija: 400,00 EUR",
+        "",
+        "UKUPNO BEZ PDV-a: 1.800,00 EUR"
+      ]
+    ],
+    "D": [
+      [
+        "PONUDA D | IZMIŠLJENI TEST",
+        "",
+        "Hidroizolacija: izvedba uključena u paket; iznos nije iskazan.",
+        "",
+        "Završno čišćenje: 60,00 EUR",
+        "",
+        "UKUPNO: 2.060,00 EUR",
+        "",
+        "Napomena: zajamčena je važenost ponude 14 dana."
+      ]
+    ]
+  },
+  "claims": {
+    "A": {
+      "demolition": [
+        1,
+        "Demontaža postojećih obloga: 480,00 EUR",
+        "priced",
+        48000
+      ],
+      "disposal": [
+        1,
+        "Odvoz građevinske šute: 180,00 EUR",
+        "priced",
+        18000
+      ],
+      "plumbing": [
+        1,
+        "Prespajanje dovoda i odvoda: 1.020,00 EUR",
+        "priced",
+        102000
+      ],
+      "waterproof": [
+        2,
+        "Hidroizolacija mokre zone: 470,00 EUR",
+        "priced",
+        47000
+      ],
+      "tiles": [
+        2,
+        "Postava pločica: 1.730,00 EUR",
+        "priced",
+        173000
+      ],
+      "fixtures": [
+        2,
+        "Montaža sanitarija: 980,00 EUR",
+        "priced",
+        98000
+      ],
+      "total": [
+        2,
+        "UKUPNO S PDV-om: 4.860,00 EUR",
+        "included_vat",
+        486000
+      ]
+    },
+    "B": {
+      "demolition": [
+        1,
+        "Demontaža: 480,00 EUR",
+        "priced",
+        48000
+      ],
+      "disposal": [
+        1,
+        "Odvoz šute nije uključen.",
+        "excluded",
+        null
+      ],
+      "plumbing": [
+        1,
+        "Dovod i odvod vode: 1.020,00 EUR",
+        "priced",
+        102000
+      ],
+      "waterproof": [
+        1,
+        "Hidroizolacija prema dogovoru, nije obračunata u cijeni.",
+        "excluded",
+        null
+      ],
+      "tiles": [
+        2,
+        "Keramičarski radovi: 1.980,00 EUR",
+        "priced",
+        198000
+      ],
+      "fixtures": [
+        2,
+        "Montaža sanitarija: 980,00 EUR",
+        "priced",
+        98000
+      ],
+      "total": [
+        3,
+        "UKUPNO S PDV-om: 4.460,00 EUR",
+        "included_vat",
+        446000
+      ]
+    },
+    "C": {
+      "tiles": [
+        1,
+        "Keramičarski radovi: 1.400,00 EUR",
+        "priced",
+        140000
+      ],
+      "fixtures": [
+        1,
+        "Montaža sanitarija: 400,00 EUR",
+        "priced",
+        40000
+      ],
+      "total": [
+        1,
+        "UKUPNO BEZ PDV-a: 1.800,00 EUR",
+        "excluded_vat",
+        180000
+      ]
+    },
+    "D": {
+      "waterproof": [
+        1,
+        "Hidroizolacija: izvedba uključena u paket; iznos nije iskazan.",
+        "included_unpriced",
+        null
+      ],
+      "total": [
+        2,
+        "UKUPNO: 2.060,00 EUR",
+        "unknown_vat",
+        206000
+      ]
+    }
+  }
+}
