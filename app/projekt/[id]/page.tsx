@@ -7,6 +7,7 @@ import {createClient} from "@/lib/supabase/client";
 import {parseProjectBudget} from "@/lib/project-form-numbers";
 import {readQuoteDecimal} from "@/lib/quote-decimal";
 import ExternalQuotePanel from "./external-quote-panel";
+import QuoteBlueprints from "./quote-blueprints";
 import OwnerProjectSummary from "../owner-project-summary";
 import {canSeeBathroomPremiumPreview} from "@/lib/project-premium-preview";
 import {summarizeProject} from "@/lib/project-overview";
@@ -454,6 +455,7 @@ export default function Projekt(){
    {quoteSaveError&&<p className="notice error" role="alert">{quoteSaveError}{quoteSaveError.startsWith("Dovrši javni profil")&&<> <Link href="/izvodac-profil">Otvori profil izvođača</Link></>}{quoteLimitReached&&<> <Link href="/pretplata?audience=contractor" target="_blank" rel="noopener noreferrer">Usporedi pakete (nova kartica)</Link></>}</p>}
    <p className="muted">Unesi radove, količine, jedinične cijene i uvjete ponude. Ukupni iznos izračunava se automatski iz tvojih stavki.</p>
    <form className="form" onSubmit={offer}>
+    <QuoteBlueprints key={id+":"+profile.id} contractorId={profile.id} disabled={quoteBusy} available={12-items.filter(i=>i.name.trim()||i.unitPrice.trim()).length} onAppend={lines=>{setItems(current=>{const kept=current.filter(item=>item.name.trim()||item.unitPrice.trim()||item.quantity!=="1"||item.unit!=="kom"||item.category!=="radovi"||item.vatRate!=="25"||!item.priceIncludesVat);if(kept.length+lines.length>12)return current;return [...kept,...lines.map(line=>({...newItem(),name:line.name,unit:line.unit,quantity:"",unitPrice:""}))];});}}/>
     <div className="field"><label>Stavke radova i materijala</label>
      <div style={{display:"grid",gap:10}}>
       {items.map((item,index)=><div key={item.key} className="panel" style={{padding:12}}>
