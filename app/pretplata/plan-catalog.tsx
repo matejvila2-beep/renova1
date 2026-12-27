@@ -111,6 +111,8 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
      <details><summary>Kada mogu kupiti Pro?</summary><p>Paket još nije u prodaji. Cijena, obnova i način otkazivanja bit će vidljivi prije plaćanja.</p></details>
     </>}
     {!contractor&&<details><summary>Moram li kupiti Premium za pokretanje projekta?</summary><p>Ne. Osnovno planiranje, slanje upita i pregled ponuda možeš koristiti bez plaćanja. Premium još nije u prodaji.</p></details>}
+    <details><summary>Što ostaje ako se vratim na Free?</summary><p>Prema probnim pravilima postojeće ponude, projekti, nacrti i poruke ostaju dostupni. Novi rad troši limit Free paketa; ništa se ne briše zbog prelaska. Stvarni limiti još nisu uključeni.</p></details>
+    {!contractor&&<details><summary>Šalje li proba moje ponude AI-ju?</summary><p>Ne. Čitanje PDF-a i fotografije u ovoj probi radi na uređaju. Iznose provjeravaš prema izvoru, a razlika se ne prikazuje ako stavke nisu usporedive.</p><Link href="/sken-ponuda-proba">Vidi primjer čitanja skena</Link></details>}
     <details><summary>Jesu li radovi uključeni u cijenu RENOVA-e?</summary><p>Ne. Opseg, cijenu i uvjete radova dogovaraš izravno s drugom stranom.</p></details>
    </section>
   </div>
