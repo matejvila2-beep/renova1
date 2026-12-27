@@ -73,6 +73,28 @@ const assert=require("node:assert/strict");
    await page.getByLabel("Opseg radova na krovu").selectOption("leak");
    assert.match(await page.getByLabel("Opis krova za ponudu").inputValue(),/treba potvrditi izmjerom/);
    assert.equal(await page.locator("body").evaluate(el=>el.scrollWidth<=window.innerWidth),true);
+   await page.getByRole("link",{name:"Vanjski radovi",exact:true}).click();
+   await page.getByRole("link",{name:"Planer popločenja dvorišta",exact:true}).click();
+   await page.getByRole("heading",{name:"Planer popločenja dvorišta",exact:true}).waitFor();
+   const yardArea=page.getByLabel("Izmjerena površina (m², neobavezno)");
+   await yardArea.fill("40,50");
+   assert.equal(await page.getByTestId("yard-price").count(),0);
+   await page.getByLabel("Opseg popločenja").selectOption("complete");
+   assert.match((await page.getByTestId("yard-price").textContent()).replace(/\s/g,""),/1\.?215,00€–2\.?349,00€/);
+   await page.getByRole("checkbox",{name:"Zatraži zasebnu stavku za odvodnju"}).check();
+   await page.getByLabel("Namjena površine (neobavezno)").selectOption("car");
+   await page.getByRole("button",{name:"Kopiraj opis popločenja"}).click();
+   await page.getByRole("status").filter({hasText:"Opis popločenja je kopiran."}).waitFor();
+   const yardCopy=await page.evaluate(()=>navigator.clipboard.readText());
+   assert.match(yardCopy,/40,5 m²/);
+   assert.match(yardCopy,/prilaz za vozila/);
+   assert.match(yardCopy,/odvodnju/);
+   assert.doesNotMatch(yardCopy,/€/);
+   await page.getByLabel("Opseg popločenja").selectOption("ready");
+   assert.equal(await page.getByTestId("yard-price").count(),0);
+   await yardArea.fill("0");
+   assert.equal(await page.getByRole("button",{name:"Kopiraj opis popločenja"}).isDisabled(),true);
+   assert.equal(await page.locator("body").evaluate(el=>el.scrollWidth<=window.innerWidth),true);
    await context.close();
   }
  } finally {await browser.close();}
