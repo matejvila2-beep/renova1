@@ -42,7 +42,7 @@ Ovo nije nalog za produkcijsku objavu ni uključivanje naplate.
 - Ako se testni povrat ili webhook ne može vezati za potvrđenu testnu kupnju, ne dodjeljuj pristup. Produkcijska kupnja i stvarni PDV nisu dio ove probe.
 
 ## Kandidat za zatvoreni pregled
-- [Jedan ulaz u ogledne pakete](https://renova-platform-p8a6kxigy-matejvila2-5394.vercel.app/pregled-paketa-proba) za vlasnika i probne korisnike. Ne koristiti stvarne ponude za probu.
+- [Jedan ulaz u ogledne pakete](https://renova-platform-8i11jfxi6-matejvila2-5394.vercel.app/pregled-paketa-proba) za vlasnika i probne korisnike. Ne koristiti stvarne ponude za probu.
 - 52132236904: stvarna testna baza odbija četvrtu Free ponudu, preglednik čuva unos i preuzima označenu kopiju. U bazi ne nastaje ponuda. Nakon uklanjanja probnog ograničenja potvrđen je redovan unos i prijem ponude u kontroliranom testu.
 - 52131179290 i 52131906676: pregled i izvoz oglednog plana, provjera skenova, uklanjanje jedne ponude i oporavak nakon nečitljivog PDF-a.
 - 52132420528: sandbox povratak nakon odustajanja ne potvrđuje uplatu; javni pregled ne prikazuje mogućnost naplate.
@@ -52,3 +52,8 @@ Za odluku o početku prodaje odvojiti sljedeće provjere:
 1. **Poslovno:** potvrditi tko prodaje RENOVA pakete, račun, porezni tretman i modele trajanja/otkazivanja. Jednokratni Stripe testni Checkout nije dokaz ponavljajuće Premium naplate.
 2. **Proizvod:** potvrditi granice i cijene prije nego se prikažu kao važeće. Ne tvrditi da Premium plan koristi AI ili tržišne cijene kada proba koristi proračun i pravila.
 3. **Objava:** provjeriti izolirani kandidat s nekoliko stvarnih testera koji koriste izmišljene dokumente. Tek zatim odvojeno odobriti objavu, pristup i eventualno uključivanje naplate.
+
+## Završna provjera (17:10)
+- 52135059579 · kombinirana proba: Chromium i WebKit, mobilni prikazi, tablet 768 px i računalo 1280 px, razdvojeni paketi, navigacija tipkovnicom te povratak na besplatan kalkulator ili projekt sa zastarjele poveznice. Ovo su simulirani prikazi; nisu provjereni fizički uređaji.
+- Na javnoj RENOVA-i početna, paketi, kalkulator i početak upita vraćaju 200. Probni ulaz i probni Premium plan nisu na javnoj domeni. Izravan rad u produkciji nije dio ove promjene.
+- Preporučeni prvi komercijalni slučaj: klijent s dvije ponude za kupaonicu najprije provjeri nedostaje li odvoz, PDV ili zajednički opseg. Mjeriti dolazi li do jasne odluke i bi li taj pregled platio prije dodavanja širokog “AI” obećanja.
