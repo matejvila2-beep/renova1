@@ -57,6 +57,7 @@ jobs:
           if [ -f app/pregled-paketa-proba/page.tsx ]; then
             test "$(curl -sS -o /dev/null -w '%{http_code}' "$APP_URL/pregled-paketa-proba")" = 404
           fi
+          if [ -f tests/dashboard-package/allowance.mjs ]; then node --experimental-strip-types tests/dashboard-package/allowance.mjs; fi
           for engine in chromium webkit; do
             export RENOVA_BROWSER="$engine"
             echo "Testing with $engine"
