@@ -34,12 +34,14 @@ function Pane({side,scope,onState}:{side:Side;scope:readonly ScanScopeItem[];onS
  const [status,setStatus]=useState("");
  const running=useRef<AbortController|null>(null);
  const mounted=useRef(true);
+ const currentScope=useRef(scope);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;running.current?.abort();};},[]);
  useEffect(()=>()=>{pages.forEach(p=>URL.revokeObjectURL(p.url));},[pages]);
  const sources=scanReviewSources(pages);
  const checked=verifyReviewedScan(sources,review,gross,scope);
  const fields=scanCompareFields.filter(item=>item.id==="total"||scope.some(id=>id===item.id));
  useEffect(()=>{
+  currentScope.current=scope;
   setReview(current=>Object.fromEntries(Object.entries(current).map(([id,line])=>[id,{...line,checked:false}])));
   setGross(false);
  },[scope]);
@@ -53,7 +55,7 @@ function Pane({side,scope,onState}:{side:Side;scope:readonly ScanScopeItem[];onS
    const newSources=scanReviewSources(next);
    setPages(next);setReview(suggestScanReview(next,newSources));setGross(false);onState(side,null);
    setStatus("Provjeri izvornu sliku i potvrdi ili ispravi svaku stavku.");
-  }catch{if(mounted.current){onState(side,checked.total);setStatus("Novo čitanje nije završeno. Prethodna provjera nije promijenjena.");}}
+  }catch{if(mounted.current){onState(side,currentScope.current===scope?checked.total:null);setStatus("Novo čitanje nije završeno. Prethodna provjera nije promijenjena.");}}
   finally{running.current=null;if(mounted.current)setBusy(false);}
  }
  return <section className={styles.panel+" "+compare.card} aria-label={"Sken ponude "+side}>
@@ -71,7 +73,7 @@ function Pane({side,scope,onState}:{side:Side;scope:readonly ScanScopeItem[];onS
      const row=review[id]??{source:"",amount:"",checked:false};
      const entry=sources.find(x=>x.key===row.source);
      const apply=(value:typeof row)=>update({...review,[id]:value});
-     return <fieldset key={id} className={actions.fieldset}>
+     return <fieldset key={id} className={actions.fieldset} disabled={busy}>
       <legend>{label}</legend>
       <label htmlFor={side+"-source-"+id}>Izvor: {label}</label>
       <select style={{textOverflow:"ellipsis"}} id={side+"-source-"+id} value={row.source} onChange={e=>{const found=sources.find(s=>s.key===e.target.value);apply({source:found?.key??"",amount:found?.suggest??"",checked:false});}}>
@@ -83,7 +85,7 @@ function Pane({side,scope,onState}:{side:Side;scope:readonly ScanScopeItem[];onS
       <label><input type="checkbox" checked={row.checked} disabled={!entry||toCents(row.amount)===null} onChange={e=>apply({...row,checked:e.target.checked})}/> Potvrdi prema slici</label>
      </fieldset>;
     })}
-    <label><input type="checkbox" checked={gross} onChange={e=>update(review,e.target.checked)}/> Potvrđujem da su iznosi konačni i s uključenim PDV-om.</label>
+    <label><input type="checkbox" checked={gross} disabled={busy} onChange={e=>update(review,e.target.checked)}/> Potvrđujem da su iznosi konačni i s uključenim PDV-om.</label>
     {checked.mismatch&&<p role="status"><strong>Zbroj stavki {money(checked.mismatch.subtotal)} nije jednak ukupnom iznosu {money(checked.mismatch.total)}.</strong> Razlika {money(checked.mismatch.difference)} znači da trebaš ponovno provjeriti iznose uz sliku.</p>}
     {checked.total!==null&&<p><a href="#rezultat-pregleda">Otvori rezultat usporedbe ↑</a></p>}
     {checked.blockers.length>0&&<ul>{checked.blockers.map(x=><li key={x}>{x}</li>)}</ul>}
