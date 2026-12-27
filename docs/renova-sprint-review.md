@@ -1,5 +1,5 @@
 # RENOVA sprint review
-This branch is for private review previews only. No go-live or new billing/limit configuration.
+This branch is for private review previews only. No go-live or new billing/limit configuration. Preview-only review entry: `/pregled-paketa-proba`.
 - Free, Pro and Premium comparison: `/pretplata?audience=client`.
 - Interactive package sample: `/paketi-proba`.
 - Premium bathroom project: `/premium-projekt-proba`.
