@@ -35,4 +35,5 @@ jobs:
           supabase start --exclude studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/renova-isolation.log" 2>&1
           cd "$root"
           cat tests/free-project/schema.sql tests/renova-plan-isolation/fixture.sql supabase/preview/quote-monthly-quota.sql supabase/preview/client-active-inquiry-limit.sql supabase/preview/client-premium-plan-access.sql tests/renova-plan-isolation/check.sql | docker exec -i supabase_db_renova-entitlement-isolation psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1
+          bash tests/renova-plan-isolation/concurrency.sh
           echo "Verified isolated Free/Pro offer quota, separate Premium grants and downgrade retention."
