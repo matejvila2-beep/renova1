@@ -1,15 +1,16 @@
 begin;
-insert into public.profiles(id,role) values
- ('00000000-0000-4000-8000-000000000011','client'),
- ('00000000-0000-4000-8000-000000000012','client'),
- ('00000000-0000-4000-8000-000000000021','contractor'),
- ('00000000-0000-4000-8000-000000000022','contractor');
+insert into auth.users(id,email,raw_user_meta_data) values
+ ('00000000-0000-4000-8000-000000000011','free-client@example.invalid','{"role":"client"}'),
+ ('00000000-0000-4000-8000-000000000012','premium-client@example.invalid','{"role":"client"}'),
+ ('00000000-0000-4000-8000-000000000021','free-contractor@example.invalid','{"role":"contractor"}'),
+ ('00000000-0000-4000-8000-000000000022','pro-contractor@example.invalid','{"role":"contractor"}');
 insert into renova_private.client_premium_preview_grants(client_id,expires_at) values
  ('00000000-0000-4000-8000-000000000012',now()+interval '1 month'),
  ('00000000-0000-4000-8000-000000000021',now()+interval '1 month');
-insert into public.contractor_subscriptions(contractor_id,plan,status,stripe_customer_id,stripe_subscription_id,current_period_start,current_period_end)
-values ('00000000-0000-4000-8000-000000000022','pro','active','cus_test_exact','sub_test_exact',now()-interval '1 day',now()+interval '1 month'),
- ('00000000-0000-4000-8000-000000000012','pro','active','cus_wrong_role','sub_wrong_role',now()-interval '1 day',now()+interval '1 month');
+insert into public.contractor_subscriptions(contractor_id,plan,billing_interval,status,stripe_customer_id,stripe_subscription_id,current_period_start,current_period_end)
+values ('00000000-0000-4000-8000-000000000022','pro','month','active','cus_test_exact','sub_test_exact',now()-interval '1 day',now()+interval '1 month'),
+ ('00000000-0000-4000-8000-000000000012','pro','month','active','cus_wrong_role','sub_wrong_role',now()-interval '1 day',now()+interval '1 month')
+on conflict (contractor_id) do update set plan=excluded.plan,billing_interval=excluded.billing_interval,status=excluded.status,stripe_customer_id=excluded.stripe_customer_id,stripe_subscription_id=excluded.stripe_subscription_id,current_period_start=excluded.current_period_start,current_period_end=excluded.current_period_end;
 insert into public.projects(id,client_id,title,property_type,city,area_m2,status)
 select md5('bill-fixture-'||i)::uuid,'00000000-0000-4000-8000-000000000012',
  'Izmišljeni upit '||i,'Kupaonica','Osijek',5,'open' from generate_series(1,32) i;
