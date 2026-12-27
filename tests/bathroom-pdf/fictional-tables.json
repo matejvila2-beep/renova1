@@ -1,0 +1,207 @@
+{
+  "pages": {
+    "S1": [
+      [
+        "TEST PONUDA S1",
+        "",
+        "Poz.       Opis radova                          Kol.      EUR/jed.        Ukupno EUR",
+        "01         Polaganje plocica                     18       26,50           477,00",
+        "",
+        "02         Hidroizolacija poda                   5        41,00           205,00",
+        "",
+        "03         Odvoz sute                           1        85,00           85,00",
+        "UKUPNO S PDV-om: 767,00 EUR"
+      ]
+    ],
+    "T2": [
+      [
+        "TEST PONUDA T2",
+        "",
+        "",
+        "",
+        "Poz.   Opis radova              Kol.   EUR/jed.   Ukupno EUR",
+        "",
+        "",
+        "01     Demontaza stare opreme   2      50,00      100,00",
+        "",
+        "",
+        "02     Montaža sanitarija       2      87,50      175,00"
+      ],
+      [
+        "TEST PONUDA T2",
+        "",
+        "",
+        "",
+        "Poz.      Opis radova           Kol.   EUR/jed.   Ukupno EUR",
+        "",
+        "",
+        "03        Hidroizolacija tuša   4      51,50      206,00",
+        "",
+        "",
+        "Odvoz otpada: nije uključen.",
+        "",
+        "UKUPNO BEZ PDV-a: 481,00 EUR"
+      ]
+    ],
+    "S3": [
+      [
+        "TEST PONUDA S3",
+        "",
+        "Poz.        Opis radova                            Kol.       EUR/jed.         Ukupno EUR",
+        "o1         Dovod i odvod vode                  2         120,00          240,00",
+        "",
+        "02          Montaza sanitarija                       2          76,00             15X,00",
+        "",
+        "03         Keramicarski radovi                  7         30,00           210,00",
+        "Hidroizolacija: prema dogovoru.",
+        "",
+        "UKUPNO: 602,00 EUR"
+      ]
+    ],
+    "T4": [
+      [
+        "TEST PONUDA T4",
+        "",
+        "",
+        "",
+        "Poz.      Opis radova                            Kol.   EUR/jed.   Ukupno EUR",
+        "",
+        "",
+        "01        Demontaža poda                         3      31,00      93,00",
+        "",
+        "",
+        "02        Demontaža zida                         6      17,50      105,00",
+        "",
+        "",
+        "03        Polaganje pločica                      6      33,00      189,00",
+        "",
+        "",
+        "Odvoz otpada: uključeno, cijena nije iskazana.",
+        "",
+        "UKUPNO S PDV-om: 387,00 EUR"
+      ]
+    ]
+  },
+  "claims": {
+    "S1": [
+      [
+        "tiles",
+        1,
+        "01 Polaganje plocica 18 26,50 477,00",
+        "priced",
+        47700
+      ],
+      [
+        "waterproof",
+        1,
+        "02 Hidroizolacija poda 5 41,00 205,00",
+        "priced",
+        20500
+      ],
+      [
+        "disposal",
+        1,
+        "03 Odvoz sute 1 85,00 85,00",
+        "priced",
+        8500
+      ],
+      [
+        "total",
+        1,
+        "UKUPNO S PDV-om: 767,00 EUR",
+        "included_vat",
+        76700
+      ]
+    ],
+    "T2": [
+      [
+        "demolition",
+        1,
+        "01 Demontaza stare opreme 2 50,00 100,00",
+        "priced",
+        10000
+      ],
+      [
+        "fixtures",
+        1,
+        "02 Montaža sanitarija 2 87,50 175,00",
+        "priced",
+        17500
+      ],
+      [
+        "waterproof",
+        2,
+        "03 Hidroizolacija tuša 4 51,50 206,00",
+        "priced",
+        20600
+      ],
+      [
+        "total",
+        2,
+        "UKUPNO BEZ PDV-a: 481,00 EUR",
+        "excluded_vat",
+        48100
+      ]
+    ],
+    "S3": [
+      [
+        "plumbing",
+        1,
+        "o1 Dovod i odvod vode 2 120,00 240,00",
+        "priced",
+        24000
+      ],
+      [
+        "fixtures",
+        1,
+        "02 Montaza sanitarija 2 76,00 15X,00",
+        "unreadable",
+        null
+      ],
+      [
+        "tiles",
+        1,
+        "03 Keramicarski radovi 7 30,00 210,00",
+        "priced",
+        21000
+      ],
+      [
+        "total",
+        1,
+        "UKUPNO: 602,00 EUR",
+        "unknown_vat",
+        60200
+      ]
+    ],
+    "T4": [
+      [
+        "demolition",
+        1,
+        "01 Demontaža poda 3 31,00 93,00",
+        "priced",
+        9300
+      ],
+      [
+        "demolition",
+        1,
+        "02 Demontaža zida 6 17,50 105,00",
+        "priced",
+        10500
+      ],
+      [
+        "tiles",
+        1,
+        "03 Polaganje pločica 6 33,00 189,00",
+        "priced",
+        18900
+      ],
+      [
+        "total",
+        1,
+        "UKUPNO S PDV-om: 387,00 EUR",
+        "included_vat",
+        38700
+      ]
+    ]
+  }
+}

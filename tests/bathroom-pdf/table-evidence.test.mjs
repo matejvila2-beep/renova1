@@ -1,0 +1,23 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {verifyQuoteTable as f} from "../../lib/bathroom-pdf-evidence.ts";
+const {pages,claims}=JSON.parse(readFileSync(new URL("./fictional-tables.json",import.meta.url),"utf8"));
+const all=Object.fromEntries(Object.keys(pages).map(d=>[d,f(pages[d],claims[d])]));
+assert.equal(Object.values(all).reduce((n,x)=>n+x.accepted.length,0),15);
+assert.equal(Object.values(all).reduce((n,x)=>n+x.review.length,0),4);
+assert.equal(all.S1.accepted.find(x=>x.field==="tiles").cents,47700);
+assert.equal(all.S1.canCompare,true);
+assert.equal(all.S3.accepted.find(x=>x.field==="fixtures").status,"unreadable");
+assert.equal(all.S3.accepted.find(x=>x.field==="fixtures").cents,null);
+assert.equal(all.T2.accepted.find(x=>x.field==="total").status,"excluded_vat");
+assert.equal(all.T4.accepted.filter(x=>x.field==="demolition").length,2);
+assert.equal(all.T4.review.length,2);
+assert.deepEqual(all.T4.rejected,["tiles"]); // 6 x 33 is not 189
+assert.equal(all.T2.review.length,1);
+assert.equal(all.S3.review.length,1);
+assert.equal(all.S3.canCompare||all.T2.canCompare||all.T4.canCompare,false);
+const bad=structuredClone(claims.S1);bad[0][4]=2650;
+const rejected=f(pages.S1,bad);assert.deepEqual(rejected.rejected,["tiles"]);assert.equal(rejected.canCompare,false);
+const invented=structuredClone(claims.S3);invented[1][4]=15200;
+assert(f(pages.S3,invented).rejected.includes("fixtures"));
+console.log("15 grounded rows; 3 missed lines flagged; 1 bad multiplication flagged; unreadable amount and unit-price substitution blocked.");
