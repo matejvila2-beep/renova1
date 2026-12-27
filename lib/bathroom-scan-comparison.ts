@@ -33,13 +33,12 @@ export function verifyReviewedScan(sources:readonly ScanSource[],review:ReviewSt
   used.add(source.key);checked.set(id,number);
  }
  const total=checked.get("total")??null;
- if(total!==null&&checked.size===scanCompareFields.length){
-  const parts=[...checked].reduce((sum,[id,cents])=>id==="total"?sum:sum+cents,0);
-  if(parts!==total)blockers.push("Potvrđeni zbroj stavki ne odgovara ukupnom iznosu.");
- }
+ const subtotal=total!==null&&checked.size===scanCompareFields.length?[...checked].reduce((sum,[id,cents])=>id==="total"?sum:sum+cents,0):null;
+ const mismatch=total!==null&&subtotal!==null&&subtotal!==total?{subtotal,total,difference:Math.abs(subtotal-total)}:null;
+ if(mismatch)blockers.push("Potvrđeni zbroj stavki ne odgovara ukupnom iznosu.");
  if(sources.some(source=>!used.has(source.key))&&checked.size===scanCompareFields.length)blockers.push("Postoji još redaka s iznosima koji nisu obuhvaćeni pregledom.");
  if(!confirmedGross)blockers.push("Potvrdi da su navedene cijene konačne i da uključuju PDV.");
- return {total:blockers.length===0?total:null,blockers,confirmed:checked.size};
+ return {total:blockers.length===0?total:null,blockers,confirmed:checked.size,mismatch};
 }
 export function decideReviewedScans(a:number|null,b:number|null,sameTerms:boolean){
  if(!sameTerms||a===null||b===null||!Number.isSafeInteger(a)||!Number.isSafeInteger(b)||a<0||b<0)return null;

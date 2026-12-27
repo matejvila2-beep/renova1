@@ -19,6 +19,7 @@ assert.equal(result(A,false),null);
 assert.equal(result(prep(b,true)),null);
 assert.equal(result(prep(b,false,true)),null);
 const changed=structuredClone(B);changed.reviewed.seal.amount="471,00";assert.equal(result(changed),null);
+assert.deepEqual(verifyReviewedScan(changed.evidence,changed.reviewed,true).mismatch,{subtotal:446100,total:446000,difference:100});
 changed.reviewed.seal.source=changed.reviewed.tile.source;assert.equal(result(changed),null);
 assert.equal(decideReviewedScans(result(A),result(B),false),null);
 assert.deepEqual(decideReviewedScans(result(A),result(B),true),{difference:40000,cheaper:"B"});

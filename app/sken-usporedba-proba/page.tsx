@@ -74,6 +74,7 @@ function Pane({side,onState}:{side:Side;onState:(side:Side,total:number|null)=>v
      </fieldset>;
     })}
     <label><input type="checkbox" checked={gross} onChange={e=>update(review,e.target.checked)}/> Potvrđujem da su iznosi konačni i s uključenim PDV-om.</label>
+    {checked.mismatch&&<p role="status"><strong>Zbroj stavki {money(checked.mismatch.subtotal)} nije jednak ukupnom iznosu {money(checked.mismatch.total)}.</strong> Razlika {money(checked.mismatch.difference)} znači da trebaš ponovno provjeriti iznose uz sliku.</p>}
     {checked.blockers.length>0&&<ul>{checked.blockers.map(x=><li key={x}>{x}</li>)}</ul>}
    </details>
   </>}
