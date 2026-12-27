@@ -56,13 +56,18 @@ async function registerClient(){
   const urls=[...html.matchAll(/href=["']([^"']+)["']/gi)].map(match=>new URL(match[1].replace(/&amp;/g,"&"),mail));
   const link=urls.find(url=>url.origin===api.origin&&url.pathname.endsWith("/auth/v1/verify"));
   assert.ok(link,"Use only the expected local confirmation link");
+  const callbackRedirect=page.waitForResponse(response=>
+   new URL(response.url()).origin===app.origin&&new URL(response.url()).pathname==="/auth/callback"&&response.status()===307);
   await page.goto(link.href);
   await page.waitForURL(url=>url.pathname==="/kalkulator"&&url.searchParams.get("potvrda")==="uspjeh",{timeout:15000});
   await expect(page.getByRole("heading",{name:/Kalkulator cijene i trajanja radova/})).toBeVisible();
+  const callbackCookies=await (await callbackRedirect).headersArray();
+  const hasSessionCookie=callbackCookies.some(h=>h.name.toLowerCase()==="set-cookie"&&/^sb-.+-auth-token(?:\.\d+)?=[^;]/.test(h.value));
+  assert.ok(hasSessionCookie,"Callback redirect must issue a session cookie (values never logged)");
   await page.getByRole("link",{name:"Moje renovacije",exact:true}).click();
   await page.waitForURL("**/dashboard");
+  await expect(page.getByRole("navigation",{name:"Brzi alati za renovaciju"})).toBeVisible({timeout:15000});
   const {user}=ok(await db.auth.signInWithPassword({email,password}),"Confirmed account signs in");
-  await expect(page.getByRole("navigation",{name:"Brzi alati za renovaciju"})).toBeVisible();
   console.log("PASS mobile: new client registers, Croatian confirmation arrives, signup is blocked until verified, confirmation opens calculator and signed-in dashboard.");
   return {id:user.id,email,password,db};
  } finally {await context.close();}
