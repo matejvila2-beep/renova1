@@ -22,3 +22,15 @@ Ovo nije nalog za produkcijsku objavu ni uključivanje naplate.
 - 52123309905: izolirani SQL limiti, odvojena prava i zadržavanje podataka nakon otkazivanja.
 - 52123906795 i 52124338446: mobilni Pro/Premium tokovi, demo PDF i nacrt pitanja.
 - 52124627253: javna Premium proba ne prikazuje testni Checkout.
+
+- 52125374887: dva istodobna slanja na zadnjem Free mjestu; prihvaćeno samo jedno.
+- 52125093116: prijavljeni vlasnik ogledne kupaonice vidi poveznicu; ostale uloge je ne vide i poveznica ne nosi podatke projekta.
+- 52128485892: nadzorna ploča učitava ispravnu ulogu i zadržava nacrt u prijavljenoj mobilnoj probi.
+- 52129726792: lokalni test pokrio obnavljanje, istek pretplate, prošli mjesec i isključeni Stripe način.
+- 52129842264: zajednički pregled i oba mobilna preglednika; test odvojenog limita, isteka brojača i putanje za klijente i izvođače.
+
+## Ručna provjera prije prve zatvorene bete
+- **Klijent:** započni oglednu kupaonicu, usporedi dvije ponude za isti opseg, namjerno ostavi nejasan PDV ili odvoz i potvrdi da nema usporedbe. Zatim otvori plan prema opsegu. Ne koristi stvarne dokumente u javnom pregledu.
+- **Izvođač:** u oglednoj radionici promijeni količinu u kopiji. Provjeri da se stari predložak nije promijenio i da je izvezeni PDF označen kao ogledni.
+- **Paketi:** promijeni ulogu na usporedbi i otvori probu limita. Potvrdi jasnu razliku između predloženih ograničenja i onoga što je danas aktivno.
+- **Privatnost:** potvrdi odvojeno uvjete za obradu pravih ponuda i stvarne razine pristupa. Pogledaj svaku grešku kao potencijalno blokirajuću; nemoj popunjavati nedefinirane cijene niti pretvarati probu u stvarnu naplatu da bi test prošao.
