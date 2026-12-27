@@ -67,7 +67,7 @@ try{
   const sql=(input)=>execFileSync("docker",["exec","-i","supabase_db_renova-quote-validation","psql","-X","-q","-U","postgres","-d","postgres","-v","ON_ERROR_STOP=1"],{input,encoding:"utf8"});
   sql("select renova_private.enable_quote_quota(); insert into renova_private.quote_monthly_usage(contractor_id,month_start,used) values ('"+contractor.user.id+"', date_trunc('month', now() at time zone 'Europe/Zagreb')::date, 3);");
   await submit.click();
-  await expect(page.getByRole("alert")).toContainText("Ponuda nije poslana");
+  await expect(page.locator("#sastavi-ponudu").getByRole("alert")).toContainText("Ponuda nije poslana");
   await expect(name).toHaveValue("Keramičarski radovi");
   await expect(quantity).toHaveValue("2,50");
   await expect(price).toHaveValue("15,50");
