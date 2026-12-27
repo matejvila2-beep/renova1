@@ -3,40 +3,59 @@
 import Link from "next/link";
 import {useEffect,useState} from "react";
 import {createClient} from "@/lib/supabase/client";
+import {readQuoteAllowance,resolveRenovaPackage,type QuoteAllowance,type RenovaPackageState,type RenovaRole} from "@/lib/renova-package-state";
 
-type Role="client"|"contractor";
-type Status="checking"|"free"|"unverified";
-
-export default function MojPaket({role,userId}:{role:Role;userId:string}){
- const [status,setStatus]=useState<Status>("checking");
+type AccountView={subject:string; status:RenovaPackageState; quota:QuoteAllowance|null};
+const previewBuild=process.env.NEXT_PUBLIC_RENOVA_PACKAGE_PREVIEW==="true" &&
+ process.env.NEXT_PUBLIC_SUPABASE_URL==="https://llpmfoudzefuxzowfaps.supabase.co";
+const resetDate=new Intl.DateTimeFormat("hr-HR",{timeZone:"Europe/Zagreb",dateStyle:"medium"});
+export default function MojPaket({role,userId}:{role:RenovaRole;userId:string}){
+ const subject=role+":"+userId;
+ const [view,setView]=useState<AccountView>({subject,status:previewBuild?"checking":"not_ready",quota:null});
  const contractor=role==="contractor";
  useEffect(()=>{
-  if(!contractor)return;
+  if(!previewBuild||!window.location.hostname.endsWith(".vercel.app"))return;
   let active=true;
   const controller=new AbortController();
-  const timeout=window.setTimeout(()=>{controller.abort();if(active)setStatus("unverified");},3500);
+  const timeout=window.setTimeout(()=>{if(active)setView({subject,status:"unverified",quota:null});controller.abort();},3500);
   const read=async()=>{
    try{
-    const {data,error}=await createClient().from("contractor_subscriptions")
-      .select("plan,status").eq("contractor_id",userId).abortSignal(controller.signal).maybeSingle();
-    if(active&&!controller.signal.aborted)setStatus(!error&&data?.plan==="free"&&data.status==="free"?"free":"unverified");
-   }catch{if(active&&!controller.signal.aborted)setStatus("unverified");}finally{window.clearTimeout(timeout);}
+    const db=createClient();
+    const [entitlement,allowance]=await Promise.all([
+     db.rpc(contractor?"has_contractor_pro":"has_client_premium_preview").abortSignal(controller.signal),
+     contractor?db.rpc("my_quote_quota").abortSignal(controller.signal):Promise.resolve(null),
+    ]);
+    if(!active||controller.signal.aborted)return;
+    const status=resolveRenovaPackage(true,entitlement.data,entitlement.error);
+    const quota=allowance&&!allowance.error&&(status==="free"||status==="paid")?readQuoteAllowance(allowance.data):null;
+    setView({subject,status,quota});
+   }catch{if(active&&!controller.signal.aborted)setView({subject,status:"unverified",quota:null});}
+   finally{window.clearTimeout(timeout);}
   };
   void read();
-  return()=>{active=false;window.clearTimeout(timeout);controller.abort();};
- },[contractor,userId]);
+  return()=>{active=false;controller.abort();window.clearTimeout(timeout);};
+ },[contractor,subject]);
+ const current=view.subject===subject?view:{subject,status:previewBuild?"checking" as const:"not_ready" as const,quota:null};
+ const paidName=contractor?"Pro":"Premium";
+ const paid=current.status==="paid";
+ const paidHref=contractor?"/ponude-radionica":"/kalkulator/premium-plan";
+ const catalog=contractor?"/pretplata?audience=contractor":"/pretplata?audience=client";
 
  return <section className="panel" aria-labelledby="dashboard-package" style={{marginBottom:16}}>
   <p className="eyebrow">{contractor?"ZA IZVOĐAČE":"ZA KLIJENTE"}</p>
   <h2 id="dashboard-package">Moj paket</h2>
-  {contractor&&<p role="status">{status==="checking"?"Provjeravamo paket na tvom računu…":status==="free"?<><strong>Trenutni paket: Besplatno</strong></>:"Ne možemo potvrditi koji je paket na tvom računu."}</p>}
-  <p><strong>{contractor&&status==="free"?"Što ti paket uključuje":"Dostupno bez pretplate"}</strong>{contractor?": javni profil, upiti, ručne ponude i poruke.":": planiranje projekta, upiti, pregled ponuda i praćenje radova."}</p>
+  <p role="status">{current.status==="checking"?"Provjeravamo paket na tvom računu…":
+   current.status==="unverified"?"Paket nije potvrđen. Osnovni alati i prethodni rad ostaju dostupni.":
+   paid?<strong>Trenutni paket: {paidName} · test</strong>:
+   <strong>Trenutni paket: Besplatno</strong>}</p>
+  {current.quota&&<p><strong>{current.quota.used} / {current.quota.limit}</strong> poslanih ponuda ovaj mjesec. Novi limit od {resetDate.format(new Date(current.quota.resetsAt))}</p>}
+  {paid?<Link className="btn lime" href={paidHref}>{contractor?"Otvori radionicu ponuda":"Otvori detaljni plan"}</Link>:
+   <p>{contractor?"Profil, pregled upita, ručne ponude i poruke.":"Kalkulator, privatni planovi, upiti i pregled ponuda."}</p>}
   <details>
-   <summary style={{cursor:"pointer",padding:"12px 0",fontWeight:650}}>{contractor?"Što donosi Pro?":"Što je planirano za Premium?"}</summary>
-   <p>{contractor?"Radionica za sastavljanje i ispis ponuda te privatni predlošci za ponovnu upotrebu stavki.":"Detaljniji kalkulator po fazama i izvoz procjene te planiranje renovacije uz spremljenu inspiraciju."}</p>
-   <p className="muted">{contractor?"Pro je u pripremi. Kupnja još nije dostupna.":"Premium za klijente je u planu. Kupnja nije dostupna."}</p>
-   {!contractor&&<p className="muted">AI plan renovacije trenutačno nije dostupan na korisničkim računima.</p>}
+   <summary style={{cursor:"pointer",padding:"12px 0",fontWeight:650}}>{paid?"Usporedi pakete":"Što dodaje "+paidName+"?"}</summary>
+   <p>{contractor?"Veći mjesečni limit slanja, predlošci ponuda i radionica za izvoz.":"Detaljni budžet kupaonice po fazama, popis materijala za provjeru i izvoz plana."}</p>
+   <p className="muted">{current.status==="not_ready"?"Plaćeni paketi još nisu u prodaji. Nova ograničenja nisu uključena.":"Ovo je probno okruženje i nema stvarne naplate."}</p>
+   <Link href={catalog}>Usporedi besplatni i plaćeni paket</Link>
   </details>
-  <Link className="btn light" href={contractor?"/pretplata":"/pretplata?audience=client"}>{contractor?"Prikaži pakete za izvođače":"Pogledaj dostupno za klijente"}</Link>
  </section>;
 }
