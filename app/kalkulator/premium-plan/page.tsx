@@ -2,6 +2,7 @@
 import Link from "next/link";
 import {useState,useRef,useEffect} from "react";
 import {createClient} from "@/lib/supabase/client";
+import {readTestCheckoutReturn} from "@/lib/renova-test-checkout-return";
 import {bathroomPlanScopes,type BathroomPlanScope,type PremiumBathroomPlan} from "@/lib/client-premium-bathroom";
 const eur=new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR"});
 const sandboxPortal=process.env.NEXT_PUBLIC_RENOVA_PACKAGE_PREVIEW==="true"&&process.env.NEXT_PUBLIC_SUPABASE_URL==="https://llpmfoudzefuxzowfaps.supabase.co";
@@ -38,13 +39,12 @@ export default function BathroomPremiumPlan(){
  }
  useEffect(()=>{
   if(!sandboxPortal||checkoutAttempted.current)return;
-  const query=new URLSearchParams(location.search);
-  if(query.get("test_checkout")!=="success")return;
-  const id=query.get("session_id");
-  if(id&&/^cs_test_[A-Za-z0-9]+$/.test(id)){
-   checkoutAttempted.current=true;
-   void billing("confirm-payment",id);
-  }
+  const returned=readTestCheckoutReturn(window.location.search);
+  if(returned.kind==="none")return;
+  checkoutAttempted.current=true;
+  if(returned.kind==="confirm"){void billing("confirm-payment",returned.id);return;}
+  setNotice(returned.kind==="cancel"?"Vratio/la si se iz testnog Checkouta bez stvarne naplate.":"Povratak iz testnog Checkouta nije potvrđen. Premium nije uključen ovom provjerom.");
+  history.replaceState(history.state,"",window.location.pathname);
   // The return only needs to be verified once per page visit.
   // eslint-disable-next-line react-hooks/exhaustive-deps
  },[]);

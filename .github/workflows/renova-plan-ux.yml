@@ -9,6 +9,8 @@ on:
       - 'app/pregled-paketa-proba/**'
       - 'app/api/client-premium/stripe-webhook/**'
       - 'lib/bounded-preview-bytes.ts'
+      - 'app/kalkulator/premium-plan/**'
+      - 'lib/renova-test-checkout-return.ts'
       - 'app/premium-projekt-proba/**'
       - 'app/ponude-radionica/**'
       - 'tests/renova-plan-ux/**'
@@ -61,6 +63,7 @@ jobs:
           fi
           if [ -f tests/dashboard-package/allowance.mjs ]; then node --experimental-strip-types tests/dashboard-package/allowance.mjs; fi
           if [ -f tests/renova-plan-ux/bounded-preview-bytes.mjs ]; then node --experimental-strip-types tests/renova-plan-ux/bounded-preview-bytes.mjs; fi
+          if [ -f tests/renova-plan-ux/test-checkout-return.mjs ]; then node --experimental-strip-types tests/renova-plan-ux/test-checkout-return.mjs; fi
           for engine in chromium webkit; do
             export RENOVA_BROWSER="$engine"
             echo "Testing with $engine"
