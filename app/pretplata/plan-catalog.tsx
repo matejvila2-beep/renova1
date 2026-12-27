@@ -80,7 +80,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
     </article>}
    </section>
    <section className="comparison" aria-labelledby="plan-comparison">
-    <h2 id="plan-comparison">Što konkretno dobivaš plaćanjem?</h2><p><Link href="/paketi-proba">Isprobaj limite bez naplate</Link></p>
+    <h2 id="plan-comparison">Što konkretno dobivaš plaćanjem?</h2><p><Link href={contractor ? "/paketi-proba" : "/paketi-proba?audience=client"}>Isprobaj limite bez naplate</Link></p>
     <p>{contractor ? "Plan za buduće pakete. Slanje ponuda trenutačno se ne mijenja." : "Premium je zamišljen za trenutak kad trebaš detalje prije kupnje materijala ili dogovora o radovima."}</p>
     {comparison[audience].map(([label, free, paid]) => (
      <article className="comparison-row" key={label}>

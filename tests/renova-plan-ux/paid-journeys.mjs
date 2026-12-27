@@ -16,12 +16,23 @@ try {
   assert(size.scroll<=size.offset+1,label+" overflows mobile "+JSON.stringify(size));
  }
  await page.goto(base+"/pretplata?audience=client");
+ await page.getByRole("link",{name:"Isprobaj limite bez naplate"}).click();
+ assert.equal(new URL(page.url()).searchParams.get("audience"),"client");
+ assert.equal(await page.getByRole("button",{name:"Renoviram dom"}).getAttribute("aria-pressed"),"true");
+ await page.getByRole("button",{name:"Isprobaj Premium bez naplate"}).waitFor();
+ await page.getByRole("link",{name:"Natrag na usporedbu paketa"}).click();
+ assert.equal(new URL(page.url()).searchParams.get("audience"),"client");
  await page.getByRole("link",{name:"Otvori ogledni Premium projekt"}).click();
  const budget=page.getByLabel("Primjer budžeta u eurima",{exact:true});
  await budget.fill("4500");await page.getByText(/prelazi budžet za 360,00/).waitFor();
  await budget.fill("4860");await page.getByText(/točno je na granici budžeta/).waitFor();
  await scan("Premium project");
  await page.goto(base+"/pretplata?audience=contractor");
+ await page.getByRole("link",{name:"Isprobaj limite bez naplate"}).click();
+ assert.equal(await page.getByRole("button",{name:"Izvodim radove"}).getAttribute("aria-pressed"),"true");
+ await page.getByRole("button",{name:"Isprobaj Pro bez naplate"}).waitFor();
+ await page.getByRole("link",{name:"Natrag na usporedbu paketa"}).click();
+ assert.equal(new URL(page.url()).pathname,"/pretplata");
  await page.getByRole("link",{name:"Isprobaj kopiranje predloška"}).click();
  await page.getByRole("button",{name:"Kopiraj: Keramika u kupaonici"}).click();
  await page.getByLabel("Količina (m²) · Polaganje pločica",{exact:true}).fill("8");

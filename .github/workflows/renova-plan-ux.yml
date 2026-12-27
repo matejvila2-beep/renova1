@@ -5,6 +5,8 @@ on:
   pull_request:
     paths:
       - 'app/pretplata/**'
+      - 'app/paketi-proba/**'
+      - 'app/pregled-paketa-proba/**'
       - 'app/premium-projekt-proba/**'
       - 'app/ponude-radionica/**'
       - 'tests/renova-plan-ux/**'
@@ -51,6 +53,9 @@ jobs:
           if [ -f tests/renova-plan-ux/pro-blueprints.mjs ]; then
             npx tsc --outDir "$RUNNER_TEMP/renova-pro-blueprint" --target ES2017 --lib esnext,dom --module commonjs --skipLibCheck --strict lib/contractor-quote-blueprints.ts
             RENOVA_TEST_PRO_BLUEPRINT_JS="$RUNNER_TEMP/renova-pro-blueprint/contractor-quote-blueprints.js" node tests/renova-plan-ux/pro-blueprints.mjs
+          fi
+          if [ -f app/pregled-paketa-proba/page.tsx ]; then
+            test "$(curl -sS -o /dev/null -w '%{http_code}' "$APP_URL/pregled-paketa-proba")" = 404
           fi
           for engine in chromium webkit; do
             export RENOVA_BROWSER="$engine"
