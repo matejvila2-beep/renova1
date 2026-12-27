@@ -22,7 +22,7 @@ export default function BathroomScanPreview(){
    const next=await scanQuotePdf(await get(),text=>{if(mounted.current)setStatus(text);},controller.signal);
    if(mounted.current){setPages(next);setStatus("Čitanje završeno. Provjeri svaki iznos na slici.");}
    else for(const p of next)URL.revokeObjectURL(p.url);
-  }catch(e){if(mounted.current){setStatus("");setError(e instanceof Error&&/^(Odaberi PDF|Ovo nije|PDF je|Proba skenova|Dimenzije|Sken nije|Čitanje je prekinuto|Čitanje traje predugo)/.test(e.message)?e.message:"Čitanje skena nije uspjelo u ovom pregledniku.");}}
+  }catch(e){if(mounted.current){if(file.current)file.current.value="";setStatus("");setError(e instanceof Error&&/^(Odaberi PDF|Ovo nije|PDF je|Proba skenova|Dimenzije|Sken nije|Čitanje je prekinuto|Čitanje traje predugo)/.test(e.message)?e.message:"Čitanje skena nije uspjelo u ovom pregledniku.");}}
   finally{running.current=false;current.current=null;if(mounted.current)setBusy(false);}
  }
  function tryExample(){
