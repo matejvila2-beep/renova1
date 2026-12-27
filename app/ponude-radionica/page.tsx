@@ -1,0 +1,48 @@
+"use client";
+import {useState} from "react";
+import Link from "next/link";
+import {contractorTemplates,createLocalDraft,lineCents,totalCents,type DraftLine,type Template} from "@/lib/contractor-workshop-preview";
+import styles from "../odluka-proba/report.module.css";
+import actions from "../provjera-ponude-proba/review.module.css";
+const euro=new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR"});
+const money=(cents:number)=>euro.format(cents/100);
+export default function ContractorWorkshopPreview(){
+ const [template,setTemplate]=useState<Template>("bathroom");
+ const [rows,setRows]=useState<DraftLine[]|null>(null);
+ const [notice,setNotice]=useState("");
+ const [pending,setPending]=useState<Template|null>(null);
+ const original=createLocalDraft(template);
+ const originalTotal=totalCents(original);
+ const draftTotal=rows?totalCents(rows):null;
+ function useTemplate(which:Template){
+  setTemplate(which);setRows(createLocalDraft(which));setPending(null);setNotice("Nova kopija je spremna. Izvorni predložak nije promijenjen.");
+ }
+ function request(which:Template){if(rows)setPending(which);else useTemplate(which);}
+ function edit(id:string,field:"quantity"|"rate",value:string){setRows(old=>old?.map(row=>row.id===id?{...row,[field]:value}:row)??null);}
+ return <main className={styles.main}>
+  <header className={styles.header}><small>RENOVA PRO · OGLEDNA RADIONICA</small><h1>Ne piši istu ponudu dvaput.</h1>
+   <p>Kreni od predloška i prilagodi kopiju novom poslu. Primjer ništa ne šalje ni sprema; iznosi su izmišljeni.</p></header>
+  <section className={styles.panel}>
+   <h2>Odaberi predložak</h2>
+   <div className={styles.selector}>{(Object.keys(contractorTemplates) as Template[]).map(id=><button type="button" key={id} onClick={()=>request(id)}>Kopiraj: {contractorTemplates[id].label}</button>)}</div>
+   {pending&&<div role="group" aria-label="Zamjena radne kopije"><p>Nova kopija zamijenit će samo radnu verziju. Izvornik ostaje isti.</p>
+    <div className={styles.selector}><button type="button" onClick={()=>setPending(null)}>Zadrži trenutačnu kopiju</button>
+    <button type="button" onClick={()=>useTemplate(pending)}>Zamijeni radnu kopiju</button></div></div>}
+   {notice&&<p role="status">{notice}</p>}
+  </section>
+  {rows&&<section className={styles.panel}><h2>Radna kopija: {contractorTemplates[template].label}</h2>
+   <p>Cijene u ovom primjeru već uključuju PDV.</p>
+   <div>{rows.map(row=><fieldset className={actions.fieldset} key={row.id}>
+     <legend>{row.label}</legend>
+     <label htmlFor={"qty-"+row.id}>Količina ({row.unit}) · {row.label}</label>
+     <input id={"qty-"+row.id} inputMode="decimal" maxLength={6} value={row.quantity} onChange={e=>edit(row.id,"quantity",e.target.value)}/>
+     <label htmlFor={"rate-"+row.id}>Cijena po jedinici (€) · {row.label}</label>
+     <input id={"rate-"+row.id} inputMode="decimal" maxLength={10} value={row.rate} onChange={e=>edit(row.id,"rate",e.target.value)}/>
+     <p>{lineCents(row)===null?"Provjeri količinu i cijenu.":money(lineCents(row)!)}</p>
+   </fieldset>)}</div>
+   <p role="status">{draftTotal===null?"Ukupno se ne može izračunati dok ne ispraviš označene stavke.":"Ukupno u kopiji: "+money(draftTotal)}</p>
+   <p>Izvorni predložak ostaje {originalTotal===null?"bez iznosa":money(originalTotal)}.</p>
+  </section>}
+  <footer><Link href="/pretplata?audience=contractor">Vidi plan Pro za izvođače →</Link></footer>
+ </main>
+}

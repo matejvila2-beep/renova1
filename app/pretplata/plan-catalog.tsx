@@ -68,7 +68,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
      <p>Plan je da do 3 ponude mjesečno možeš poslati besplatno. Ako redovito šalješ više, Pro će nuditi veći mjesečni limit.</p>
      <ul><li>30 poslanih ponuda mjesečno u testnoj verziji</li><li>Spremljeni predlošci kao dodatak, da ne prepisuješ iste stavke</li><li>Ti provjeravaš i šalješ ponudu. Ništa se ne šalje samo.</li></ul>
      <p className="launch-note"><strong>Ograničenje još ne vrijedi.</strong> Broj za prodaju i cijena bit će potvrđeni prije otvaranja kupnje.</p>
-     <a className="btn lime" href="#primjer-predloska">Pogledaj primjer predloška</a>
+     <Link className="btn lime" href="/ponude-radionica">Isprobaj kopiranje predloška</Link>
     </article>}
     {!contractor && <article className="tier pro" aria-labelledby="plan-client-premium-title">
      <p className="kicker">PREMIUM ZA KLIJENTE · U PRIPREMI</p>
