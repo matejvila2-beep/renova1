@@ -41,11 +41,17 @@ try {
    await expect(form.getByRole("heading",{name:"Preostali koraci"})).toBeVisible();
    await expect(form.getByText(/50,00.*60,00/)).toBeVisible();
    await expect(form.getByRole("link",{name:"Izvor",exact:true})).toHaveAttribute("href","https://fixture.invalid/removal");
+   await form.getByLabel("Radovi").selectOption("roof");
+   const roofPost=page.waitForResponse(r=>r.url()===app+endpoint&&r.request().method()==="POST");
+   await button.click();assert.equal((await roofPost).status(),200);
+   await expect(form.getByText("Dogovori pregled pokrova i stanja postojeće konstrukcije.")).toBeVisible();
+   await expect(form.getByText("Koja se površina obračunava i kako se potvrđuje izmjera?")).toBeVisible();
+   await expect(form.getByRole("heading",{name:"Orijentacijske stavke, ne cijena cijelog projekta"})).toHaveCount(0);
    const malformed=await page.evaluate(async url=>{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({preset:"bath-complex",areaM2:5,completed:0})});return [r.status,await r.json()];},endpoint);
    assert.deepEqual(malformed,[503,{status:"unavailable"}]);
   }else{
    await expect(button).toHaveCount(0);
-   const denied=await page.evaluate(async url=>{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({preset:"bath-standard",areaM2:5,completed:0})});return [r.status,await r.json()];},endpoint);
+   const denied=await page.evaluate(async url=>{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({exterior:"facade",completed:0,detailsKnown:false})});return [r.status,await r.json()];},endpoint);
    assert.deepEqual(denied,[403,{status:"locked"}]);
   }
  }

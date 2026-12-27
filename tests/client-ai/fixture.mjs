@@ -15,7 +15,7 @@ createServer(async(req,res)=>{
   assert.deepEqual(Object.keys(context).sort(),["questionIds","remaining","scenario"]);
   assert.ok(context.remaining.every(v=>/^[a-z]+$/.test(v)));
   const content=JSON.stringify(context.scenario==="bath-complex"
-    ? {order:context.remaining,questions:["coverage"],price:999} : {order:context.remaining,questions:["inspection","coverage"]});
+    ? {order:context.remaining,questions:["coverage"],price:999} : ["facade","roof"].includes(context.scenario)?{order:context.remaining,questions:context.questionIds.slice(0,2)}:{order:context.remaining,questions:["inspection","coverage"]});
   const out=JSON.stringify({id:"synthetic",object:"chat.completion",created:1,model:x.model,
    choices:[{index:0,finish_reason:"stop",message:{role:"assistant",content}}],
    usage:{prompt_tokens:20,completion_tokens:10,total_tokens:30}});

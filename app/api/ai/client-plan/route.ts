@@ -69,6 +69,16 @@ export async function POST(request:Request){
  if(request.headers.get("origin")!==access.origin)return json("locked",403);
  const raw=await smallJson(request);
  try{
+  if(raw&&typeof raw==="object"&&Object.hasOwn(raw,"exterior")){
+   // Exterior planner is limited to the disposable fixture until a real quota is approved.
+   if(access.mode!=="loopback")return json("unavailable",503);
+   const {parseExteriorPlan,exteriorContext,validateExteriorAdvice}=await import("@/lib/client-ai-exterior.server");
+   const exterior=parseExteriorPlan(raw);
+   if(!exterior)return json("invalid",400);
+   const {choosePlanningAdvice}=await import("@/lib/client-ai-gateway.server");
+   const planning=validateExteriorAdvice(await choosePlanningAdvice(exteriorContext(exterior),"loopback"),exterior);
+   return planning?NextResponse.json({status:"ready",estimate:{phases:[]},planning,mode:"fixture"},{headers}):json("unavailable",503);
+  }
   const {parseClientPlan}=await import("@/lib/client-ai-plan.server");
   const input=parseClientPlan(raw);
   if(!input)return json("invalid",400);
