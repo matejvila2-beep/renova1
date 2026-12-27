@@ -34,3 +34,9 @@ Ovo nije nalog za produkcijsku objavu ni uključivanje naplate.
 - **Izvođač:** u oglednoj radionici promijeni količinu u kopiji. Provjeri da se stari predložak nije promijenio i da je izvezeni PDF označen kao ogledni.
 - **Paketi:** promijeni ulogu na usporedbi i otvori probu limita. Potvrdi jasnu razliku između predloženih ograničenja i onoga što je danas aktivno.
 - **Privatnost:** potvrdi odvojeno uvjete za obradu pravih ponuda i stvarne razine pristupa. Pogledaj svaku grešku kao potencijalno blokirajuću; nemoj popunjavati nedefinirane cijene niti pretvarati probu u stvarnu naplatu da bi test prošao.
+
+## Što učiniti kad funkcija ne radi
+- Kada se testni limit i prikaz paketa ne slažu, ne prikazuj neprovjeren preostali broj. Ponovno učitaj prava; nove kvote izvan testnog okruženja ostaju isključene.
+- Ako je ponuda odbijena na limitu, ne tretiraj lokalnu presliku kao poslan dokument. Korisnik mora sam preuzeti kopiju, a postojanje ponude provjeri u bazi, ne prema obavijesti.
+- Ako je zamjenski PDF nečitljiv, prethodni dokument ostaje dostupno ogledno dokazno gradivo. Prijašnji rezultat više nije potvrđen. Za uklonjeni dokument resetiraj ukupni iznos, potvrde i opciju izvoza usporedbe.
+- Ako se testni povrat ili webhook ne može vezati za potvrđenu testnu kupnju, ne dodjeljuj pristup. Produkcijska kupnja i stvarni PDV nisu dio ove probe.
