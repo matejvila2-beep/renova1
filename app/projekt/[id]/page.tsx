@@ -31,6 +31,8 @@ export default function Projekt(){
  const [retryCount,setRetryCount]=useState(0);
  const [quoteDecision,setQuoteDecision]=useState<string|null>(null);
  const [messageBusy,setMessageBusy]=useState(false);
+ const [chatRefreshing,setChatRefreshing]=useState(false);
+ const [chatRefreshNotice,setChatRefreshNotice]=useState("");
  const [profile,setProfile]=useState<any>(null);
  const [quotes,setQuotes]=useState<Quote[]>([]);
  const [interests,setInterests]=useState<ContractorInterest[]>([]);
@@ -330,6 +332,17 @@ export default function Projekt(){
   <p class="footer">Izvještaj je generiran iz podataka evidentiranih u RENOVA DOM-u. Priloženi računi otvaraju se putem privatnih poveznica koje su vremenski ograničene.</p><div class="no-print" style="margin-top:24px"><button onclick="window.print()">Ispis / Spremi kao PDF</button></div><script>window.onload=()=>setTimeout(()=>window.print(),300)</script></body></html>`);
   popup.document.close();
  }
+ async function refreshConversation(showNotice=false){
+  if(!canUseConversation||chatRefreshing||messageBusy)return;
+  setChatRefreshing(true);
+  setChatRefreshNotice("");
+  try{
+   await load();
+   if(showNotice)setChatRefreshNotice("Razgovor je osvježen.");
+  }catch{
+   setChatRefreshNotice("Ne mogu osvježiti razgovor. Prethodne poruke i tvoj unos nisu promijenjeni.");
+  }finally{setChatRefreshing(false);}
+ }
  async function postMessage(e:React.FormEvent){
   e.preventDefault();if(messageBusy||!msg.trim())return;
   setError("");setSuccess("");setMessageBusy(true);
@@ -388,7 +401,7 @@ export default function Projekt(){
  return <main className="page"><div className="wrap">
   <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><Link href="/dashboard">← Moje renovacije</Link></nav>
   <header className="pagehead"><div className="eyebrow">{project.city} · {project.property_type}</div><h1>{project.title}</h1><p className="muted">{project.area_m2} m² · {projectStatusLabel} · {project.progress_percent}% dovršeno</p><div className="progress"><span style={{width:project.progress_percent+"%"}}/></div></header>
-  {canUseConversation&&<nav aria-label="Brzi pristup razgovoru" style={{marginBottom:16}}><a className="btn light" href="#razgovor">Otvori razgovor →</a></nav>}
+  {canUseConversation&&<nav aria-label="Brzi pristup razgovoru" style={{marginBottom:16}}><a className="btn light" href="#razgovor" onClick={()=>void refreshConversation()}>Otvori razgovor →</a></nav>}
   {error&&<div role="alert" className="notice error" style={{marginBottom:14}}>{error}</div>}{success&&<div role="status" className="notice" style={{marginBottom:14}}>{success}</div>}
   {next&&<section aria-labelledby="sljedeci-korak" className="panel" style={{marginBottom:16,borderLeft:"4px solid #34764d",display:"flex",gap:14,flexWrap:"wrap",alignItems:"center",justifyContent:"space-between"}}>
    <div style={{flex:"1 1 16rem",minWidth:0}}><span className="eyebrow">{next.label} · SLJEDEĆI KORAK</span><h2 id="sljedeci-korak" style={{margin:"6px 0"}}>{next.title}</h2><p className="muted" style={{margin:0}}>{next.description}</p></div>
@@ -517,6 +530,6 @@ export default function Projekt(){
   {client&&project.status!=="cancelled"&&quotes.some(q=>q.status==="accepted")&&<section className="section" id="zavrsetak"><h2>Završetak posla i recenzija</h2><div className="panel">
    {project.status!=="completed"?<><p className="muted">Kad izvođač završi dogovorene radove, označi projekt dovršenim. Nakon toga možeš ostaviti ocjenu i recenziju koja će biti prikazana na javnom profilu izvođača.</p><button type="button" onClick={markProjectCompleted}>Označi posao dovršenim</button></>:review?<><strong>Hvala na recenziji!</strong><p className="muted">Tvoja ocjena: {"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</p>{review.comment&&<p>{review.comment}</p>}</>:<form className="form" onSubmit={submitReview}><p>Kako si zadovoljan/na izvedenim radovima?</p><div className="field"><label>Ocjena</label><select value={reviewRating} onChange={e=>setReviewRating(e.target.value)}><option value="5">5 – Odlično</option><option value="4">4 – Vrlo dobro</option><option value="3">3 – Dobro</option><option value="2">2 – Loše</option><option value="1">1 – Vrlo loše</option></select></div><div className="field"><label>Recenzija (neobavezno)</label><textarea maxLength={1500} rows={4} value={reviewComment} onChange={e=>setReviewComment(e.target.value)} placeholder="Opiši iskustvo s izvođačem…"/></div><button disabled={reviewBusy}>{reviewBusy?"Objavljujem…":"Objavi recenziju"}</button></form>}
   </div></section>}
-  <section className="section" id="razgovor" aria-labelledby="razgovor-naslov"><h2 id="razgovor-naslov">Razgovor</h2><div className="panel"><div className="list">{messages.map(m=><article className="item" key={m.id} style={{alignItems:"flex-start",background:m.sender_id===profile?.id?"#f1f5ed":"#fff",borderColor:m.sender_id===profile?.id?"#dce8d3":"var(--line)"}}><div style={{width:"100%",minWidth:0}}><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:7}}><strong>{m.sender_id===profile?.id?"Ti":profile?.role==="contractor"?"Klijent":"Izvođač"}</strong><small className="muted">{new Date(m.created_at).toLocaleString("hr-HR")}</small></div><p style={{margin:0,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{m.body}</p></div></article>)}</div>{canUseConversation?<form className="form" style={{marginTop:18}} onSubmit={postMessage}>{messages.length===0&&<p className="muted">Još nema spremljenih poruka.</p>}{profile?.role==="contractor"&&project.status==="open"&&!ownQuote&&<div><button type="button" className="light" disabled={messageBusy||!!msg.trim()} onClick={()=>{setMsg("Hvala na upitu! Trenutačno ne mogu preuzeti ovaj posao.");document.getElementById("project-message")?.focus();}}>Ne mogu preuzeti posao</button><p className="muted">Umetni predložak odgovora. Možeš ga urediti prije slanja.</p></div>}<div className="field"><label htmlFor="project-message">Poruka</label><textarea id="project-message" required maxLength={5000} value={msg} onChange={e=>setMsg(e.target.value)}/></div><button disabled={messageBusy||!msg.trim()}>{messageBusy?"Spremam…":"Pošalji poruku"}</button></form>:<p className="muted" style={{marginTop:14}}>Razgovor je dostupan klijentu i izvođačima koji su uključeni u projekt.</p>}</div></section>
+  <section className="section" id="razgovor" aria-labelledby="razgovor-naslov"><h2 id="razgovor-naslov">Razgovor</h2><div className="panel">{canUseConversation&&<div style={{marginBottom:12}}><button type="button" className="light" onClick={()=>void refreshConversation(true)} disabled={chatRefreshing||messageBusy}>{chatRefreshing?"Osvježavam…":"Osvježi razgovor"}</button>{chatRefreshNotice&&<p role="status" className="muted">{chatRefreshNotice}</p>}</div>}<div className="list">{messages.map(m=><article className="item" key={m.id} style={{alignItems:"flex-start",background:m.sender_id===profile?.id?"#f1f5ed":"#fff",borderColor:m.sender_id===profile?.id?"#dce8d3":"var(--line)"}}><div style={{width:"100%",minWidth:0}}><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:7}}><strong>{m.sender_id===profile?.id?"Ti":profile?.role==="contractor"?"Klijent":"Izvođač"}</strong><small className="muted">{new Date(m.created_at).toLocaleString("hr-HR")}</small></div><p style={{margin:0,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{m.body}</p></div></article>)}</div>{canUseConversation?<form className="form" style={{marginTop:18}} onSubmit={postMessage}>{messages.length===0&&<p className="muted">Još nema spremljenih poruka.</p>}{profile?.role==="contractor"&&project.status==="open"&&!ownQuote&&<div><button type="button" className="light" disabled={messageBusy||!!msg.trim()} onClick={()=>{setMsg("Hvala na upitu! Trenutačno ne mogu preuzeti ovaj posao.");document.getElementById("project-message")?.focus();}}>Ne mogu preuzeti posao</button><p className="muted">Umetni predložak odgovora. Možeš ga urediti prije slanja.</p></div>}<div className="field"><label htmlFor="project-message">Poruka</label><textarea id="project-message" required maxLength={5000} value={msg} onChange={e=>setMsg(e.target.value)}/></div><button disabled={messageBusy||chatRefreshing||!msg.trim()}>{messageBusy?"Spremam…":"Pošalji poruku"}</button></form>:<p className="muted" style={{marginTop:14}}>Razgovor je dostupan klijentu i izvođačima koji su uključeni u projekt.</p>}</div></section>
  </div></main>;
 }

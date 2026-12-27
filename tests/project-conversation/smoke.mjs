@@ -260,8 +260,16 @@ try{
  assert.equal(ok(await contractor.db.from("notifications").select("id").eq("project_id",pilotId).eq("notification_type","quote_accepted"),"One acceptance notification").length,1);
  await client.goto(app.origin+pilotPath+"#razgovor");
  await send(client,"Potvrđujem dogovor za ovu probnu kupaonicu.");
- await worker.goto(app.origin+pilotPath+"#razgovor");
- await expect(conversation(worker).getByText("Potvrđujem dogovor za ovu probnu kupaonicu.",{exact:true})).toBeVisible();
+ // Worker is still on this project; activating the same-page shortcut must fetch current rows.
+ await worker.getByRole("navigation",{name:"Brzi pristup razgovoru"}).getByRole("link",{name:/Otvori razgovor/}).click();
+ await expect(worker).toHaveURL(app.origin+pilotPath+"#razgovor");
+ const workerChat=conversation(worker);
+ await expect(workerChat.getByText("Potvrđujem dogovor za ovu probnu kupaonicu.",{exact:true})).toBeVisible({timeout:15000});
+ const draftReply=workerChat.getByLabel("Poruka",{exact:true});
+ await draftReply.fill("Ovo je još nacrt.");
+ await workerChat.getByRole("button",{name:"Osvježi razgovor",exact:true}).click();
+ await expect(workerChat.getByText("Razgovor je osvježen.",{exact:true})).toBeVisible();
+ await expect(draftReply).toHaveValue("Ovo je još nacrt.");
  await send(worker,"Hvala, zaprimio sam potvrdu.");
  const secondDecision=await owner.db.from("quotes").update({status:"accepted"}).eq("id",winner.id).eq("status","sent").select("id");
  assert.equal(ok(secondDecision,"Finished decision cannot apply twice").length,0);
