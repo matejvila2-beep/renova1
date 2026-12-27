@@ -1,0 +1,40 @@
+name: RENOVA Plans UX and Accessibility
+on:
+  push:
+    branches: [preview/renova-role-plans]
+  pull_request:
+    paths:
+      - 'app/pretplata/**'
+      - 'tests/renova-plan-ux/**'
+      - '.github/workflows/renova-plan-ux.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      APP_URL: http://127.0.0.1:3000
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-unused-key-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund --no-save @playwright/test@1.66.1 @axe-core/playwright@4.12.1
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Check both plan audiences on mobile
+        run: |
+          set -euo pipefail
+          npm run start -- --hostname 127.0.0.1 > "$RUNNER_TEMP/renova-plans.log" 2>&1 &
+          for _ in {1..25}; do
+            if curl -fsS "$APP_URL/pretplata" >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          curl -fsS "$APP_URL/pretplata" >/dev/null
+          node tests/renova-plan-ux/mobile.mjs

@@ -50,19 +50,19 @@ export default function MojPaket({role,userId}:{role:RenovaRole;userId:string}){
   <p role="status">{current.status==="checking"?"Provjeravamo paket na tvom računu…":
    current.status==="unverified"?"Paket nije potvrđen. Osnovni alati i prethodni rad ostaju dostupni.":
    paid?<strong>Trenutni paket: {paidName} · test</strong>:
-   <strong>Trenutni paket: Besplatno</strong>}</p>
+   <strong>Trenutni paket: Free (besplatno)</strong>}</p>
   {quota&&<div className={exhausted?"notice":undefined} aria-label="Mjesečni limit ponuda">
    <p><strong>{quota.used} / {quota.limit}</strong> poslanih ponuda ovaj mjesec. {describeQuoteAllowance(quota)}</p>
    <p className="muted">Brojač se obnavlja {resetDate.format(new Date(quota.resetsAt))}</p>
    {exhausted&&<p>Stare ponude i poruke ostaju dostupne. {paid?null:<Link href={catalog}>Pogledaj probni Pro paket</Link>}</p>}
   </div>}
   {paid?<Link className="btn lime" href={paidHref}>{contractor?"Otvori radionicu ponuda":"Otvori detaljni plan"}</Link>:
-   <p>{contractor?"Profil, pregled upita, ručne ponude i poruke.":"Kalkulator, privatni planovi, upiti i pregled ponuda."}</p>}
+   <p>{contractor?"Profil, pregled upita, ručne ponude i poruke.":"Kalkulator, privatni planovi, upiti, pregled ponuda i poruke."}</p>}
   <details>
    <summary style={{cursor:"pointer",padding:"12px 0",fontWeight:650}}>{paid?"Usporedi pakete":"Što dodaje "+paidName+"?"}</summary>
-   <p>{contractor?"Veći mjesečni limit slanja, predlošci ponuda i radionica za izvoz.":"Detaljni budžet kupaonice po fazama, popis materijala za provjeru i izvoz plana."}</p>
+   <p>{contractor?"Veći mjesečni limit slanja, predlošci ponuda i radionica za izvoz.":"U pripremi: usporedba PDF ponuda uz izvore te detaljni budžet kupaonice po fazama."}</p>
    <p className="muted">{current.status==="not_ready"?"Plaćeni paketi još nisu u prodaji. Nova ograničenja nisu uključena.":"Ovo je probno okruženje i nema stvarne naplate."}</p>
-   <Link href={catalog}>Usporedi besplatni i plaćeni paket</Link>
+   <Link href={catalog}>Usporedi Free i {paidName}</Link>
   </details>
  </section>;
 }

@@ -7,7 +7,7 @@ type Audience = "client" | "contractor";
 
 const freeFeatures = {
  contractor: ["Javni profil s uslugama i područjem rada", "Pregled upita i ručno sastavljanje ponuda", "Poruke i praćenje dogovorenih poslova"],
- client: ["Kalkulator okvirnog budžeta i trajanja", "Inspiracija, filtri i favoriti na ovom uređaju", "Priprema projekta, upiti, ponude i praćenje radova"],
+ client: ["Kalkulator okvirnog budžeta i trajanja", "Privatni plan projekta, bilješke i praćenje radova", "Slanje upita, pregled ponuda i poruke na dogovorenom projektu"],
 };
 
 const comparison = {
@@ -18,7 +18,8 @@ const comparison = {
  ],
  client: [
   ["Troškovi", "Okvirni raspon cijene i trajanja radova.", "Za kupaonicu: budžet po fazama, nepoznati troškovi označeni i plan za izvoz."],
-  ["Plan za prostor", "Ideje, filtri i favoriti.", "Za podržane prostorije: koraci, popis materijala i mjere koje treba provjeriti."],
+  ["Usporedba ponuda", "Pregled ponuda u projektu i ručna usporedba.", "U pripremi: pregled dvaju PDF-ova, s izvornim retkom i označenim nejasnim stavkama."],
+  ["Plan za prostor", "Osnovne faze, bilješke i privatno praćenje radova.", "Za kupaonicu: detaljniji redoslijed, troškovi po fazama, materijali i mjere za provjeru."],
   ["Projekt i ponude", "Plan: jedan aktivni upit, pregled postojećih ponuda i privatni planovi.", "Više aktivnih upita uz isti pristup postojećim projektima i porukama."],
  ],
 } as const;
@@ -46,7 +47,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
    <header className="pricing-hero">
     <p className="kicker">RENOVA / PAKETI</p>
     <h1 id="glavni-sadrzaj" tabIndex={-1}>Što dobivaš s RENOVA-om?</h1>
-    <p>Usporedi što možeš besplatno već danas i što plaćeni paket dodaje. Oba plaćena paketa još su u pripremi.</p>
+    <p>Free je za sve. Pro je za izvođače koji šalju više ponuda, a Premium za klijente koji žele detaljno provjeriti trošak i ponude prije radova.</p><p><strong>Plaćeni paketi još nisu u prodaji.</strong></p>
    </header>
    <div className="audience" role="group" aria-label="Prikaži pakete za">
     <button type="button" aria-pressed={contractor} onClick={() => changeAudience("contractor")}>Izvodim radove</button>
@@ -55,8 +56,8 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
    <section className="price-grid" aria-label={contractor ? "Paketi za izvođače" : "RENOVA za klijente"}>
     <article className="tier">
      <p className="kicker">DOSTUPNO SADA</p>
-     <h2>Besplatno <span className="price">0 €</span></h2>
-     <p>{contractor ? "Izradi profil, odgovori na upite i ručno sastavi ponudu. Bez kartice." : "Isplaniraj zahvat i prati dogovore na jednom mjestu."}</p>
+     <h2>Free <span className="price">0 €</span></h2>
+     <p>{contractor ? "Izradi profil, odgovori na upite i ručno sastavi ponudu. Bez kartice." : "Procijeni trošak, isplaniraj radove i prati dogovore. Bez kartice."}</p>{contractor&&<p><strong>Plan za Free: do 3 poslane ponude mjesečno.</strong> Još ne primjenjujemo taj limit.</p>}
      <ul>{freeFeatures[audience].map(feature => <li key={feature}>{feature}</li>)}</ul>
      <Link className="btn light" href={contractor ? "/prijava?role=contractor" : "/novi-projekt"}>{contractor ? "Izradi besplatan profil" : "Započni svoj projekt"}</Link>
     </article>
@@ -70,11 +71,11 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
     </article>}
     {!contractor && <article className="tier pro" aria-labelledby="plan-client-premium-title">
      <p className="kicker">PREMIUM ZA KLIJENTE · U PRIPREMI</p>
-     <h2 id="plan-client-premium-title">Premium: detaljniji plan radova i budžeta</h2>
-     <p>Za klijente koji žele razraditi detalje prije kupnje materijala ili prihvaćanja ponude.</p>
-     <ul><li>Razrada troškova po fazama kupaonice, s označenim nepoznatim stavkama i izvozom</li><li>Popis materijala i mjera za provjeru te više aktivnih upita</li><li>Osnovni kalkulator, privatni planovi i stare ponude ostaju dostupni besplatno</li></ul>
+     <h2 id="plan-client-premium-title">Premium: provjeri ponude prije nego odlučiš</h2>
+     <p>Pogledaj jesu li u cijenu uključeni isti radovi, što treba dodatno pitati i kako se uklapa u budžet projekta.</p>
+     <ul><li>Usporedba dvaju PDF-ova: izvorni redak, nejasan PDV i stavke koje nedostaju</li><li>Za kupaonicu: razrada troškova po fazama, popis materijala i izvoz plana</li><li>Osnovni kalkulator, privatni planovi, stare ponude i poruke ostaju dostupni besplatno</li></ul>
      <p><strong>Kupnja još nije dostupna.</strong> Pogledaj besplatne primjere prije odluke.</p>
-     <div className="client-plan-links"><Link className="btn lime" href="/kalkulator#calc-premium-title">Primjer plana troškova</Link><Link className="btn light" href="/paketi-proba">Isprobaj razliku bez naplate</Link></div>
+     <div className="client-plan-links"><Link className="btn lime" href="/odluka-proba">Isprobaj usporedbu na primjeru</Link><Link className="btn light" href="/kalkulator#calc-premium-title">Vidi plan troškova</Link></div>
     </article>}
    </section>
    <section className="comparison" aria-labelledby="plan-comparison">
