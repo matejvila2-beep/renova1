@@ -20,7 +20,56 @@ async function project(owner,title,status){
  return ok(await owner.db.from("projects").insert({client_id:owner.id,title,property_type:"Kupaonica",city:"Osijek",area_m2:7,budget_eur:1200,description:"Synthetic test",status}).select("id").single(),title).id;
 }
 
-const owner=await account("MessageOwner","client");
+const browser=await chromium.launch();
+const mail=new URL(process.env.MAILPIT_URL||"http://127.0.0.1:54324");
+assert.equal(mail.protocol,"http:");
+assert.equal(mail.hostname,"127.0.0.1");
+async function registerClient(){
+ const email="pilot-"+randomUUID()+"@renova.invalid", password=randomUUID();
+ const context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});
+ try {
+  await context.route("**/*",route=>["127.0.0.1","localhost"].includes(new URL(route.request().url()).hostname)?route.continue():route.abort());
+  const page=await context.newPage();
+  await page.goto(app.origin+"/prijava?next=%2Fkalkulator");
+  await page.getByLabel("Ime i prezime",{exact:true}).fill("Synthetic Pilot Client");
+  await page.getByLabel("E-mail",{exact:true}).fill(email);
+  await page.getByLabel("Lozinka",{exact:true}).fill(password);
+  await page.getByRole("button",{name:"Izradi račun",exact:true}).click();
+  await expect(page.getByText(/^Ako je potrebna potvrda/)).toBeVisible({timeout:15000});
+  const db=createClient(api.href,process.env.ANON_KEY,{auth});
+  const before=await db.auth.signInWithPassword({email,password});
+  assert.equal(before.error?.code,"email_not_confirmed","Password login must wait for email confirmation");
+  let message=null;
+  await expect.poll(async()=>{
+   try {
+    const reply=await fetch(new URL("/api/v1/messages",mail));
+    if(!reply.ok)return false;
+    const {messages=[]}=await reply.json();
+    message=messages.find(item=>item.To?.some(to=>to.Address?.toLowerCase()===email));
+    return !!message;
+   } catch {return false;}
+  },{timeout:20000,message:"Synthetic confirmation arrived in the local test inbox"}).toBe(true);
+  const htmlReply=await fetch(new URL("/view/"+encodeURIComponent(message.ID)+".html",mail));
+  assert.ok(htmlReply.ok,"Open exact synthetic email");
+  const html=await htmlReply.text();
+  assert.match(html,/Potvrdi e-mail adresu/,"Croatian confirmation template");
+  const urls=[...html.matchAll(/href=["']([^"']+)["']/gi)].map(match=>new URL(match[1].replace(/&amp;/g,"&"),mail));
+  const link=urls.find(url=>url.origin===api.origin&&url.pathname.endsWith("/auth/v1/verify"));
+  assert.ok(link,"Use only the expected local confirmation link");
+  await page.goto(link.href);
+  await page.waitForURL(url=>url.pathname==="/kalkulator"&&url.searchParams.get("potvrda")==="uspjeh",{timeout:15000});
+  await expect(page.getByRole("heading",{name:/Kalkulator cijene i trajanja radova/})).toBeVisible();
+  await page.getByRole("link",{name:"Moje renovacije",exact:true}).click();
+  await page.waitForURL("**/dashboard");
+  const {user}=ok(await db.auth.signInWithPassword({email,password}),"Confirmed account signs in");
+  await expect(page.getByRole("navigation",{name:"Brzi alati za renovaciju"})).toBeVisible();
+  console.log("PASS mobile: new client registers, Croatian confirmation arrives, signup is blocked until verified, confirmation opens calculator and signed-in dashboard.");
+  return {id:user.id,email,password,db};
+ } finally {await context.close();}
+}
+let owner;
+try {owner=await registerClient();}catch(e){await browser.close();throw e;}
+
 const contractor=await account("MessageContractor","contractor");
 const otherClient=await account("OtherClient","client");
 const otherContractor=await account("OtherContractor","contractor");
@@ -28,7 +77,6 @@ const comparisonContractor=await account("ComparisonContractor","contractor");
 const id=await project(owner,"Synthetic kitchen chat","open");
 const quote=ok(await contractor.db.rpc("submit_contractor_quote",{p_project_id:id,p_total_eur:125,p_description:"Synthetic",p_items:[{name:"Keramičarski radovi",category:"radovi",quantity:5,unit:"m2",unit_price_eur:20,vat_rate_percent:25,price_includes_vat:false,line_total_eur:125}]}),"Synthetic quote");
 const endpoint="/projekt/"+id+"#razgovor";
-const browser=await chromium.launch();
 async function session(actor){
  const context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});
  await context.route("**/*",route=>["127.0.0.1","localhost"].includes(new URL(route.request().url()).hostname)?route.continue():route.abort());
@@ -196,6 +244,22 @@ try{
  await expect(fuller.getByText(/^Odvoz otpada ·/)).toBeVisible();
  await expect(fuller.getByText("Najniži iznos",{exact:true})).toHaveCount(0);
  assert.deepEqual(ok(await otherClient.db.from("quotes").select("id").eq("project_id",pilotId),"Unrelated client cannot read the quote"),[]);
+ const winner=ok(await owner.db.from("quotes").select("id").eq("project_id",pilotId).eq("contractor_id",contractor.id).single(),"Fetch selected test quote");
+ await cheaper.getByRole("button",{name:"Prihvati",exact:true}).click();
+ await expect(client.getByText("Ponuda je prihvaćena.",{exact:true})).toBeVisible();
+ const decided=ok(await owner.db.from("quotes").select("status").eq("id",winner.id).single(),"Accepted quote persisted");
+ assert.equal(decided.status,"accepted");
+ assert.equal(ok(await contractor.db.from("notifications").select("id").eq("project_id",pilotId).eq("notification_type","quote_accepted"),"One acceptance notification").length,1);
+ await client.goto(app.origin+pilotPath+"#razgovor");
+ await send(client,"Potvrđujem dogovor za ovu probnu kupaonicu.");
+ await worker.goto(app.origin+pilotPath+"#razgovor");
+ await expect(conversation(worker).getByText("Potvrđujem dogovor za ovu probnu kupaonicu.",{exact:true})).toBeVisible();
+ await send(worker,"Hvala, zaprimio sam potvrdu.");
+ const secondDecision=await owner.db.from("quotes").update({status:"accepted"}).eq("id",winner.id).eq("status","sent").select("id");
+ assert.equal(ok(secondDecision,"Finished decision cannot apply twice").length,0);
+ assert.equal(ok(await contractor.db.from("notifications").select("id").eq("project_id",pilotId).eq("notification_type","quote_accepted"),"Still one acceptance notification").length,1);
+ console.log("PASS mobile: client accepted the quote from the same pilot, contractor notified once, both parties exchanged messages.");
+
  console.log("PASS real mobile: direct Osijek inquiry, assigned contractor notification, itemized quote with VAT, two-offer scope comparison, unrelated account isolated.");
  console.log("PASS real browser: dashboard deep links, client and accepted contractor send/read, no access for unrelated accounts or guest");
 }finally{await browser.close();}

@@ -1,7 +1,7 @@
 name: RENOVA Project Conversation Smoke
 on:
   push:
-    branches: [internal-renova-project-conversation]
+    branches: [internal-renova-project-conversation, internal-renova-beta-full-path]
   pull_request:
     paths:
       - 'tests/project-conversation/**'
@@ -51,6 +51,26 @@ jobs:
           trap '(cd "$stack" && supabase stop --no-backup >/dev/null 2>&1 || true)' EXIT
           cd "$stack"
           supabase init >/dev/null
+          # Enable real confirmation only in this throwaway instance. Mailpit does not send to the Internet.
+          cp "$root/supabase/templates/confirmation.hr.html" supabase/confirmation.hr.html
+          python3 - <<'PYCONFIG'
+          from pathlib import Path
+          import re,tomllib
+          p=Path("supabase/config.toml")
+          s=p.read_text()
+          s,n=re.subn(r'^site_url\s*=.*$', 'site_url = "http://127.0.0.1:3000"', s, flags=re.M)
+          assert n==1, "Local Auth site_url is missing"
+          s,n=re.subn(r'^additional_redirect_urls\s*=.*$', 'additional_redirect_urls = ["http://127.0.0.1:3000/auth/callback"]', s, flags=re.M)
+          assert n==1, "Local Auth redirect settings are missing"
+          section=re.search(r'(?ms)^\[auth\.email\]\n(.*?)(?=^\[|\Z)',s)
+          assert section, "Local Auth email settings are missing"
+          email,n=re.subn(r'^enable_confirmations\s*=\s*(?:true|false)', "enable_confirmations = true", section[1], flags=re.M)
+          assert n==1, "Local Auth confirmation settings are missing"
+          s=s[:section.start(1)]+email+s[section.end(1):]
+          s+='\n[auth.email.template.confirmation]\nsubject = "Potvrda e-mail adrese | RENOVA"\ncontent_path = "./supabase/confirmation.hr.html"\n'
+          assert tomllib.loads(s)["auth"]["email"]["enable_confirmations"] is True
+          p.write_text(s)
+          PYCONFIG
           if ! supabase start --exclude studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/conversation-supabase.log" 2>&1; then
             echo "Disposable Supabase could not start."
             docker ps -a --format '{{.Names}} {{.Status}}'
@@ -87,7 +107,7 @@ jobs:
           npm install --no-audit --no-fund --no-save @playwright/test@1.66.1
           npx playwright install --with-deps chromium
           export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
-          export NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000 APP_URL=http://127.0.0.1:3000
+          export NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000 APP_URL=http://127.0.0.1:3000 MAILPIT_URL=http://127.0.0.1:54324
           npm run build
           npm run start -- --hostname 127.0.0.1 > "$RUNNER_TEMP/conversation-next.log" 2>&1 &
           for _ in {1..30}; do
