@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import {AxeBuilder} from "@axe-core/playwright";
-import {chromium,devices} from "@playwright/test";
+import {chromium,webkit,devices} from "@playwright/test";
+const engine=process.env.RENOVA_BROWSER==="webkit"?webkit:chromium;
 const base=process.env.APP_URL;
 if(base!=="http://127.0.0.1:3000")throw Error("Only disposable loopback allowed");
-const browser=await chromium.launch();
+const browser=await engine.launch();
 try {
  const context=await browser.newContext({...devices["iPhone 13"],locale:"hr-HR",acceptDownloads:true});
  const page=await context.newPage();

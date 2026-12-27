@@ -1,7 +1,7 @@
 name: RENOVA Plans UX and Accessibility
 on:
   push:
-    branches: [preview/renova-role-plans, preview/renova-paid-journey-checks, preview/renova-quote-clarifications, preview/renova-premium-budget-scopes, preview/renova-premium-preview-gate, preview/renova-client-project-premium, preview/renova-ocr-review-export]
+    branches: [preview/renova-role-plans, preview/renova-paid-journey-checks, preview/renova-quote-clarifications, preview/renova-premium-budget-scopes, preview/renova-premium-preview-gate, preview/renova-client-project-premium, preview/renova-ocr-review-export, preview/renova-mobile-browser-coverage]
   pull_request:
     paths:
       - 'app/pretplata/**'
@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: 24
       - run: npm install --no-audit --no-fund --no-save @playwright/test@1.66.1 @axe-core/playwright@4.12.1
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run build
       - name: Check both plan audiences on mobile
         run: |
@@ -44,5 +44,9 @@ jobs:
             npx tsc --outDir "$RUNNER_TEMP/renova-scan-csv" --target ES2017 --module commonjs --skipLibCheck lib/bathroom-scan-price-review.ts
             RENOVA_TEST_SCAN_JS="$RUNNER_TEMP/renova-scan-csv/bathroom-scan-price-review.js" node tests/renova-plan-ux/reviewed-scan-csv.mjs
           fi
-          node tests/renova-plan-ux/mobile.mjs
-          if [ -f tests/renova-plan-ux/paid-journeys.mjs ]; then node tests/renova-plan-ux/paid-journeys.mjs; fi
+          for engine in chromium webkit; do
+            export RENOVA_BROWSER="$engine"
+            echo "Testing with $engine"
+            node tests/renova-plan-ux/mobile.mjs
+            if [ -f tests/renova-plan-ux/paid-journeys.mjs ]; then node tests/renova-plan-ux/paid-journeys.mjs; fi
+          done
