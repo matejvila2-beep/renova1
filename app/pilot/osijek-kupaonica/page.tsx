@@ -43,6 +43,7 @@ export default function BathroomPilot() {
       setTransferStatus("");
     }
   }, [preferredDate, today, dateLabel]);
+  const [siteNote, setSiteNote] = useState("");
   const [extras, setExtras] = useState<string[]>([]);
   const [copyStatus, setCopyStatus] = useState("");
   const previewRef = useRef<HTMLDetailsElement>(null);
@@ -70,8 +71,10 @@ export default function BathroomPilot() {
     "Materijal: " + supply,
     "Molim navesti je li odvoz uključen, je li PDV uključen, što cijena ne pokriva te okvirni početak i trajanje radova."
   ].join("\n") : formatPilotBrief(brief)) : "";
-  const text = dateLabel && baseText ? baseText.replace(/^Željeni početak: .*$/m, "Najraniji željeni početak: " + dateLabel + " Termin nije rezerviran.") : baseText;
-  const needsTransfer = hasScope || Boolean(dateLabel);
+  const datedText = dateLabel && baseText ? baseText.replace(/^Željeni početak: .*$/m, "Najraniji željeni početak: " + dateLabel + " Termin nije rezerviran.") : baseText;
+  const note = siteNote.replace(/\s+/g, " ").trim();
+  const text = note && datedText ? datedText + "\nNapomena za izvođača: " + note : datedText;
+  const needsTransfer = hasScope || Boolean(dateLabel || note);
   const invalidArea = Boolean(area.trim() && !brief?.area);
 
   function checkDateNow() {
@@ -167,6 +170,18 @@ export default function BathroomPilot() {
             {dateNotice && <small role="alert">{dateNotice}</small>}
           </div>
           <details className="pilot-disclosure">
+            <summary>Detalji za izvođača <small>Neobavezno</small></summary>
+            <div className="pilot-field">
+              <label htmlFor="pilot-site-note">Pristup, količine i tko nabavlja materijal</label>
+              <textarea id="pilot-site-note" rows={3} maxLength={350} value={siteNote} aria-describedby="pilot-site-note-help" onChange={event => {
+                setSiteNote(event.target.value);
+                setCopyStatus("");
+                setTransferStatus("");
+              }} />
+              <small id="pilot-site-note-help">Npr. drugi kat bez lifta, oko 22 m² pločica koje nabavljam ja. Ne upisuj adresu ni broj telefona.</small>
+            </div>
+          </details>
+          <details className="pilot-disclosure">
             <summary>Dodatne želje <small>{extras.length ? extras.length+" odabrano" : "Neobavezno"}</small></summary>
             <fieldset className="pilot-extras" aria-label="Dodatne želje">
               {PILOT_EXTRAS.map(([key, label]) => <label key={key}>
@@ -223,7 +238,7 @@ export default function BathroomPilot() {
       .pilot-disclosure[open]{padding-bottom:10px}
       .pilot-panel h2{margin:.25em 0 .45em}.pilot-result{background:#f3f6f0}.pilot-result p{line-height:1.5}
       .pilot-field{display:grid;gap:5px;margin-bottom:16px}.pilot-field label,.pilot-extras legend{font-weight:750}
-      .pilot-field input,.pilot-field select{width:100%;min-height:44px;font-size:16px}
+      .pilot-field input,.pilot-field select,.pilot-field textarea{width:100%;min-height:44px;font-size:16px}
       .pilot-field small,.pilot-result small,.pilot-extras span{color:#4d6255}.pilot-field input[aria-invalid=true]{border-color:#a3433c}
       .pilot-extras{display:grid;gap:5px;margin:0;padding:0;border:0;min-width:0}.pilot-extras legend{margin-bottom:6px}
       .pilot-extras label{display:flex;align-items:center;gap:9px;min-height:44px;padding:4px 8px;background:#f4f7f2;border-radius:9px}
