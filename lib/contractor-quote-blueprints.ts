@@ -17,3 +17,16 @@ export function appendQuoteBlueprint(current:QuoteDraftLine[],lines:readonly Quo
  if (kept.length+lines.length>12) return current;
  return [...kept,...lines.map(({name,unit})=>({key:makeKey(),name,unit,quantity:"",unitPrice:"",category:"radovi",vatRate:"",priceIncludesVat:true}))];
 }
+
+export function buildUnsentQuoteDraft(rows:readonly QuoteDraftLine[],note:string):string|null {
+ const typed=rows.filter(hasQuoteInput);
+ if(!typed.length || typed.length>12)return null;
+ const field=(s:string)=>s.replace(/[\u0000-\u001F\u007F]/g," ").trim().slice(0,100)||"nije uneseno";
+ const lines=typed.map((r,i)=>[
+  `${i+1}. ${field(r.name)}`,
+  `   Količina: ${field(r.quantity)} · Jedinica: ${field(r.unit)} · Vrsta: ${field(r.category)}`,
+  `   Jedinična cijena (EUR): ${field(r.unitPrice)} · PDV: ${field(r.vatRate)}${r.vatRate.trim()?" %":""} · ${r.priceIncludesVat?"Uključeno u cijenu":"Obračunava se dodatno"}`
+ ].join("\n"));
+ return ["RENOVA · NACRT PONUDE (NIJE POSLANO)","Ovo je lokalna kopija unosa, ne službena ponuda.",...lines,
+  ...(note.trim()?["","Napomena iz obrasca:",note.replace(/\u0000/g,"").trim().slice(0,4000)]:[])].join("\n")+"\n";
+}

@@ -8,7 +8,7 @@ import {parseProjectBudget} from "@/lib/project-form-numbers";
 import {readQuoteDecimal} from "@/lib/quote-decimal";
 import ExternalQuotePanel from "./external-quote-panel";
 import QuoteBlueprints from "./quote-blueprints";
-import {appendQuoteBlueprint,hasQuoteInput,type QuoteDraftLine} from "@/lib/contractor-quote-blueprints";
+import {appendQuoteBlueprint,buildUnsentQuoteDraft,hasQuoteInput,type QuoteDraftLine} from "@/lib/contractor-quote-blueprints";
 import OwnerProjectSummary from "../owner-project-summary";
 import {canSeeBathroomPremiumPreview} from "@/lib/project-premium-preview";
 import {summarizeProject} from "@/lib/project-overview";
@@ -172,6 +172,14 @@ export default function Projekt(){
  const quoteReady=items.length>0&&firstQuoteIssue===-1&&!quoteTotalIssue;
  function updateItem(key:string,field:keyof WorkItem,value:string){setItems(current=>current.map(item=>item.key===key?{...item,[field]:value}:item));}
  function formatEUR(value:number){return value.toLocaleString("hr-HR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";}
+ function downloadUnsentQuote(){
+  if(!quoteLimitReached||quoteBusy)return;
+  const draft=buildUnsentQuoteDraft(items,description);
+  if(!draft)return;
+  const url=URL.createObjectURL(new Blob([draft],{type:"text/plain;charset=utf-8"}));
+  const link=document.createElement("a");link.href=url;link.download="RENOVA-nacrt-ponude-NIJE-POSLANO.txt";link.click();
+  window.setTimeout(()=>URL.revokeObjectURL(url),2000);
+ }
  async function exportQuotePdf(q:Quote){
   if(pdfBusy||!project)return;
   setPdfBusy(q.id);
@@ -455,6 +463,7 @@ export default function Projekt(){
   </section>:profile?.role==="contractor"&&project.status==="open"&&!ownQuote&&<div className="panel" id="sastavi-ponudu" style={{marginTop:24}}>
    <h2>Sastavi ponudu</h2>
    {quoteSaveError&&<p className="notice error" role="alert">{quoteSaveError}{quoteSaveError.startsWith("Dovrši javni profil")&&<> <Link href="/izvodac-profil">Otvori profil izvođača</Link></>}{quoteLimitReached&&<> <Link href="/pretplata?audience=contractor" target="_blank" rel="noopener noreferrer">Usporedi pakete (nova kartica)</Link></>}</p>}
+   {quoteLimitReached&&<div className="panel" style={{marginBottom:12}}><p>Unos je ostao u ovom obrascu. Ako zatvaraš stranicu, preuzmi kopiju na svoj uređaj. Kopija nije poslana klijentu ni spremljena na RENOVU.</p><button className="light" type="button" disabled={quoteBusy||!items.some(hasQuoteInput)} onClick={downloadUnsentQuote}>Preuzmi neposlani nacrt</button></div>}
    <p className="muted">Unesi radove, količine, jedinične cijene i uvjete ponude. Ukupni iznos izračunava se automatski iz tvojih stavki.</p>
    <form className="form" onSubmit={offer}>
     <QuoteBlueprints key={id+":"+profile.id} contractorId={profile.id} disabled={quoteBusy} available={12-items.filter(hasQuoteInput).length} onAppend={lines=>{setItems(current=>appendQuoteBlueprint(current,lines,()=>crypto.randomUUID()));}}/>

@@ -35,3 +35,13 @@ const full=Array.from({length:10},(_,i)=>({...typed,key:String(i)}));
 assert.equal(appendQuoteBlueprint(full,blueprint,()=>{throw Error("stale capacity must not append anything")}),full);
 assert.equal(appendQuoteBlueprint(full,[],()=>{throw Error("empty blueprint must not append anything")}),full);
 console.log("Real quote draft append keeps manual input, clears pricing for templates and rejects stale capacity without changes.");
+
+const {buildUnsentQuoteDraft}=require(process.env.RENOVA_TEST_PRO_BLUEPRINT_JS);
+assert.equal(buildUnsentQuoteDraft([defaults],""),null);
+const draft=buildUnsentQuoteDraft([typed,{...defaults,name:"Pločice",unitPrice:"",vatRate:""}],"Dogovor: drugi termin.");
+assert.match(draft,/NACRT PONUDE \(NIJE POSLANO\)/);
+assert.match(draft,/1,5/);assert.match(draft,/69,90/);assert.match(draft,/13 %/);
+assert.match(draft,/nije uneseno/);assert.match(draft,/Dogovor: drugi termin/);
+assert(!draft.includes("vat-edited")&&!draft.includes("manual"));
+assert.equal(buildUnsentQuoteDraft(Array.from({length:13},()=>typed),""),null);
+console.log("An unsent quote export keeps manually entered amounts and labels missing values without identifying internal records.");
