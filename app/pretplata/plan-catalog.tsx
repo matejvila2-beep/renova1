@@ -145,7 +145,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
     @media(max-width:360px){.comparison-row dl{grid-template-columns:1fr;gap:6px}}
     .price{white-space:nowrap;font-size:.8em;margin-left:.35em}
     .demo{scroll-margin-top:24px;padding:clamp(16px,4vw,32px);background:#edf5eb;border-radius:20px;margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
-    .demo h2{margin:.4em 0}.sample{background:white;border:1px solid #dfe8df;border-radius:14px;padding:14px}
+    .demo h2{margin:.4em 0}.demo p.muted{color:#375343}.sample{background:white;border:1px solid #dfe8df;border-radius:14px;padding:14px}
     .sample h3{margin:10px 0 0}.sample ul{margin:.5em 0 0}.option{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;cursor:pointer}
     .option input{width:20px;height:20px;flex:none;accent-color:#234d39}
     .faq{margin:26px 0 48px}.faq details{border-bottom:1px solid #dce5dc;padding:8px 0}.faq summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}
