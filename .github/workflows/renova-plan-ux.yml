@@ -68,6 +68,7 @@ jobs:
             export RENOVA_BROWSER="$engine"
             echo "Testing with $engine"
             node tests/renova-plan-ux/mobile.mjs
+            if [ -f tests/renova-plan-ux/desktop.mjs ]; then node tests/renova-plan-ux/desktop.mjs; fi
             if [ -f tests/renova-plan-ux/paid-journeys.mjs ]; then node tests/renova-plan-ux/paid-journeys.mjs; fi
             if [ -f tests/renova-plan-ux/ocr-retention.mjs ]; then node tests/renova-plan-ux/ocr-retention.mjs; fi
             if [ -f tests/renova-plan-ux/reviewed-scan-pair-browser.mjs ]; then node tests/renova-plan-ux/reviewed-scan-pair-browser.mjs; fi
