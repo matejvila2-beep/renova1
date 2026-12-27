@@ -44,5 +44,11 @@ try {
  assert.equal(await page.getByRole("button",{name:"Pokreni testni Checkout"}).count(),0);
  await page.getByRole("link",{name:"Vidi ogledni Premium projekt"}).waitFor();
  await scan("Premium public gate");
- console.log("Verified mobile budget, quote draft, demo PDF, quote follow-up and closed billing UI.");
+ await page.goto(base+"/sken-ponuda-proba");
+ await page.getByLabel("Odaberi PDF ili fotografiju",{exact:true}).waitFor();
+ const camera=page.getByLabel("Fotografiraj ponudu",{exact:true});
+ assert.equal(await camera.getAttribute("capture"),"environment");
+ assert.equal(await camera.getAttribute("accept"),"image/jpeg,image/png");
+ await scan("Scan input and camera entry");
+ console.log("Verified mobile budget, quote draft, demo PDF, quote follow-up, closed billing UI and camera input markup.");
 }finally{await browser.close();}

@@ -13,6 +13,8 @@ export default function BathroomScanPreview(){
  const [error,setError]=useState("");
  const [pages,setPages]=useState<ScanPage[]>([]);
  const file=useRef<HTMLInputElement>(null);
+ const camera=useRef<HTMLInputElement>(null);
+ function clearFiles(){if(file.current)file.current.value="";if(camera.current)camera.current.value="";}
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;current.current?.abort();};},[]);
  useEffect(()=>()=>{for(const p of pages)URL.revokeObjectURL(p.url);},[pages]);
  async function read(get:()=>Blob|Promise<Blob>){
@@ -22,11 +24,11 @@ export default function BathroomScanPreview(){
    const next=await scanQuotePdf(await get(),text=>{if(mounted.current)setStatus(text);},controller.signal);
    if(mounted.current){setPages(next);setStatus("Čitanje završeno. Provjeri svaki iznos na slici.");}
    else for(const p of next)URL.revokeObjectURL(p.url);
-  }catch(e){if(mounted.current){if(file.current)file.current.value="";setStatus("");setError(e instanceof Error&&/^(Odaberi PDF|Ovo nije|PDF je|Proba skenova|Dimenzije|Sken nije|Slika nije|Fotografija|Čitanje je prekinuto|Čitanje traje predugo)/.test(e.message)?e.message:"Čitanje skena nije uspjelo u ovom pregledniku.");}}
+  }catch(e){if(mounted.current){clearFiles();setStatus("");setError(e instanceof Error&&/^(Odaberi PDF|Ovo nije|PDF je|Proba skenova|Dimenzije|Sken nije|Slika nije|Fotografija|Čitanje je prekinuto|Čitanje traje predugo)/.test(e.message)?e.message:"Čitanje skena nije uspjelo u ovom pregledniku.");}}
   finally{running.current=false;current.current=null;if(mounted.current)setBusy(false);}
  }
  function tryExample(photo=false){
-  if(file.current)file.current.value="";
+  clearFiles();
   void read(async()=>{
    const {jsPDF}=await import("jspdf");
    const canvas=document.createElement("canvas");canvas.width=960;canvas.height=420;
@@ -41,11 +43,14 @@ export default function BathroomScanPreview(){
  return <main className={styles.main}>
   <header className={styles.header}><small>RENOVA PREMIUM · PROBA</small><h1>Pročitaj skeniranu ponudu.</h1><p>Čitanje je na ovom uređaju. PDF i prepoznati tekst ne šalju se AI-ju niti na poslužitelj.</p></header>
   <section className={styles.panel}><h2>Odaberi izmišljeni sken</h2><p>PDF do 3 MB i dvije stranice ili fotografija JPG/PNG do 8 MB. Prepoznati iznosi nisu provjereni i ne ulaze u usporedbu.</p>
-   <label htmlFor="scan-quote">PDF ili fotografija ponude</label>{" "}<input id="scan-quote" ref={file} type="file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,image/png,image/jpeg" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)void read(()=>f);}}/>
+   <div style={{display:"grid",gap:12}}>
+    <div><label htmlFor="scan-quote">Odaberi PDF ili fotografiju</label><input id="scan-quote" style={{display:"block",maxWidth:"100%"}} ref={file} type="file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,image/png,image/jpeg" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)void read(()=>f);}}/></div>
+    <div><label htmlFor="scan-camera">Fotografiraj ponudu</label><input id="scan-camera" style={{display:"block",maxWidth:"100%"}} ref={camera} type="file" accept="image/jpeg,image/png" capture="environment" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)void read(()=>f);}}/><small>Na podržanom uređaju otvara stražnju kameru. Datoteka se obrađuje lokalno.</small></div>
+   </div>
    <div className={styles.selector}><button type="button" disabled={busy} onClick={()=>tryExample()}>Učitaj ogledni sken</button>
     <button type="button" disabled={busy} onClick={()=>tryExample(true)}>Isprobaj oglednu fotografiju</button>
     {busy&&<button type="button" onClick={()=>current.current?.abort()}>Prekini čitanje</button>}
-    {!!pages.length&&<button type="button" disabled={busy} onClick={()=>{setPages([]);setStatus("Sken je maknut iz prikaza.");if(file.current)file.current.value="";}}>Ukloni sken</button>}
+    {!!pages.length&&<button type="button" disabled={busy} onClick={()=>{setPages([]);setStatus("Sken je maknut iz prikaza.");clearFiles();}}>Ukloni sken</button>}
    </div>
    {status&&<p role="status">{status}</p>}{error&&<p role="alert">{error}</p>}
   </section>
