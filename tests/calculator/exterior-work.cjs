@@ -6,10 +6,18 @@ const assert=require("node:assert/strict");
   for(const width of [375,412,1366]){
    const context=await browser.newContext({viewport:{width,height:900},permissions:["clipboard-read","clipboard-write"]});
    const page=await context.newPage();
+   const workNav=page.getByRole("navigation",{name:"Planeri vanjskih radova"});
+   async function assertWorkNav(current){
+    assert.equal(await workNav.getByRole("link").count(),3);
+    assert.equal(await workNav.locator('a[aria-current="page"]').textContent(),current);
+    for(const link of await workNav.getByRole("link").all()) assert.ok((await link.boundingBox()).height>=44);
+    assert.ok((await workNav.boundingBox()).y < (await page.locator("main section").first().boundingBox()).y);
+   }
    await page.route("https://example.supabase.co/**",r=>r.fulfill({json:[],headers:{"access-control-allow-origin":"*"}}));
    await page.goto("http://127.0.0.1:3100/kalkulator");
    await page.getByRole("link",{name:"Fasada i vanjski radovi"}).click();
    await page.getByRole("heading",{name:"Fasada i vanjski radovi",exact:true}).waitFor();
+   await assertWorkNav("Fasada");
    assert.equal(await page.getByRole("button",{name:"Kopiraj opis fasade"}).isDisabled(),true);
    await page.getByLabel("Ukupno zidovi (m²)").fill("120,50");
    const holes=page.getByLabel("Prozori i vrata (m², neobavezno)");
@@ -39,12 +47,13 @@ const assert=require("node:assert/strict");
    await page.getByLabel("Obračunska površina skele (m², neobavezno)",{exact:true}).fill("0");
    assert.match(await scaffold.textContent(),/veću od nule/);
    assert.match(await facade.textContent(),/bez PDV-a/);
-   await page.getByRole("link",{name:"Krov",exact:true}).click();
+   await page.getByRole("region",{name:"Cjenici vanjskih radova"}).getByRole("link",{name:"Krov",exact:true}).click();
    await page.waitForFunction(()=>document.querySelector("#calc-search")?.value==="krov");
    assert.match(page.url(),/kalkulator\?radovi=krov/);
    await page.getByRole("link",{name:"Fasada i vanjski radovi"}).click();
-   await page.getByRole("link",{name:"Otvori planer krova"}).click();
+   await workNav.getByRole("link",{name:"Krov"}).click();
    await page.getByRole("heading",{name:"Planer krova"}).waitFor();
+   await assertWorkNav("Krov");
    const roofArea=page.getByLabel("Površina krovnih ploha (m², neobavezno)");
    await roofArea.fill("100,50");
    const estimate=page.getByTestId("roof-estimate");
@@ -73,9 +82,9 @@ const assert=require("node:assert/strict");
    await page.getByLabel("Opseg radova na krovu").selectOption("leak");
    assert.match(await page.getByLabel("Opis krova za ponudu").inputValue(),/treba potvrditi izmjerom/);
    assert.equal(await page.locator("body").evaluate(el=>el.scrollWidth<=window.innerWidth),true);
-   await page.getByRole("link",{name:"Vanjski radovi",exact:true}).click();
-   await page.getByRole("link",{name:"Planer popločenja dvorišta",exact:true}).click();
+   await workNav.getByRole("link",{name:"Dvorište"}).click();
    await page.getByRole("heading",{name:"Planer popločenja dvorišta",exact:true}).waitFor();
+   await assertWorkNav("Dvorište");
    const yardArea=page.getByLabel("Izmjerena površina (m², neobavezno)");
    await yardArea.fill("40,50");
    assert.equal(await page.getByTestId("yard-price").count(),0);
@@ -95,6 +104,9 @@ const assert=require("node:assert/strict");
    await yardArea.fill("0");
    assert.equal(await page.getByRole("button",{name:"Kopiraj opis popločenja"}).isDisabled(),true);
    assert.equal(await page.locator("body").evaluate(el=>el.scrollWidth<=window.innerWidth),true);
+   await workNav.getByRole("link",{name:"Fasada"}).click();
+   await page.getByRole("heading",{name:"Fasada i vanjski radovi",exact:true}).waitFor();
+   await assertWorkNav("Fasada");
    await context.close();
   }
  } finally {await browser.close();}

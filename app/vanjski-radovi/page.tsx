@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import ExteriorWorkNav from "./work-nav";
 import {useState} from "react";
 
 const scope = ["Skela i zaštita okoline","Priprema i popravak podloge","Toplinska izolacija i završna obrada","Špalete i prozorske klupčice","Podnožje fasade (sokl)","Odvoz otpada"] as const;
@@ -42,6 +43,7 @@ export default function ExteriorWork(){
   <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><div className="navlinks"><Link href="/kalkulator">Kalkulator</Link></div></nav>
   <header className="pagehead"><div className="eyebrow">RENOVA · vanjski radovi</div>
   <h1 id="glavni-sadrzaj">Fasada i vanjski radovi</h1><p className="muted">Pripremi površinu i opseg radova prije nego što tražiš ponude.</p></header>
+  <ExteriorWorkNav current="fasada"/>
   <section className="panel" aria-labelledby="fasada-mjera"><h2 id="fasada-mjera">1. Procijeni površinu fasade</h2>
    <p className="muted">Zbroji površine vanjskih zidova, uključujući zabate ako ih obnavljaš. Zasebno zbroji vrata i prozore koje želiš oduzeti.</p>
    <div className="field"><label htmlFor="exterior-gross">Ukupno zidovi (m²)</label><input id="exterior-gross" name="gross" type="text" inputMode="decimal" maxLength={8} placeholder="npr. 120,50" value={gross} onChange={e=>{setGross(e.target.value);setFeedback("");}}/></div>
@@ -70,7 +72,7 @@ export default function ExteriorWork(){
    <p className="muted">Provjeri jesu li uključeni popravci podloge, klupčice, špalete, sokl i odvoz. Nisu uračunati u ovaj izračun.</p>
    <p className="muted"><a href="https://id-lux.com/cjenik/">ID-Lux Project, objavljeni cjenik (kolovoz 2026.)</a>. Jedan izvor, ne tržišni prosjek, lokalna cijena ni ponuda izvođača.</p>
   </section>
-  <section className="panel" style={{marginTop:16}} aria-labelledby="exterior-other"><h2 id="exterior-other">Još vanjskih radova</h2><div style={{display:"flex",flexWrap:"wrap",gap:8}}><Link className="btn light" href="/vanjski-radovi/krov">Otvori planer krova</Link><Link className="btn light" href="/vanjski-radovi/dvoriste">Planer popločenja dvorišta</Link></div><p className="muted">Otvori pretragu aktivnih cjenika. Ako nema provjerene stavke za područje, kalkulator to prikazuje.</p>
+  <section className="panel" style={{marginTop:16}} aria-labelledby="exterior-other"><h2 id="exterior-other">Cjenici vanjskih radova</h2><p className="muted">Otvori pretragu aktivnih cjenika. Ako nema provjerene stavke za područje, kalkulator to prikazuje.</p>
     <div style={{display:"flex",flexWrap:"wrap",gap:8}}>{[["Fasada","fasad"],["Krov","krov"],["Oluci","oluk"],["Terasa","terasa"],["Popločenje dvorišta","oploč"]].map(([label,term])=><Link className="btn light" key={term} href={"/kalkulator?radovi="+encodeURIComponent(term)}>{label}</Link>)}</div>
   </section>
  </div></main>;

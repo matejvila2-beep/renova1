@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import ExteriorWorkNav from "../work-nav";
 import {useState} from "react";
 
 const choices={complete:"Betonski opločnici s pripremom i rubnjacima", ready:"Popločenje na postojećoj podlozi", uncertain:"Podlogu i opseg još treba pregledati"} as const;
@@ -31,6 +32,7 @@ export default function Yard(){
  return <main className="page"><div className="wrap">
   <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><div className="navlinks"><Link href="/vanjski-radovi">Vanjski radovi</Link></div></nav>
   <header className="pagehead"><div className="eyebrow">RENOVA · vanjski radovi</div><h1 id="glavni-sadrzaj">Planer popločenja dvorišta</h1><p className="muted">Razdvoji same opločnike, pripremu i odvodnju prije nego usporediš dvije ponude.</p></header>
+  <ExteriorWorkNav current="dvoriste"/>
   <section className="panel" aria-labelledby="yard-input"><h2 id="yard-input">Površina i opseg</h2>
    <div className="field"><label htmlFor="yard-scope">Opseg popločenja</label><select id="yard-scope" value={scope} onChange={e=>{const x=e.target.value;if(x==="complete"||x==="ready"||x==="uncertain"){setScope(x);setFeedback("");}}}>{Object.entries(choices).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></div>
    <div className="field" style={{marginTop:12}}><label htmlFor="yard-area">Izmjerena površina (m², neobavezno)</label><input id="yard-area" type="text" inputMode="decimal" maxLength={8} value={raw} onChange={e=>{setRaw(e.target.value);setFeedback("");}} aria-invalid={invalid} aria-describedby="yard-area-help"/></div>
