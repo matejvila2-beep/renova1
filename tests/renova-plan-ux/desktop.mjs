@@ -6,7 +6,8 @@ if(base!=="http://127.0.0.1:3000")throw Error("Only disposable loopback allowed"
 const engine=process.env.RENOVA_BROWSER==="webkit"?webkit:chromium;
 const browser=await engine.launch();
 try {
- const page=await browser.newPage({viewport:{width:1280,height:840},locale:"hr-HR"});
+ const context=await browser.newContext({viewport:{width:1280,height:840},locale:"hr-HR"});
+ const page=await context.newPage();
  await page.goto(base+"/pretplata?audience=client");
  const contractor=page.getByRole("button",{name:"Izvodim radove"});
  const client=page.getByRole("button",{name:"Renoviram dom"});
