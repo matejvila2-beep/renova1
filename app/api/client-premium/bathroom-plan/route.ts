@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { buildPremiumBathroomPlan, premiumPlanCsv } from "@/lib/client-premium-bathroom";
+import {readBoundedPreviewJson} from "@/lib/bounded-preview-json";
 const privateHeaders = {"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"};
 const answer = (message:string,status:number)=>NextResponse.json({message},{status,headers:privateHeaders});
 
@@ -18,10 +19,9 @@ export async function POST(request:Request) {
  const {data:entitled,error}=await db.rpc("has_client_premium_preview");
  if(error) return answer("Sada ne možemo provjeriti Premium pristup.",503);
  if(entitled!==true) return answer("Detaljni plan i CSV dostupni su uz klijentski Premium.",403);
- const raw=await request.text();
- if(raw.length>1024) return answer("Unos je predug.",413);
- let input: unknown;
- try { input=JSON.parse(raw); } catch { return answer("Neispravan unos.",400); }
+ const parsed=await readBoundedPreviewJson(request,1024);
+ if(!parsed.ok)return answer(parsed.status===413?"Unos je predug.":"Neispravan unos.",parsed.status);
+ const input=parsed.value;
  if(!input||typeof input!=="object" || !("budget" in input) || !("format" in input))return answer("Nedostaje budžet ili format.",400);
  const scope="scope" in input?input.scope:"full";
  const plan=buildPremiumBathroomPlan(input.budget,scope);
