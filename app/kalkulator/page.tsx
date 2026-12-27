@@ -114,7 +114,9 @@ export default function Kalkulator(){
      <div className="calc-actions calc-no-print" style={{marginTop:14}}><button className="light" type="button" onClick={preparePlanner}>Prenesi u privatni planer</button><button className="light" type="button" onClick={()=>window.print()}>Ispiši / Spremi kao PDF</button><button className="light" type="button" onClick={()=>{setEstimate([]);setQuantityDrafts({});setAddedMessage("");setSaveMessage("");}}>Očisti procjenu</button></div>
    {osijekScope&&<div className="calc-no-print" style={{margin:"12px 0 16px",padding:14,background:"#edf4e9",borderRadius:12}}>
      <p style={{margin:"0 0 8px"}}><strong>Pilot · kupaonica u Osijeku</strong></p>
-     <p className="calc-muted">Prenesi odabrane kupaonske radove i količine u opis za izvođače. Cijene, izvori i ostali radovi ostaju ovdje. Bez računa i bez slanja.</p>
+     <p><strong>U pregled ulazi {osijekScope.count} od {estimate.length} stavki.</strong> Prenose se samo nazivi i količine, bez cijena i izvora.</p>
+     {osijekScope.count < estimate.length && <p className="calc-muted">Ostale stavke ostaju u kalkulatoru. Ako ti trebaju u upitu, dodaj ih kasnije u opis.</p>}
+     <p className="calc-muted">Ovo ne šalje upit izvođaču i ne traži prijavu.</p>
      <Link href={osijekScope.href} className="btn light" prefetch={false}>Pregledaj opseg kupaonice ↗</Link>
    </div>}
      <div className="calc-print-only" style={{marginTop:20}}><p>Područja cjenovnih referenci: {estimateRegions.join(", ")} · Datum izrade: {new Date().toLocaleDateString("hr-HR")}</p><p>Procjena nije ponuda izvođača niti jamstvo konačne cijene.</p></div>
