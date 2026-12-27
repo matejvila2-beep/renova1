@@ -9,3 +9,17 @@ export function scanAmountCandidates(text:string){
   return toCents(allowed)===null?[]:[{index,source,suggestion:allowed}];
  }).slice(0,18);
 }
+
+export function reviewedScanCsv(page:number,verified:readonly {index:number;source:string;cents:number}[]){
+ const cell=(value:string)=>{
+  const flat=value.replace(/[\u0000-\u001f]/gu," ").trim();
+  const safe=/^[=+@\-]/u.test(flat)?"'"+flat:flat;
+  return '"'+safe.replace(/"/gu,'""')+'"';
+ };
+ const lines=[["Stranica","Redak OCR-a","Pročitani tekst (nije izvorna slika)","Ručno potvrđeni iznos (EUR)"]];
+ for(const item of verified){
+  if(!Number.isSafeInteger(item.cents)||item.cents<0)continue;
+  lines.push([String(page),String(item.index+1),item.source,(item.cents/100).toFixed(2).replace(".",",")]);
+ }
+ return "\uFEFF"+lines.map(row=>row.map(cell).join(";")).join("\r\n")+"\r\n";
+}

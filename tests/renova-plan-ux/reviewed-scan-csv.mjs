@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+const require=createRequire(import.meta.url);
+const {reviewedScanCsv:csv,scanAmountCandidates:candidates}=require(process.env.RENOVA_TEST_SCAN_JS);
+const found=candidates("Hidroizolacija: 470,00 EUR\nMontaža: 1.002,00 EUR\nOštećeno: X50,00 EUR\nRazmak: 1 020,00 EUR\nMiješano 20,00 EUR + 12,00 EUR");
+assert.deepEqual(found.map(r=>r.suggestion),["470,00","1002,00"]);
+const out=csv(2,[{index:4,source:'=SUM(A1:A5); "pokus"',cents:47100}]);
+assert(out.includes('"2";"5";"\'=SUM(A1:A5); ""pokus""";"471,00"'));
+assert(!out.includes('"470,00"'));
+console.log("Scanning and CSV preserve confirmed values and handle formula-like text as text.");
