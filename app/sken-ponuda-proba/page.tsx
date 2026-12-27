@@ -19,7 +19,7 @@ export default function BathroomScanPreview(){
  useEffect(()=>()=>{for(const p of pages)URL.revokeObjectURL(p.url);},[pages]);
  async function read(get:()=>Blob|Promise<Blob>){
   if(running.current)return;running.current=true;
-  const controller=new AbortController();current.current=controller;setBusy(true);setError("");setPages([]);
+  const controller=new AbortController();current.current=controller;setBusy(true);setError("");setStatus("Pripremam novo čitanje…");
   try{
    const next=await scanQuotePdf(await get(),text=>{if(mounted.current)setStatus(text);},controller.signal);
    if(mounted.current){setPages(next);setStatus("Čitanje završeno. Provjeri svaki iznos na slici.");}
@@ -52,9 +52,9 @@ export default function BathroomScanPreview(){
     {busy&&<button type="button" onClick={()=>current.current?.abort()}>Prekini čitanje</button>}
     {!!pages.length&&<button type="button" disabled={busy} onClick={()=>{setPages([]);setStatus("Sken je maknut iz prikaza.");clearFiles();}}>Ukloni sken</button>}
    </div>
-   {status&&<p role="status">{status}</p>}{error&&<p role="alert">{error}</p>}
+   {status&&<p role="status">{status}</p>}{busy&&pages.length>0&&<p>Prethodno čitanje ostaje prikazano dok novi dokument ne bude spreman.</p>}{error&&<p role="alert">{error}{pages.length>0?" Prethodno čitanje i potvrde ostale su dostupne.":""}</p>}
   </section>
-  {pages.map(p=><section className={styles.panel} key={p.number}>
+  {pages.map(p=><section className={styles.panel} key={p.url}>
    <h2>Stranica {p.number} · nije provjerena</h2>
    <img src={p.url} alt={"Snimka izvorne stranice "+p.number} style={{width:"100%",height:"auto",border:"1px solid #c9dbd5"}}/>
    <h3>Prepoznati tekst</h3>
