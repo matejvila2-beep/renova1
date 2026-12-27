@@ -41,7 +41,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
  }
 
  const contractor = audience === "contractor";
- const tabColors = (active:boolean) => ({color:active?"#ffffff":"#123025",background:active?"#173d2e":"#ffffff"});
+ const tabColors = (active:boolean) => ({color:active?"#ffffff":"#123025",background:active?"#173d2e":"#ffffff",transition:"none"});
  return (
   <main className="page"><div className="wrap">
    <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><Link href="/dashboard">Moj račun</Link></nav>
