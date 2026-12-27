@@ -41,6 +41,10 @@ try {
  assert.equal(await page.getByRole("button",{name:"Preuzmi ogledni plan (CSV)"}).count(),0);
  await budget.fill("4860");
  await scan("Premium project");
+ assert.equal(await page.getByRole("link",{name:/Usporedi dva PDF-a s tekstom/}).getAttribute("href"),"/dvije-ponude-proba");
+ await page.getByRole("link",{name:/Usporedi dvije fotografije ili skena/}).click();
+ await page.getByRole("heading",{name:"Usporedi dva pregledana skena.",exact:true}).waitFor();
+ assert.equal(new URL(page.url()).pathname,"/sken-usporedba-proba");
  await page.goto(base+"/pretplata?audience=contractor");
  await page.getByRole("link",{name:"Isprobaj limite bez naplate"}).click();
  assert.equal(await page.getByRole("button",{name:"Izvodim radove"}).getAttribute("aria-pressed"),"true");

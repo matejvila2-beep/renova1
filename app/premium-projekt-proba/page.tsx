@@ -8,7 +8,7 @@ const euro=new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR"});
 const money=(cents:number)=>euro.format(cents/100);
 const steps=[
  {heading:"1. Isplaniraj faze",text:"Odaberi što renoviraš. Pogledaj što treba provjeriti prije zatvaranja zidova ili polaganja pločica.",href:"/faze-proba",action:"Isprobaj plan faza"},
- {heading:"2. Pročitaj dvije ponude",text:"Vidi izvorni tekst po stranicama. Ako odvoz, hidroizolacija ili PDV nisu jasni, rezultat ostaje zaključan.",href:"/dvije-ponude-proba",action:"Isprobaj dva PDF-a"},
+ {heading:"2. Provjeri dvije ponude",text:"Vidi izvorni tekst po stranicama. Ako odvoz, hidroizolacija ili PDV nisu jasni, rezultat ostaje zaključan.",href:"/dvije-ponude-proba",action:"Usporedi dva PDF-a s tekstom"},
  {heading:"3. Razjasni nedostajuće stavke",text:"Na oglednoj dopuni provjeri kako se cijena mijenja kad izvođač doda odvoz i hidroizolaciju.",href:"/provjera-ponude-proba",action:"Potvrdi stavke na primjeru"},
 ];
 export default function BathroomPremiumProject(){
@@ -31,6 +31,7 @@ export default function BathroomPremiumProject(){
   </header>
   {steps.map(s=><section className={styles.panel} key={s.href}>
    <h2>{s.heading}</h2><p>{s.text}</p><Link href={s.href}>{s.action} →</Link>
+   {s.href==="/dvije-ponude-proba"&&<p><Link href="/sken-usporedba-proba">Usporedi dvije fotografije ili skena →</Link></p>}
   </section>)}
   <section className={styles.panel}>
    <h2>4. Provjeri stane li ponuda u budžet</h2>
@@ -52,6 +53,6 @@ export default function BathroomPremiumProject(){
    <div aria-live="polite">{scopedPlan?<ul>{scopedPlan.items.map(item=><li key={item.phase}><strong>{item.phase}: {money(item.amountCents)}</strong><br/>Materijali za provjeru: {item.materials}<br/>{item.measure}</li>)}</ul>:<p>Za raspodjelu unesi budžet od 100 € do 1.000.000 €.</p>}</div>
    {scopedPlan&&<button type="button" onClick={downloadSample}>Preuzmi ogledni plan (CSV)</button>}
   </section>
-  <footer><Link href="/sken-ponuda-proba">Probaj i čitanje skenirane ponude →</Link><p>Ovo su povezane probe. Ne učitavaju tvoj stvarni projekt, ne spremaju podatke i ne pokreću AI.</p></footer>
+  <footer><Link href="/sken-ponuda-proba">Probaj i čitanje skenirane ponude →</Link><p>Ovo su povezane probe. Ne otvaraju tvoj stvarni projekt, ne spremaju podatke i ne pozivaju AI.</p></footer>
  </main>
 }
