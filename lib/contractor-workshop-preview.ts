@@ -23,3 +23,29 @@ export function totalCents(rows:readonly DraftLine[]):number|null{
  const values=rows.map(lineCents);
  return rows.length&&values.every(x=>x!==null)?values.reduce<number>((sum,value)=>sum+(value??0),0):null;
 }
+
+const draftVersion=1;
+export const workshopStorageKey="renova-demo-quote-copy-v1";
+export type LocalWorkshopCopy={template:Template;rows:DraftLine[]};
+export function writeWorkshopCopy(template:Template,rows:DraftLine[]):string|null{
+ if(totalCents(rows)===null)return null;
+ const encoded=JSON.stringify({version:draftVersion,template,lines:rows.map(x=>({id:x.id,quantity:x.quantity,rate:x.rate}))});
+ return readWorkshopCopy(encoded)?encoded:null;
+}
+export function readWorkshopCopy(raw:unknown):LocalWorkshopCopy|null{
+ if(typeof raw!=="string"||raw.length>2000)return null;
+ try{
+  const x:unknown=JSON.parse(raw);
+  if(!x||typeof x!=="object"||Array.isArray(x))return null;
+  const {version,template,lines}=x as {version?:unknown;template?:unknown;lines?:unknown};
+  if(version!==draftVersion||typeof template!=="string"||!Object.hasOwn(contractorTemplates,template)||!Array.isArray(lines))return null;
+  const id=template as Template, originals=createLocalDraft(id);
+  if(lines.length!==originals.length)return null;
+  const rows=originals.map((o,i)=>{
+   const item=lines[i];
+   if(!item||item.id!==o.id||typeof item.quantity!=="string"||typeof item.rate!=="string")throw new Error("invalid local copy");
+   return {...o,quantity:item.quantity,rate:item.rate};
+  });
+  return totalCents(rows)===null?null:{template:id,rows};
+ }catch{return null;}
+}
