@@ -1,7 +1,7 @@
 name: RENOVA Plans UX and Accessibility
 on:
   push:
-    branches: [preview/renova-role-plans, preview/renova-paid-journey-checks, preview/renova-quote-clarifications, preview/renova-premium-budget-scopes]
+    branches: [preview/renova-role-plans, preview/renova-paid-journey-checks, preview/renova-quote-clarifications, preview/renova-premium-budget-scopes, preview/renova-premium-preview-gate]
   pull_request:
     paths:
       - 'app/pretplata/**'

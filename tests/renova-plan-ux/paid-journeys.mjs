@@ -38,5 +38,10 @@ try {
  assert(draft.includes("Odvoz šute: možete li tu stavku ponuditi zasebno"));
  assert(draft.includes("je li PDV uključen ili se ne obračunava"));
  await scan("Quote clarification");
- console.log("Verified mobile budget, reusable quote draft, demo PDF, quote follow-up and accessibility.");
+ await page.goto(base+"/kalkulator/premium-plan");
+ await page.getByText("Premium još nije u prodaji.",{exact:false}).first().waitFor();
+ assert.equal(await page.getByRole("button",{name:"Pokreni testni Checkout"}).count(),0);
+ await page.getByRole("link",{name:"Vidi ogledni Premium projekt"}).waitFor();
+ await scan("Premium public gate");
+ console.log("Verified mobile budget, quote draft, demo PDF, quote follow-up and closed billing UI.");
 }finally{await browser.close();}

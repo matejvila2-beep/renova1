@@ -4,6 +4,7 @@ import {useState,useRef,useEffect} from "react";
 import {createClient} from "@/lib/supabase/client";
 import {bathroomPlanScopes,type BathroomPlanScope,type PremiumBathroomPlan} from "@/lib/client-premium-bathroom";
 const eur=new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR"});
+const sandboxPortal=process.env.NEXT_PUBLIC_RENOVA_PACKAGE_PREVIEW==="true"&&process.env.NEXT_PUBLIC_SUPABASE_URL==="https://llpmfoudzefuxzowfaps.supabase.co";
 
 export default function BathroomPremiumPlan(){
  const [budget,setBudget]=useState("");
@@ -14,7 +15,7 @@ export default function BathroomPremiumPlan(){
  const pending=useRef(false);
  const checkoutAttempted=useRef(false);
  async function billing(action:"checkout"|"confirm-payment",sessionId?:string){
-  if(pending.current)return;
+  if(!sandboxPortal||pending.current)return;
   pending.current=true;setBusy(true);setNotice("");
   try{
    const {data:{session}}=await createClient().auth.getSession();
@@ -36,7 +37,7 @@ export default function BathroomPremiumPlan(){
   finally{pending.current=false;setBusy(false);}
  }
  useEffect(()=>{
-  if(checkoutAttempted.current)return;
+  if(!sandboxPortal||checkoutAttempted.current)return;
   const query=new URLSearchParams(location.search);
   if(query.get("test_checkout")!=="success")return;
   const id=query.get("session_id");
@@ -48,7 +49,7 @@ export default function BathroomPremiumPlan(){
   // eslint-disable-next-line react-hooks/exhaustive-deps
  },[]);
  async function requestPlan(format:"plan"|"csv"){
-  if(pending.current)return;
+  if(!sandboxPortal||pending.current)return;
   pending.current=true;setBusy(true);setNotice("");
   if(format==="plan")setPlan(null);
   try{
@@ -65,6 +66,11 @@ export default function BathroomPremiumPlan(){
   }catch{setPlan(null);setNotice("Plan nije dostupan. Pokušaj ponovno.");}
   finally{pending.current=false;setBusy(false);}
  }
+ if(!sandboxPortal)return <main className="page"><div className="wrap">
+  <nav className="nav"><Link href="/kalkulator">← Besplatni kalkulator</Link></nav>
+  <header className="pagehead"><p className="eyebrow">RENOVA PREMIUM · U PRIPREMI</p><h1>Plan za renovaciju kupaonice</h1><p>Premium još nije u prodaji. Pogledaj kako bi izgledali plan po fazama i provjera ponuda, bez prijave i naplate.</p></header>
+  <section className="panel"><Link className="btn lime" href="/premium-projekt-proba">Vidi ogledni Premium projekt</Link></section>
+ </div></main>;
  return <main className="page"><div className="wrap">
   <nav className="nav"><Link href="/kalkulator">← Besplatni kalkulator</Link></nav>
   <header className="pagehead"><p className="eyebrow">RENOVA PREMIUM · U PRIPREMI</p><h1>Plan za renovaciju kupaonice</h1><p>Raspodijeli svoj budžet po fazama. Dobit ćeš popis materijala i mjera za provjeru te CSV za Excel. Ovo nije ponuda izvođača ni procjena tržišne cijene.</p></header>
