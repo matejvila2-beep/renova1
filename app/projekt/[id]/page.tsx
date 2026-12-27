@@ -8,6 +8,7 @@ import {parseProjectBudget} from "@/lib/project-form-numbers";
 import {readQuoteDecimal} from "@/lib/quote-decimal";
 import ExternalQuotePanel from "./external-quote-panel";
 import OwnerProjectSummary from "../owner-project-summary";
+import {canSeeBathroomPremiumPreview} from "@/lib/project-premium-preview";
 import {summarizeProject} from "@/lib/project-overview";
 
 import { getProjectNextAction, getQuoteSaveError, isQuoteMonthlyLimit } from "@/lib/project-next-action";
@@ -395,6 +396,11 @@ export default function Projekt(){
    {next.target&&next.action&&<a className="btn" href={next.target}>{next.action}</a>}
   </section>}
   {projectSummary&&<OwnerProjectSummary key={id} summary={projectSummary} propertyType={project.property_type} area={project.area_m2}/>}
+  {canSeeBathroomPremiumPreview(process.env.NEXT_PUBLIC_VERCEL_ENV,profile?.role,ownerView,project.property_type)&&<aside className="panel" style={{marginBottom:16}} aria-labelledby="project-premium-demo">
+   <p className="eyebrow">RENOVA PREMIUM · PROBA</p><h2 id="project-premium-demo">Prije nego prihvatiš ponudu</h2>
+   <p>Pogledaj primjer detaljnog budžeta i provjere ponuda za kupaonicu. Ne učitavamo podatke ovog projekta u probu.</p>
+   <Link href="/premium-projekt-proba" className="btn light">Otvori ogledni Premium projekt</Link>
+  </aside>}
   <section className="section" id="plan-radova"><div className="sectionhead"><div><h2>Napredak projekta</h2><p className="muted">Postotak se automatski računa prema težini dovršenih zadataka.</p></div><strong style={{fontSize:28}}>{project.progress_percent||0}%</strong></div>
    <div className="progress" style={{height:12,marginBottom:16}}><span style={{width:(project.progress_percent||0)+"%"}}/></div>
    <div className="panel" style={{marginBottom:14}}><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><strong>{tasks.filter(t=>t.is_completed).length} od {tasks.length} zadataka dovršeno</strong><span className="muted">{tasks.reduce((sum,t)=>sum+Number(t.weight),0)>0?Math.round(tasks.filter(t=>t.is_completed).reduce((sum,t)=>sum+Number(t.weight),0)/tasks.reduce((sum,t)=>sum+Number(t.weight),0)*100):0}% po težini</span></div></div>

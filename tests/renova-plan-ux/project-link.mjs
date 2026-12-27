@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import { canSeeBathroomPremiumPreview as allow } from "../../lib/project-premium-preview.ts";
+assert(allow("preview","client",true,"Kupaonica"));
+assert(allow("preview","client",true," kupaonica "));
+assert(!allow("preview","contractor",true,"Kupaonica"));
+assert(!allow("preview","admin",true,"Kupaonica"));
+assert(!allow("preview","client",false,"Kupaonica"));
+assert(!allow("preview",null,true,"Kupaonica"));
+assert(!allow("preview","client",true,"Kuhinja"));
+assert(!allow("production","client",true,"Kupaonica"));
+assert(!allow(undefined,"client",true,"Kupaonica"));
+console.log("Premium project demo visible only to a preview client owning a bathroom project.");

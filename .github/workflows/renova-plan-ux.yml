@@ -1,7 +1,7 @@
 name: RENOVA Plans UX and Accessibility
 on:
   push:
-    branches: [preview/renova-role-plans, preview/renova-paid-journey-checks, preview/renova-quote-clarifications, preview/renova-premium-budget-scopes, preview/renova-premium-preview-gate]
+    branches: [preview/renova-role-plans, preview/renova-paid-journey-checks, preview/renova-quote-clarifications, preview/renova-premium-budget-scopes, preview/renova-premium-preview-gate, preview/renova-client-project-premium]
   pull_request:
     paths:
       - 'app/pretplata/**'
@@ -39,5 +39,6 @@ jobs:
             sleep 2
           done
           curl -fsS "$APP_URL/pretplata" >/dev/null
+          if [ -f tests/renova-plan-ux/project-link.mjs ]; then node tests/renova-plan-ux/project-link.mjs; fi
           node tests/renova-plan-ux/mobile.mjs
           if [ -f tests/renova-plan-ux/paid-journeys.mjs ]; then node tests/renova-plan-ux/paid-journeys.mjs; fi
