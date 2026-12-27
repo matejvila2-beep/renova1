@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import {scanQuotePdf,type ScanPage} from "@/lib/bathroom-pdf-ocr-preview";
 import styles from "../odluka-proba/report.module.css";
+import ScanPriceReview from "./scan-price-review";
 export default function BathroomScanPreview(){
  const running=useRef(false);
  const mounted=useRef(true);
@@ -47,7 +48,7 @@ export default function BathroomScanPreview(){
    <h2>Stranica {p.number} · nije provjerena</h2>
    <img src={p.url} alt={"Snimka izvorne stranice "+p.number} style={{width:"100%",height:"auto",border:"1px solid #c9dbd5"}}/>
    <h3>Prepoznati tekst</h3>
-   {p.text.trim()?<pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{p.text}</pre>:<p>Na slici nema čitljivog teksta. Probaj jasniji sken.</p>}
+   {p.text.trim()?<><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{p.text}</pre><ScanPriceReview text={p.text} page={p.number} /></>:<p>Na slici nema čitljivog teksta. Probaj jasniji sken.</p>}
   </section>)}
   <footer><Link href="/dvije-ponude-proba">Vidi usporedbu tekstualnih PDF-ova →</Link></footer>
  </main>
