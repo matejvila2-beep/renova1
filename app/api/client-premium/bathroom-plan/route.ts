@@ -23,8 +23,9 @@ export async function POST(request:Request) {
  let input: unknown;
  try { input=JSON.parse(raw); } catch { return answer("Neispravan unos.",400); }
  if(!input||typeof input!=="object" || !("budget" in input) || !("format" in input))return answer("Nedostaje budžet ili format.",400);
- const plan=buildPremiumBathroomPlan(input.budget);
- if(!plan||(input.format!=="csv"&&input.format!=="plan"))return answer("Unesi valjan budžet (100–1.000.000 €).",400);
+ const scope="scope" in input?input.scope:"full";
+ const plan=buildPremiumBathroomPlan(input.budget,scope);
+ if(!plan||(input.format!=="csv"&&input.format!=="plan"))return answer("Odaberi opseg i unesi valjan budžet (100–1.000.000 €).",400);
  if(input.format==="csv")return new Response(premiumPlanCsv(plan),{headers:{...privateHeaders,
   "Content-Type":"text/csv; charset=utf-8","Content-Disposition":'attachment; filename="renova-plan-kupaonice.csv"'}});
  return NextResponse.json({plan},{headers:privateHeaders});

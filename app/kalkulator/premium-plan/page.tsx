@@ -2,11 +2,12 @@
 import Link from "next/link";
 import {useState,useRef,useEffect} from "react";
 import {createClient} from "@/lib/supabase/client";
-import type {PremiumBathroomPlan} from "@/lib/client-premium-bathroom";
+import {bathroomPlanScopes,type BathroomPlanScope,type PremiumBathroomPlan} from "@/lib/client-premium-bathroom";
 const eur=new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR"});
 
 export default function BathroomPremiumPlan(){
  const [budget,setBudget]=useState("");
+ const [scope,setScope]=useState<BathroomPlanScope>("full");
  const [plan,setPlan]=useState<PremiumBathroomPlan|null>(null);
  const [notice,setNotice]=useState("");
  const [busy,setBusy]=useState(false);
@@ -53,7 +54,7 @@ export default function BathroomPremiumPlan(){
   try{
    const {data:{session}}=await createClient().auth.getSession();
    if(!session){setPlan(null);setNotice("Prijavi se da provjeriš Premium pristup. Osnovni kalkulator ne traži prijavu.");return;}
-   const response=await fetch("/api/client-premium/bathroom-plan",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({budget,format})});
+   const response=await fetch("/api/client-premium/bathroom-plan",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({budget,format,scope})});
    if(!response.ok){setPlan(null);const error=await response.json().catch(()=>null);setNotice(error?.message||"Plan trenutno nije dostupan.");return;}
    if(format==="csv"){
     const url=URL.createObjectURL(await response.blob());
@@ -68,6 +69,10 @@ export default function BathroomPremiumPlan(){
   <nav className="nav"><Link href="/kalkulator">← Besplatni kalkulator</Link></nav>
   <header className="pagehead"><p className="eyebrow">RENOVA PREMIUM · U PRIPREMI</p><h1>Plan za renovaciju kupaonice</h1><p>Raspodijeli svoj budžet po fazama. Dobit ćeš popis materijala i mjera za provjeru te CSV za Excel. Ovo nije ponuda izvođača ni procjena tržišne cijene.</p></header>
   <section className="panel"><form onSubmit={e=>{e.preventDefault();void requestPlan("plan");}}>
+   <label htmlFor="premium-scope">Što obnavljaš?</label>
+   <select id="premium-scope" disabled={busy} value={scope} onChange={e=>{setScope(e.target.value as BathroomPlanScope);setPlan(null);setNotice("");}}>
+    {Object.entries(bathroomPlanScopes).map(([id,label])=><option key={id} value={id}>{label}</option>)}
+   </select>
    <label htmlFor="premium-budget">Tvoj okvirni ukupni budžet (€)</label>
    <div style={{display:"flex",flexWrap:"wrap",gap:10,margin:"8px 0"}}>
     <input id="premium-budget" value={budget} inputMode="decimal" placeholder="npr. 3500" maxLength={10} required disabled={busy} onChange={e=>{setBudget(e.target.value);setPlan(null);setNotice("");}}/>

@@ -2,6 +2,7 @@
 import {useState} from "react";
 import Link from "next/link";
 import {toCents} from "@/lib/osijek-quote-compare";
+import {bathroomPlanScopes,buildPremiumBathroomPlan,type BathroomPlanScope} from "@/lib/client-premium-bathroom";
 import styles from "../odluka-proba/report.module.css";
 const euro=new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR"});
 const money=(cents:number)=>euro.format(cents/100);
@@ -12,6 +13,8 @@ const steps=[
 ];
 export default function BathroomPremiumProject(){
  const [budget,setBudget]=useState("5000");
+ const [scope,setScope]=useState<BathroomPlanScope>("full");
+ const scopedPlan=buildPremiumBathroomPlan(budget,scope);
  const cents=toCents(budget);
  const offer=486000;
  const delta=cents===null?null:cents-offer;
@@ -31,6 +34,15 @@ export default function BathroomPremiumProject(){
    <p id="project-preview-result" role="status">{delta===null?"Upiši broj bez točke za tisućice, npr. 5000 ili 5000,50.":delta<0
     ?"Ogledna ponuda prelazi budžet za "+money(-delta)+".":delta===0?"Ogledna ponuda točno je na granici budžeta.":"U odnosu na oglednu ponudu ostaje "+money(delta)+" u budžetu."}</p>
    <small>Razlika ne uključuje ostale troškove projekta, rezervu ni naknadne radove.</small>
+  </section>
+  <section className={styles.panel}>
+   <h2>Isprobaj raspodjelu budžeta prema opsegu</h2>
+   <label htmlFor="premium-scope-demo">Opseg u oglednom projektu</label>{" "}
+   <select id="premium-scope-demo" value={scope} onChange={e=>setScope(e.target.value as BathroomPlanScope)}>
+    {Object.entries(bathroomPlanScopes).map(([id,label])=><option key={id} value={id}>{label}</option>)}
+   </select>
+   <p>Okvirna raspodjela unesenog budžeta; nije procjena tržišne cijene. Odabrani opseg ne mijenja ukupni iznos iz ogledne ponude iznad.</p>
+   <div aria-live="polite">{scopedPlan?<ul>{scopedPlan.items.map(item=><li key={item.phase}><strong>{item.phase}: {money(item.amountCents)}</strong><br/>{item.measure}</li>)}</ul>:<p>Za raspodjelu unesi budžet od 100 € do 1.000.000 €.</p>}</div>
   </section>
   <footer><Link href="/sken-ponuda-proba">Probaj i čitanje skenirane ponude →</Link><p>Ovo su povezane probe. Ne učitavaju tvoj stvarni projekt, ne spremaju podatke i ne pokreću AI.</p></footer>
  </main>
