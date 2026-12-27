@@ -45,6 +45,10 @@ jobs:
             sleep 2
           done
           curl -fsS "$APP_URL/pretplata" >/dev/null
+          if [ -f app/not-found.tsx ]; then
+            test "$(curl -sS -o "$RUNNER_TEMP/renova-not-found.html" -w '%{http_code}' "$APP_URL/renova-nepostojeca-proba-404")" = 404
+            grep -q 'Besplatni kalkulator' "$RUNNER_TEMP/renova-not-found.html"
+          fi
           if [ -f tests/renova-plan-ux/project-link.mjs ]; then node tests/renova-plan-ux/project-link.mjs; fi
           if [ -f tests/renova-plan-ux/reviewed-scan-csv.mjs ]; then
             npx tsc --outDir "$RUNNER_TEMP/renova-scan-csv" --target ES2017 --module commonjs --skipLibCheck lib/bathroom-scan-price-review.ts
