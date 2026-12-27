@@ -1,9 +1,13 @@
 name: Disposable mobile quote validation
 on:
+  push:
+    branches: [internal-renova-quote-limit-download-e2e]
   pull_request:
     paths:
       - 'app/projekt/**/page.tsx'
       - 'lib/quote-decimal.ts'
+      - 'lib/contractor-quote-blueprints.ts'
+      - 'supabase/preview/quote-monthly-quota.sql'
       - 'lib/quote-pdf.ts'
       - 'public/fonts/dejavu-sans-quote.ttf'
       - 'tests/quote-validation/**'
@@ -65,7 +69,11 @@ jobs:
           alter table public.project_updates enable row level security;
           alter table public.contractor_interests enable row level security;
           grant select on public.project_updates,public.contractor_interests to authenticated;
+          create function public.has_contractor_pro() returns boolean language sql stable as $test$ select false; $test$;
+          revoke all on function public.has_contractor_pro() from public,anon;
+          grant execute on function public.has_contractor_pro() to authenticated;
           SQL
+            cat supabase/preview/quote-monthly-quota.sql
           } | docker exec -i "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1
           docker exec "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1 -c "notify pgrst, 'reload schema';"
           npm install --no-audit --no-fund --no-save @playwright/test@1.58.2 @sparticuz/chromium@158.0.1
@@ -81,4 +89,4 @@ jobs:
           curl -fsS "$APP_URL/prijava" >/dev/null
           node tests/quote-validation/decimals.cjs
           node tests/quote-validation/pdf.mjs
-          node tests/quote-validation/smoke.mjs
+          RENOVA_VERIFY_QUOTE_LIMIT=1 node tests/quote-validation/smoke.mjs

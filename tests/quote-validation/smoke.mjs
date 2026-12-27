@@ -23,7 +23,7 @@ const contractor=await account("contractor");
 const project=ok(await client.db.from("projects").insert({client_id:client.user.id,title:"Synthetic bathroom",property_type:"Kupaonica",city:"Osijek",area_m2:7,status:"open"}).select("id").single());
 const browser=await chromium.launch({executablePath:await bundledChromium.executablePath(),args:bundledChromium.args,headless:true});
 try{
- const page=await browser.newPage({...devices["iPhone 13"],defaultBrowserType:"chromium"});
+ const page=await browser.newPage({...devices["iPhone 13"],defaultBrowserType:"chromium",acceptDownloads:true});
  let submissions=0;
  const isSubmission=url=>url.origin===api.origin&&url.pathname.endsWith("/rpc/submit_contractor_quote");
  await page.route(isSubmission,route=>{submissions++;return route.abort();});
@@ -61,8 +61,24 @@ try{
  await expect(correction).toHaveCount(0);
  await expect(page.getByText(/38,75/).first()).toBeVisible();
  assert.equal(submissions,0,"validation smoke must not submit a quote");
- // Save a real synthetic offer through the same form used by contractors.
  await page.unroute(isSubmission);
+ if(process.env.RENOVA_VERIFY_QUOTE_LIMIT==="1"){
+  assert.match(contractor.user.id,/^[a-f0-9-]{36}$/i);
+  const sql=(input)=>execFileSync("docker",["exec","-i","supabase_db_renova-quote-validation","psql","-X","-q","-U","postgres","-d","postgres","-v","ON_ERROR_STOP=1"],{input,encoding:"utf8"});
+  sql("select renova_private.enable_quote_quota(); insert into renova_private.quote_monthly_usage(contractor_id,month_start,used) values ('"+contractor.user.id+"', date_trunc('month', now() at time zone 'Europe/Zagreb')::date, 3);");
+  await submit.click();
+  await expect(page.getByRole("alert")).toContainText("Ponuda nije poslana");
+  await expect(name).toHaveValue("Keramičarski radovi");
+  await expect(quantity).toHaveValue("2,50");
+  await expect(price).toHaveValue("15,50");
+  const [backup]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Preuzmi neposlani nacrt"}).click()]);
+  assert.equal(backup.suggestedFilename(),"RENOVA-nacrt-ponude-NIJE-POSLANO.txt");
+  const typed=await readFile(await backup.path(),"utf8");
+  assert.match(typed,/NIJE POSLANO/);assert.match(typed,/Keramičarski radovi/);assert.match(typed,/2,50/);assert.match(typed,/15,50/);
+  assert.deepEqual(ok(await client.db.from("quotes").select("id").eq("project_id",project.id)),[]);
+  sql("update renova_private.quote_quota_config set enabled=false where singleton;");
+ }
+ // Save a real synthetic offer through the same form used by contractors.
  await quantity.fill("0,10");
  await price.fill("4,60");
  await page.getByLabel("Stopa PDV-a",{exact:true}).selectOption("25");
