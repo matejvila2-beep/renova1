@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import {describeQuoteAllowance, readQuoteAllowance, resolveRenovaPackage} from "../../lib/renova-package-state.ts";
+import {isQuoteMonthlyLimit, getQuoteSaveError} from "../../lib/project-next-action.ts";
+
+const resetsAt="2027-01-01T00:00:00+01:00";
+function quota(used, monthly_limit=3) {
+ return readQuoteAllowance([{enabled:true, used, monthly_limit, resets_at:resetsAt}]);
+}
+assert.equal(describeQuoteAllowance(quota(0)), "Možeš poslati još 3 ovaj mjesec.");
+assert.equal(describeQuoteAllowance(quota(2)), "Ostala je još 1 ponuda.");
+assert.equal(describeQuoteAllowance(quota(3)), "Mjesečni limit je dosegnut.");
+assert.equal(describeQuoteAllowance(quota(29,30)), "Ostala je još 1 ponuda.");
+assert.equal(describeQuoteAllowance(quota(30,30)), "Mjesečni limit je dosegnut.");
+assert.equal(describeQuoteAllowance(quota(12)), "Mjesečni limit je dosegnut.");
+assert.equal(readQuoteAllowance({enabled:false,used:0,monthly_limit:3,resets_at:resetsAt}),null);
+assert.equal(readQuoteAllowance({enabled:true,used:0,monthly_limit:3,resets_at:"unknown"}),null);
+assert.equal(resolveRenovaPackage(false,true,null),"not_ready");
+assert.equal(resolveRenovaPackage(true,null,new Error()),"unverified");
+const legitimate={code:"P0001",message:"RENOVA_QUOTE_MONTHLY_LIMIT"};
+assert.equal(isQuoteMonthlyLimit(legitimate),true);
+assert.equal(isQuoteMonthlyLimit({...legitimate,code:"42501"}),false);
+assert.equal(isQuoteMonthlyLimit({...legitimate,message:legitimate.message+"?"}),false);
+assert.equal(isQuoteMonthlyLimit(null),false);
+assert.match(getQuoteSaveError(legitimate),/Ponuda nije poslana i unos ostaje u obrascu/);
+console.log("Free and Pro allowances, downgrade, inactive rules and recognized limit errors passed.");

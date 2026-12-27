@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {useEffect,useState} from "react";
 import {createClient} from "@/lib/supabase/client";
-import {readQuoteAllowance,resolveRenovaPackage,type QuoteAllowance,type RenovaPackageState,type RenovaRole} from "@/lib/renova-package-state";
+import {describeQuoteAllowance,readQuoteAllowance,resolveRenovaPackage,type QuoteAllowance,type RenovaPackageState,type RenovaRole} from "@/lib/renova-package-state";
 
 type AccountView={subject:string; status:RenovaPackageState; quota:QuoteAllowance|null};
 const previewBuild=process.env.NEXT_PUBLIC_RENOVA_PACKAGE_PREVIEW==="true" &&
@@ -14,7 +14,8 @@ export default function MojPaket({role,userId}:{role:RenovaRole;userId:string}){
  const [view,setView]=useState<AccountView>({subject,status:previewBuild?"checking":"not_ready",quota:null});
  const contractor=role==="contractor";
  useEffect(()=>{
-  if(!previewBuild||!window.location.hostname.endsWith(".vercel.app"))return;
+  if(!previewBuild)return;
+  if(!window.location.hostname.endsWith(".vercel.app")){setView({subject,status:"not_ready",quota:null});return;}
   let active=true;
   const controller=new AbortController();
   const timeout=window.setTimeout(()=>{if(active)setView({subject,status:"unverified",quota:null});controller.abort();},3500);
@@ -38,6 +39,8 @@ export default function MojPaket({role,userId}:{role:RenovaRole;userId:string}){
  const current=view.subject===subject?view:{subject,status:previewBuild?"checking" as const:"not_ready" as const,quota:null};
  const paidName=contractor?"Pro":"Premium";
  const paid=current.status==="paid";
+ const quota=current.quota;
+ const exhausted=quota!==null&&quota.used>=quota.limit;
  const paidHref=contractor?"/ponude-radionica":"/kalkulator/premium-plan";
  const catalog=contractor?"/pretplata?audience=contractor":"/pretplata?audience=client";
 
@@ -48,7 +51,11 @@ export default function MojPaket({role,userId}:{role:RenovaRole;userId:string}){
    current.status==="unverified"?"Paket nije potvrđen. Osnovni alati i prethodni rad ostaju dostupni.":
    paid?<strong>Trenutni paket: {paidName} · test</strong>:
    <strong>Trenutni paket: Besplatno</strong>}</p>
-  {current.quota&&<p><strong>{current.quota.used} / {current.quota.limit}</strong> poslanih ponuda ovaj mjesec. Novi limit od {resetDate.format(new Date(current.quota.resetsAt))}</p>}
+  {quota&&<div className={exhausted?"notice":undefined} aria-label="Mjesečni limit ponuda">
+   <p><strong>{quota.used} / {quota.limit}</strong> poslanih ponuda ovaj mjesec. {describeQuoteAllowance(quota)}</p>
+   <p className="muted">Brojač se obnavlja {resetDate.format(new Date(quota.resetsAt))}</p>
+   {exhausted&&<p>Stare ponude i poruke ostaju dostupne. {paid?null:<Link href={catalog}>Pogledaj probni Pro paket</Link>}</p>}
+  </div>}
   {paid?<Link className="btn lime" href={paidHref}>{contractor?"Otvori radionicu ponuda":"Otvori detaljni plan"}</Link>:
    <p>{contractor?"Profil, pregled upita, ručne ponude i poruke.":"Kalkulator, privatni planovi, upiti i pregled ponuda."}</p>}
   <details>

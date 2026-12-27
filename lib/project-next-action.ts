@@ -51,6 +51,11 @@ const quoteRuleMessages = new Map([
  ["Jedna ili više stavki ponude ima neispravne podatke.","Provjeri nazive, količine, jedinične cijene i PDV u stavkama."],
  ["Ukupni iznos ne odgovara zbroju stavki ponude.","Zbroj stavki ne odgovara ukupnom iznosu. Provjeri unesene cijene i količine."],
 ]);
+export function isQuoteMonthlyLimit(error:unknown):boolean{
+ if(typeof error!=="object"||error===null)return false;
+ const {code,message}=error as {code?:unknown;message?:unknown};
+ return code==="P0001"&&message==="RENOVA_QUOTE_MONTHLY_LIMIT";
+}
 export function getQuoteSaveError(error:unknown):string{
  const details=typeof error==="object"&&error!==null?error as {code?:unknown;message?:unknown}:null;
  const message=typeof details?.message==="string"?details.message:"";

@@ -14,3 +14,10 @@ export function readQuoteAllowance(value:unknown):QuoteAllowance|null{
     typeof row.resets_at!=="string"||!Number.isFinite(Date.parse(row.resets_at)))return null;
  return {used:row.used,limit:row.monthly_limit,resetsAt:row.resets_at};
 }
+
+export function describeQuoteAllowance(allowance:QuoteAllowance):string{
+ const remaining=Math.max(0,allowance.limit-allowance.used);
+ if(remaining===0)return "Mjesečni limit je dosegnut.";
+ if(remaining===1)return "Ostala je još 1 ponuda.";
+ return `Možeš poslati još ${remaining} ovaj mjesec.`;
+}

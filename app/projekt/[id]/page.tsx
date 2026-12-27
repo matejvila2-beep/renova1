@@ -10,7 +10,7 @@ import ExternalQuotePanel from "./external-quote-panel";
 import OwnerProjectSummary from "../owner-project-summary";
 import {summarizeProject} from "@/lib/project-overview";
 
-import { getProjectNextAction, getQuoteSaveError } from "@/lib/project-next-action";
+import { getProjectNextAction, getQuoteSaveError, isQuoteMonthlyLimit } from "@/lib/project-next-action";
 
 type ProjectUpdate={id:string;title:string;body:string|null;photo_paths:string[];created_at:string};
 type ProjectTask={id:string;phase:string;title:string;weight:number;is_completed:boolean;created_by:string;created_at:string;planned_start:string|null;planned_end:string|null;estimated_cost_eur:number};
@@ -64,6 +64,7 @@ export default function Projekt(){
  const [items,setItems]=useState<WorkItem[]>([newItem()]);
  const [quoteBusy,setQuoteBusy]=useState(false);
  const [quoteSaveError,setQuoteSaveError]=useState("");
+ const [quoteLimitReached,setQuoteLimitReached]=useState(false);
  const [description,setDescription]=useState("");
  const [note,setNote]=useState("");
  const [msg,setMsg]=useState("");
@@ -183,13 +184,13 @@ export default function Projekt(){
  }
 
  async function offer(e:React.FormEvent){
-  e.preventDefault();if(quoteBusy)return;setError("");setSuccess("");setQuoteSaveError("");setQuoteBusy(true);
+  e.preventDefault();if(quoteBusy)return;setError("");setSuccess("");setQuoteSaveError("");setQuoteLimitReached(false);setQuoteBusy(true);
   try{
    if(!quoteReady)throw new Error(firstQuoteIssue>=0?"Stavka "+(firstQuoteIssue+1)+": "+quoteIssues[firstQuoteIssue]?.message:quoteTotalIssue||"Dodaj stavku u ponudu.");
    const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("Prijava je istekla.");
    const fullDescription=[description.trim()||"Ponuda radova i materijala.", "",`NETO: ${formatEUR(totalNet)}`,`PDV: ${formatEUR(totalVat)}`,`UKUPNO S PDV-om: ${formatEUR(total)}`].join("\n").slice(0,2950);
    const {error}=await db.rpc("submit_contractor_quote",{p_project_id:id,p_total_eur:Number(total.toFixed(2)),p_description:fullDescription,p_items:pricedItems.map(item=>({name:item.name.trim(),category:item.category,quantity:item.quantityNumber,unit:item.unit.trim(),unit_price_eur:Number(item.priceNumber.toFixed(2)),vat_rate_percent:Number(item.vatRate),price_includes_vat:item.priceIncludesVat,line_total_eur:Number(item.gross.toFixed(2))}))});
-   if(error){setQuoteSaveError(getQuoteSaveError(error));return;}
+   if(error){setQuoteLimitReached(isQuoteMonthlyLimit(error));setQuoteSaveError(getQuoteSaveError(error));return;}
    setItems([newItem()]);setDescription("");setSuccess("Ponuda je spremljena u projektu.");await load().catch(()=>setError("Ponuda je spremljena, ali prikaz nije osvježen. Ponovno učitaj projekt prije slanja nove ponude."));
   }catch(e){setQuoteSaveError(e instanceof Error?e.message:"Spremanje ponude nije potvrđeno.");}
   finally{setQuoteBusy(false);}
@@ -444,7 +445,7 @@ export default function Projekt(){
     <p className="muted" style={{fontSize:12,marginTop:12}}>Usporedba prikazuje cijene i opise koje su poslali izvođači. Prije prihvaćanja provjeri opseg radova, materijale i rokove.</p>
   </section>:profile?.role==="contractor"&&project.status==="open"&&!ownQuote&&<div className="panel" id="sastavi-ponudu" style={{marginTop:24}}>
    <h2>Sastavi ponudu</h2>
-   {quoteSaveError&&<p className="notice error" role="alert">{quoteSaveError}{quoteSaveError.startsWith("Dovrši javni profil")&&<> <Link href="/izvodac-profil">Otvori profil izvođača</Link></>}</p>}
+   {quoteSaveError&&<p className="notice error" role="alert">{quoteSaveError}{quoteSaveError.startsWith("Dovrši javni profil")&&<> <Link href="/izvodac-profil">Otvori profil izvođača</Link></>}{quoteLimitReached&&<> <Link href="/pretplata?audience=contractor" target="_blank" rel="noopener noreferrer">Usporedi pakete (nova kartica)</Link></>}</p>}
    <p className="muted">Unesi radove, količine, jedinične cijene i uvjete ponude. Ukupni iznos izračunava se automatski iz tvojih stavki.</p>
    <form className="form" onSubmit={offer}>
     <div className="field"><label>Stavke radova i materijala</label>
