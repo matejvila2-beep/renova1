@@ -43,9 +43,9 @@ export default function BathroomScanPreview(){
  return <main className={styles.main}>
   <header className={styles.header}><small>RENOVA PREMIUM · PROBA</small><h1>Pročitaj skeniranu ponudu.</h1><p>Čitanje je na ovom uređaju. PDF i prepoznati tekst ne šalju se AI-ju niti na poslužitelj.</p></header>
   <section className={styles.panel}><h2>Odaberi izmišljeni sken</h2><p>PDF do 3 MB i dvije stranice ili fotografija JPG/PNG do 8 MB. Prepoznati iznosi nisu provjereni i ne ulaze u usporedbu.</p>
-   <div style={{display:"grid",gap:12}}>
-    <div><label htmlFor="scan-quote">Odaberi PDF ili fotografiju</label><input id="scan-quote" style={{display:"block",maxWidth:"100%"}} ref={file} type="file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,image/png,image/jpeg" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)void read(()=>f);}}/></div>
-    <div><label htmlFor="scan-camera">Fotografiraj ponudu</label><input id="scan-camera" style={{display:"block",maxWidth:"100%"}} ref={camera} type="file" accept="image/jpeg,image/png" capture="environment" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)void read(()=>f);}}/><small>Na podržanom uređaju otvara stražnju kameru. Datoteka se obrađuje lokalno.</small></div>
+   <div style={{display:"grid",gap:12,gridTemplateColumns:"minmax(0,1fr)"}}>
+    <div style={{minWidth:0}}><label htmlFor="scan-quote">Odaberi PDF ili fotografiju</label><input id="scan-quote" style={{display:"block",width:"100%",maxWidth:"100%",minWidth:0,boxSizing:"border-box"}} ref={file} type="file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,image/png,image/jpeg" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)void read(()=>f);}}/></div>
+    <div style={{minWidth:0}}><label htmlFor="scan-camera">Fotografiraj ponudu</label><input id="scan-camera" style={{display:"block",width:"100%",maxWidth:"100%",minWidth:0,boxSizing:"border-box"}} ref={camera} type="file" accept="image/jpeg,image/png" capture="environment" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)void read(()=>f);}}/><small>Na podržanom uređaju otvara stražnju kameru. Datoteka se obrađuje lokalno.</small></div>
    </div>
    <div className={styles.selector}><button type="button" disabled={busy} onClick={()=>tryExample()}>Učitaj ogledni sken</button>
     <button type="button" disabled={busy} onClick={()=>tryExample(true)}>Isprobaj oglednu fotografiju</button>
