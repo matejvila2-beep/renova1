@@ -21,3 +21,10 @@ export function describeQuoteAllowance(allowance:QuoteAllowance):string{
  if(remaining===1)return "Ostala je još 1 ponuda.";
  return `Možeš poslati još ${remaining} ovaj mjesec.`;
 }
+
+export function readConsistentPreviewAllowance(state:RenovaPackageState,value:unknown):QuoteAllowance|null{
+ if(state!=="free"&&state!=="paid")return null;
+ const allowance=readQuoteAllowance(value);
+ const testLimit=state==="paid"?30:3;
+ return allowance?.limit===testLimit?allowance:null;
+}

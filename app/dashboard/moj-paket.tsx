@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {useEffect,useState} from "react";
 import {createClient} from "@/lib/supabase/client";
-import {describeQuoteAllowance,readQuoteAllowance,resolveRenovaPackage,type QuoteAllowance,type RenovaPackageState,type RenovaRole} from "@/lib/renova-package-state";
+import {describeQuoteAllowance,readConsistentPreviewAllowance,resolveRenovaPackage,type QuoteAllowance,type RenovaPackageState,type RenovaRole} from "@/lib/renova-package-state";
 
 type AccountView={subject:string; status:RenovaPackageState; quota:QuoteAllowance|null};
 const previewBuild=process.env.NEXT_PUBLIC_RENOVA_PACKAGE_PREVIEW==="true" &&
@@ -30,8 +30,7 @@ export default function MojPaket({role,userId}:{role:RenovaRole;userId:string}){
     ]);
     if(!active||controller.signal.aborted)return;
     const status=resolveRenovaPackage(true,entitlement.data,entitlement.error);
-    const candidate=allowance&&!allowance.error&&(status==="free"||status==="paid")?readQuoteAllowance(allowance.data):null;
-    const quota=candidate&&candidate.limit===(status==="paid"?30:3)?candidate:null;
+    const quota=allowance&&!allowance.error?readConsistentPreviewAllowance(status,allowance.data):null;
     setView({subject,status,quota});
    }catch{if(active&&!controller.signal.aborted)setView({subject,status:"unverified",quota:null});}
    finally{window.clearTimeout(timeout);}
@@ -55,6 +54,7 @@ export default function MojPaket({role,userId}:{role:RenovaRole;userId:string}){
    paid?<strong>Trenutni paket: {paidName} · test</strong>:
    <strong>Trenutni paket: Free (besplatno)</strong>}</p>
   {previewBuild&&current.status!=="not_ready"&&<button type="button" className="light" disabled={current.status==="checking"} onClick={()=>setRefresh(i=>i+1)}>Osvježi paket i limit</button>}
+  {previewBuild&&contractor&&(current.status==="free"||current.status==="paid")&&!quota&&<p className="muted">Brojač nije potvrđen. Možeš ponovno provjeriti paket i limit.</p>}
   {quota&&<div className={exhausted?"notice":undefined} aria-label="Mjesečni limit ponuda">
    <p><strong>{quota.used} / {quota.limit}</strong> poslanih ponuda ovaj mjesec. {describeQuoteAllowance(quota)}</p>
    <p className="muted">Brojač se obnavlja {resetDate.format(new Date(quota.resetsAt))}</p>

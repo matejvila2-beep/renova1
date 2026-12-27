@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {describeQuoteAllowance, readQuoteAllowance, resolveRenovaPackage} from "../../lib/renova-package-state.ts";
+import {describeQuoteAllowance, readQuoteAllowance,readConsistentPreviewAllowance, resolveRenovaPackage} from "../../lib/renova-package-state.ts";
 import {isQuoteMonthlyLimit, getQuoteSaveError} from "../../lib/project-next-action.ts";
 
 const resetsAt="2027-01-01T00:00:00+01:00";
@@ -23,3 +23,9 @@ assert.equal(isQuoteMonthlyLimit({...legitimate,message:legitimate.message+"?"})
 assert.equal(isQuoteMonthlyLimit(null),false);
 assert.match(getQuoteSaveError(legitimate),/Ponuda nije poslana i unos ostaje u obrascu/);
 console.log("Free and Pro allowances, downgrade, inactive rules and recognized limit errors passed.");
+
+const freeQuota={enabled:true,used:2,monthly_limit:3,resets_at:"2027-01-01T00:00:00+01:00"};
+assert.equal(readConsistentPreviewAllowance("free",freeQuota)?.used,2);
+assert.equal(readConsistentPreviewAllowance("paid",freeQuota),null);
+assert.equal(readConsistentPreviewAllowance("unverified",freeQuota),null);
+assert.equal(readConsistentPreviewAllowance("paid",{...freeQuota,monthly_limit:30})?.limit,30);
