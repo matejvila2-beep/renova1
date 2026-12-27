@@ -34,8 +34,8 @@ export type PremiumBathroomPlan = NonNullable<ReturnType<typeof buildPremiumBath
 export function premiumPlanCsv(plan: PremiumBathroomPlan) {
  const cell=(value:string)=>'"'+value.replace(/"/g,'""')+'"';
  const amount=(cents:number)=>(cents/100).toFixed(2).replace(".",",");
- const rows=[["Opseg",bathroomPlanScopes[plan.scope],"",""],["Faza","Za planiranje (EUR)","Materijali za provjeru","Mjere i provjere"],
+ const rows=[["Faza","Za planiranje (EUR)","Materijali za provjeru","Mjere i provjere"],
   ...plan.items.map(r=>[r.phase,amount(r.amountCents),r.materials,r.measure]),
-  ["Ukupni uneseni budžet",amount(plan.cents),"Ovo je raspodjela unesenog budžeta, ne tržišna procjena ni ponuda.",""]];
+  ["Ukupni uneseni budžet",amount(plan.cents),"Ovo je raspodjela unesenog budžeta, ne tržišna procjena ni ponuda.","Opseg: "+bathroomPlanScopes[plan.scope]]];
  return "\uFEFF"+rows.map(row=>row.map(cell).join(";")).join("\r\n")+"\r\n";
 }
