@@ -8,6 +8,7 @@ import {parseProjectBudget} from "@/lib/project-form-numbers";
 import {readQuoteDecimal} from "@/lib/quote-decimal";
 import ExternalQuotePanel from "./external-quote-panel";
 import QuoteBlueprints from "./quote-blueprints";
+import {appendQuoteBlueprint,hasQuoteInput,type QuoteDraftLine} from "@/lib/contractor-quote-blueprints";
 import OwnerProjectSummary from "../owner-project-summary";
 import {canSeeBathroomPremiumPreview} from "@/lib/project-premium-preview";
 import {summarizeProject} from "@/lib/project-overview";
@@ -22,10 +23,10 @@ type Quote={id:string;contractor_id:string;total_eur:number;description:string|n
 type ContractorInterest={id:string;project_id:string;contractor_id:string;proposed_start_date:string|null;proposed_end_date:string|null;message:string|null;status:string;created_at:string;company_name?:string};
 type QuoteLineItem={id:string;quote_id:string;name:string;category:string;quantity:number;unit:string;unit_price_eur:number;vat_rate_percent:number;price_includes_vat:boolean;line_total_eur:number};
 type Photo={path:string;url:string;title:string;created_at:string};
-type WorkItem={key:string;name:string;quantity:string;unit:string;unitPrice:string;category:string;vatRate:string;priceIncludesVat:boolean};
+type WorkItem=QuoteDraftLine;
 
 const newItem=():WorkItem=>({key:crypto.randomUUID(),name:"",quantity:"1",unit:"kom",unitPrice:"",category:"radovi",vatRate:"25",priceIncludesVat:true});
-const hasQuoteInput=(item:WorkItem)=>Boolean(item.name.trim()||item.unitPrice.trim()||item.quantity!=="1"||item.unit!=="kom"||item.category!=="radovi"||item.vatRate!=="25"||!item.priceIncludesVat);
+
 
 export default function Projekt(){
  const {id}=useParams<{id:string}>();
@@ -456,7 +457,7 @@ export default function Projekt(){
    {quoteSaveError&&<p className="notice error" role="alert">{quoteSaveError}{quoteSaveError.startsWith("Dovrši javni profil")&&<> <Link href="/izvodac-profil">Otvori profil izvođača</Link></>}{quoteLimitReached&&<> <Link href="/pretplata?audience=contractor" target="_blank" rel="noopener noreferrer">Usporedi pakete (nova kartica)</Link></>}</p>}
    <p className="muted">Unesi radove, količine, jedinične cijene i uvjete ponude. Ukupni iznos izračunava se automatski iz tvojih stavki.</p>
    <form className="form" onSubmit={offer}>
-    <QuoteBlueprints key={id+":"+profile.id} contractorId={profile.id} disabled={quoteBusy} available={12-items.filter(hasQuoteInput).length} onAppend={lines=>{setItems(current=>{const kept=current.filter(hasQuoteInput);if(kept.length+lines.length>12)return current;return [...kept,...lines.map(line=>({...newItem(),name:line.name,unit:line.unit,quantity:"",unitPrice:"",vatRate:""}))];});}}/>
+    <QuoteBlueprints key={id+":"+profile.id} contractorId={profile.id} disabled={quoteBusy} available={12-items.filter(hasQuoteInput).length} onAppend={lines=>{setItems(current=>appendQuoteBlueprint(current,lines,()=>crypto.randomUUID()));}}/>
     <div className="field"><label>Stavke radova i materijala</label>
      <div style={{display:"grid",gap:10}}>
       {items.map((item,index)=><div key={item.key} className="panel" style={{padding:12}}>
