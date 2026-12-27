@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {describeQuoteAllowance, readQuoteAllowance,readConsistentPreviewAllowance, resolveRenovaPackage} from "../../lib/renova-package-state.ts";
-import {isQuoteMonthlyLimit, getQuoteSaveError} from "../../lib/project-next-action.ts";
+import {getProjectNextAction,isQuoteMonthlyLimit,getQuoteSaveError} from "../../lib/project-next-action.ts";
 
 const resetsAt="2027-01-01T00:00:00+01:00";
 function quota(used, monthly_limit=3) {
@@ -29,3 +29,9 @@ assert.equal(readConsistentPreviewAllowance("free",freeQuota)?.used,2);
 assert.equal(readConsistentPreviewAllowance("paid",freeQuota),null);
 assert.equal(readConsistentPreviewAllowance("unverified",freeQuota),null);
 assert.equal(readConsistentPreviewAllowance("paid",{...freeQuota,monthly_limit:30})?.limit,30);
+
+const owner={role:"client",isOwner:true,isMember:true,status:"quoted",quoteCount:2,sentQuotes:2,acceptedQuote:false,pendingInterests:0,hasReview:false};
+assert.equal(getProjectNextAction(owner)?.action,"Usporedi ponude");
+assert.equal(getProjectNextAction({...owner,status:"open",sentQuotes:1,quoteCount:1})?.action,"Pregledaj ponudu");
+assert.equal(getProjectNextAction({...owner,acceptedQuote:true})?.target,"#plan-radova");
+assert.equal(getProjectNextAction({...owner,isOwner:false})?.action,undefined);

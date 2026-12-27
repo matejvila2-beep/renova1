@@ -21,7 +21,7 @@ export function getProjectNextAction(s:ProjectState):NextAction|null {
   }
   if(s.isOwner){
     if(s.acceptedQuote||s.status==="in_progress")return {label:"Radovi",title:s.status==="in_progress"?"Prati dogovorene radove":"Odabran je izvođač",description:"Otvori zadatke i rokove. Ako posao stvarno završi, potvrdu dovršetka pronaći ćeš niže.",target:"#plan-radova",action:"Otvori plan radova"};
-    if(s.sentQuotes>0 && s.status==="open")return {label:"Ponude",title:s.sentQuotes===1?"Jedna ponuda čeka odluku":"Ponude čekaju odluku",description:"Prije odluke usporedi stavke, ukupnu cijenu i uvjete radova.",target:"#ponude",action:"Pregledaj ponude"};
+    if(s.sentQuotes>0 && (s.status==="open"||s.status==="quoted"))return {label:"Ponude",title:s.sentQuotes===1?"Jedna ponuda čeka odluku":"Ponude čekaju odluku",description:s.sentQuotes===1?"Provjeri što je uključeno, ukupnu cijenu, rok i jamstvo prije odluke.":"Usporedi opseg, ukupnu cijenu i uvjete. Najniži iznos ne znači da su uključeni isti radovi.",target:"#ponude",action:s.sentQuotes===1?"Pregledaj ponudu":"Usporedi ponude"};
     if(s.pendingInterests>0 && s.status==="open")return {label:"Interes izvođača",title:"Izvođači su iskazali interes",description:"Pregledaj njihove prijedloge. Iskaz interesa nije ponuda.",target:"#interesi",action:"Pregledaj iskaze interesa"};
     if(s.quoteCount>0)return {label:"Ponude",title:"Pregled ponuda",description:"Ovdje možeš pregledati ponude spremljene u projektu.",target:"#ponude",action:"Otvori ponude"};
     if(s.status==="open")return {label:"Projekt otvoren",title:"Još nema pristiglih ponuda",description:"Možeš pregledati opis i uvjete projekta ili ručno dodati ponudu koju već imaš.",target:"#ponude",action:"Otvori pregled ponuda"};
