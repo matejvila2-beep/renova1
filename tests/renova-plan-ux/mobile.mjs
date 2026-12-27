@@ -5,7 +5,8 @@ const root=process.env.APP_URL;
 if(root!=="http://127.0.0.1:3000")throw Error("Only disposable loopback allowed");
 const browser=await chromium.launch();
 try{
- const page=await browser.newPage({...devices["iPhone 13"],defaultBrowserType:"chromium",locale:"hr-HR"});
+ const context=await browser.newContext({...devices["iPhone 13"],locale:"hr-HR"});
+ const page=await context.newPage();
  const scope="main.page";
  async function scan(name){
    const out=await new AxeBuilder({page}).include(scope).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
