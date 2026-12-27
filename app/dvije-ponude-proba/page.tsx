@@ -35,15 +35,16 @@ export default function PdfPairDemo(){
  const [offers,setOffers]=useState<Partial<Record<Side,Offer>>>({});
  const [alerts,setAlerts]=useState("");
  const [busy,setBusy]=useState(false);
+ const [notice,setNotice]=useState("");
  const [confirmed,confirm]=useState(false);
  const loading=useRef(false);
  const inputA=useRef<HTMLInputElement>(null),inputB=useRef<HTMLInputElement>(null);
- async function execute(fn:()=>Promise<Partial<Record<Side,Offer>>>,replace:boolean,errorSide?:Side){
+ async function execute(fn:()=>Promise<Partial<Record<Side,Offer>>>,replace:boolean){
   if(loading.current)return;
-  loading.current=true;setBusy(true);setAlerts("");confirm(false);
-  if(replace)setOffers({});else if(errorSide)setOffers(prev=>({...prev,[errorSide]:undefined}));
+  loading.current=true;setBusy(true);setAlerts("");setNotice("");confirm(false);
   try{const updates=await fn();setOffers(old=>replace?updates:{...old,...updates});}
-  catch(e){setAlerts(e instanceof Error&&/^(Odaberi PDF|Ovo nije|PDF je|Probaj PDF|Ovaj PDF)/.test(e.message)?e.message:"Čitanje PDF-a nije uspjelo.");}
+  catch(e){setAlerts(e instanceof Error&&/^(Odaberi PDF|Ovo nije|PDF je|Probaj PDF|Ovaj PDF)/.test(e.message)?e.message:"Čitanje PDF-a nije uspjelo.");
+   if(offers.A||offers.B)setNotice("Prethodno učitane ponude ostale su otvorene. Za novu usporedbu ponovno potvrdi opseg.");}
   finally{loading.current=false;setBusy(false);}
  }
  function example(incomplete:boolean){
@@ -59,21 +60,26 @@ export default function PdfPairDemo(){
    const A=await load("A");const B=await load("B");return {A,B};
   },true);
  }
- const ready=!!(offers.A&&offers.B&&!offers.A.blocks.length&&!offers.B.blocks.length);
- const diff=offers.A&&offers.B?confirmedDifference(offers.A,offers.B,confirmed):null;
+ function clearSide(side:Side){
+  if(loading.current)return;
+  setOffers(previous=>({...previous,[side]:undefined}));confirm(false);setAlerts("");
+  setNotice("Uklonjen je samo PDF ponude "+side+".");
+ }
+ const ready=!!(!busy&&offers.A&&offers.B&&!offers.A.blocks.length&&!offers.B.blocks.length);
+ const diff=ready&&offers.A&&offers.B?confirmedDifference(offers.A,offers.B,confirmed):null;
  return <main className={styles.main}>
   <header className={styles.header}><small>RENOVA PREMIUM · PROBA</small><h1>Dvije ponude, jedan pregled.</h1>
    <p>Uspoređuje samo jednostavne tekstualne PDF-ove za cijelu kupaonicu. PDF i tekst ostaju u pregledniku. Ova proba ne zove AI.</p></header>
   <section className={styles.panel}><h2>Odaberi dvije ponude</h2><p>Za probu koristi izmišljene dokumente. Svaki PDF smije imati do 3 MB i 6 stranica.</p>
    {(["A","B"] as const).map(side=><p key={side}><label htmlFor={"pair-"+side}>PDF ponuda {side}</label>{" "}
     <input id={"pair-"+side} style={{display:"block",width:"100%",maxWidth:"100%",minWidth:0,boxSizing:"border-box",marginTop:6}} ref={side==="A"?inputA:inputB} type="file" accept=".pdf,application/pdf" disabled={busy} onChange={e=>{
-     const file=e.target.files?.[0];if(file)void execute(async()=>({[side]:readSimpleQuote((await inspectBathroomPdf(file)).pages)}),false,side);
-    }}/></p>)}
+     const file=e.target.files?.[0];e.target.value="";if(file)void execute(async()=>({[side]:readSimpleQuote((await inspectBathroomPdf(file)).pages)}),false);
+    }}/>{offers[side]&&<button type="button" className={actions.button} disabled={busy} onClick={()=>clearSide(side)}>Ukloni PDF ponude {side}</button>}</p>)}
    <div className={styles.selector}><button type="button" disabled={busy} className={actions.button} onClick={()=>example(false)}>Učitaj dvije ogledne ponude</button>
     <button type="button" disabled={busy} onClick={()=>example(true)}>Probaj s nejasnim PDV-om i odvozom</button>
-    {(offers.A||offers.B)&&<button type="button" disabled={busy} onClick={()=>{setOffers({});confirm(false);setAlerts("");if(inputA.current)inputA.current.value="";if(inputB.current)inputB.current.value="";}}>Ukloni ponude</button>}
+    {(offers.A||offers.B)&&<button type="button" disabled={busy} onClick={()=>{setOffers({});confirm(false);setAlerts("");setNotice("Obje ponude uklonjene su iz ove probe.");if(inputA.current)inputA.current.value="";if(inputB.current)inputB.current.value="";}}>Ukloni ponude</button>}
    </div>
-   {busy&&<p role="status">Čitam tekst PDF-ova…</p>}{alerts&&<p role="alert">{alerts}</p>}
+   {busy&&<p role="status">Čitam tekst PDF-ova…</p>}{alerts&&<p role="alert">{alerts}</p>}{notice&&<p role="status">{notice}</p>}
   </section>
   <section className={styles.panel} aria-live="polite">
    <h2>{diff?(diff.cheaper?"Ponuda "+diff.cheaper+" niža je za "+money(diff.cents):"Ponude imaju isti navedeni iznos"):"Razlika u cijeni nije prikazana"}</h2>
