@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+const require=createRequire(import.meta.url);
+const {scanReviewSources,suggestScanReview,verifyReviewedScan,decideReviewedScans}=require(process.env.RENOVA_TEST_SCAN_PAIR_JS);
+const name=["Demontaža","Odvoz šute","Vodovod","Hidroizolacija","Pločice","Montaža sanitarija","UKUPNO S PDV-om"];
+const a=["480,00","180,00","1.020,00","470,00","1.730,00","980,00","4.860,00"];
+const b=["480,00","180,00","1.020,00","470,00","1.430,00","880,00","4.460,00"];
+const prep=(amounts,missing=false,extra=false)=>{
+ const pages=[{number:1,text:name.map((n,i)=>missing&&i===1?"Odvoz šute nije uključen.":n+": "+amounts[i]+" EUR").concat(extra?["Dodatak: 20,00 EUR"]:[]).join("\n")}];
+ const evidence=scanReviewSources(pages), initial=suggestScanReview(pages,evidence);
+ assert.equal(verifyReviewedScan(evidence,initial,true).total,null);
+ const reviewed=Object.fromEntries(Object.entries(initial).map(([k,r])=>[k,{...r,checked:true}]));
+ return {evidence,reviewed};
+};
+const A=prep(a),B=prep(b);
+const result=(input,ok=true)=>verifyReviewedScan(input.evidence,input.reviewed,ok).total;
+assert.equal(result(A),486000);assert.equal(result(B),446000);
+assert.equal(result(A,false),null);
+assert.equal(result(prep(b,true)),null);
+assert.equal(result(prep(b,false,true)),null);
+const changed=structuredClone(B);changed.reviewed.seal.amount="471,00";assert.equal(result(changed),null);
+changed.reviewed.seal.source=changed.reviewed.tiles.source;assert.equal(result(changed),null);
+assert.equal(decideReviewedScans(result(A),result(B),false),null);
+assert.deepEqual(decideReviewedScans(result(A),result(B),true),{difference:40000,cheaper:"B"});
+console.log("Reviewed scan comparison holds on missing/duplicate evidence, mismatched totals, extra priced items, missing VAT or scope.");

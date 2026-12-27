@@ -36,14 +36,14 @@ function Pane({side,onState}:{side:Side;onState:(side:Side,total:number|null)=>v
  function update(next:ReviewState,vat=gross){setReview(next);setGross(vat);onState(side,verifyReviewedScan(sources,next,vat).total);}
  async function load(get:()=>Promise<Blob>){
   if(running.current)return;
-  const controller=new AbortController();running.current=controller;setBusy(true);setStatus("Pripremam lokalno čitanje…");
+  const controller=new AbortController();running.current=controller;setBusy(true);onState(side,null);setStatus("Pripremam lokalno čitanje…");
   try{
    const next=await scanQuotePdf(await get(),text=>{if(mounted.current)setStatus(text);},controller.signal);
    if(!mounted.current){next.forEach(p=>URL.revokeObjectURL(p.url));return;}
    const newSources=scanReviewSources(next);
    setPages(next);setReview(suggestScanReview(next,newSources));setGross(false);onState(side,null);
    setStatus("Provjeri izvornu sliku i potvrdi ili ispravi svaku stavku.");
-  }catch{if(mounted.current)setStatus("Novo čitanje nije završeno. Prethodna provjera nije promijenjena.");}
+  }catch{if(mounted.current){onState(side,checked.total);setStatus("Novo čitanje nije završeno. Prethodna provjera nije promijenjena.");}}
   finally{running.current=null;if(mounted.current)setBusy(false);}
  }
  return <section className={styles.panel} aria-label={"Sken ponude "+side}>

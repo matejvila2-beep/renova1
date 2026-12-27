@@ -37,6 +37,7 @@ export function verifyReviewedScan(sources:readonly ScanSource[],review:ReviewSt
   const parts=[...checked].reduce((sum,[id,cents])=>id==="total"?sum:sum+cents,0);
   if(parts!==total)blockers.push("Potvrđeni zbroj stavki ne odgovara ukupnom iznosu.");
  }
+ if(sources.some(source=>!used.has(source.key))&&checked.size===scanCompareFields.length)blockers.push("Postoji još redaka s iznosima koji nisu obuhvaćeni pregledom.");
  if(!confirmedGross)blockers.push("Potvrdi da su navedene cijene konačne i da uključuju PDV.");
  return {total:blockers.length===0?total:null,blockers,confirmed:checked.size};
 }
