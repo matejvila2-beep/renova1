@@ -22,9 +22,9 @@ export function describeQuoteAllowance(allowance:QuoteAllowance):string{
  return `Možeš poslati još ${remaining} ovaj mjesec.`;
 }
 
-export function readConsistentPreviewAllowance(state:RenovaPackageState,value:unknown):QuoteAllowance|null{
+export function readConsistentPreviewAllowance(state:RenovaPackageState,value:unknown,readAt=Date.now()):QuoteAllowance|null{
  if(state!=="free"&&state!=="paid")return null;
  const allowance=readQuoteAllowance(value);
  const testLimit=state==="paid"?30:3;
- return allowance?.limit===testLimit?allowance:null;
+ return allowance?.limit===testLimit && Date.parse(allowance.resetsAt)>readAt ? allowance : null;
 }

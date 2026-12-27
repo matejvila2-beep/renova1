@@ -24,11 +24,15 @@ assert.equal(isQuoteMonthlyLimit(null),false);
 assert.match(getQuoteSaveError(legitimate),/Ponuda nije poslana i unos ostaje u obrascu/);
 console.log("Free and Pro allowances, downgrade, inactive rules and recognized limit errors passed.");
 
+const readAt=Date.parse("2026-12-28T15:00:00Z");
 const freeQuota={enabled:true,used:2,monthly_limit:3,resets_at:"2027-01-01T00:00:00+01:00"};
-assert.equal(readConsistentPreviewAllowance("free",freeQuota)?.used,2);
-assert.equal(readConsistentPreviewAllowance("paid",freeQuota),null);
-assert.equal(readConsistentPreviewAllowance("unverified",freeQuota),null);
-assert.equal(readConsistentPreviewAllowance("paid",{...freeQuota,monthly_limit:30})?.limit,30);
+assert.equal(readConsistentPreviewAllowance("free",freeQuota,readAt)?.used,2);
+assert.equal(readConsistentPreviewAllowance("paid",freeQuota,readAt),null);
+assert.equal(readConsistentPreviewAllowance("unverified",freeQuota,readAt),null);
+assert.equal(readConsistentPreviewAllowance("paid",{...freeQuota,monthly_limit:30},readAt)?.limit,30);
+
+assert.equal(readConsistentPreviewAllowance("free",freeQuota,Date.parse("2026-12-31T23:00:00Z")),null);
+assert.equal(readConsistentPreviewAllowance("free",freeQuota,Date.parse("2026-12-31T22:59:59Z"))?.used,2);
 
 const owner={role:"client",isOwner:true,isMember:true,status:"quoted",quoteCount:2,sentQuotes:2,acceptedQuote:false,pendingInterests:0,hasReview:false};
 assert.equal(getProjectNextAction(owner)?.action,"Usporedi ponude");
