@@ -12,14 +12,14 @@ const freeFeatures = {
 
 const comparison = {
  contractor: [
-  ["Poslane ponude mjesečno", "Plan: do 3 poslane ponude besplatno.", "Plan: više od 3 poslane ponude mjesečno."],
+  ["Poslane ponude mjesečno", "Plan: do 3 poslane ponude besplatno.", "Probni limit: do 30 poslanih ponuda mjesečno."],
   ["Priprema ponude", "Ručna izrada ponude.", "Spremljeni predlošci su dodatak za poslove koji se ponavljaju."],
   ["Profil i upiti", "Javni profil i pregled upita.", "Isto. Pro ne kupuje bolji položaj u imeniku ni zajamčene upite."],
  ],
  client: [
   ["Troškovi", "Okvirni raspon cijene i trajanja radova.", "Za kupaonicu: budžet po fazama, nepoznati troškovi označeni i plan za izvoz."],
   ["Plan za prostor", "Ideje, filtri i favoriti.", "Za podržane prostorije: koraci, popis materijala i mjere koje treba provjeriti."],
-  ["Projekt i ponude", "Možeš pripremiti projekt, poslati upit i pregledati ponude.", "Isto. Za osnovni projekt i upite nije potrebna kupnja."],
+  ["Projekt i ponude", "Plan: jedan aktivni upit, pregled postojećih ponuda i privatni planovi.", "Više aktivnih upita uz isti pristup postojećim projektima i porukama."],
  ],
 } as const;
 
@@ -64,17 +64,17 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
      <p className="kicker">PRO U PRIPREMI · KUPOVNJA NIJE OTVORENA</p>
      <h2>Pro: za izvođače koji šalju više ponuda</h2>
      <p>Plan je da do 3 ponude mjesečno možeš poslati besplatno. Ako redovito šalješ više, Pro će nuditi veći mjesečni limit.</p>
-     <ul><li>Više poslanih ponuda mjesečno nego u besplatnom paketu</li><li>Spremljeni predlošci kao dodatak, da ne prepisuješ iste stavke</li><li>Ti provjeravaš i šalješ ponudu. Ništa se ne šalje samo.</li></ul>
-     <p className="launch-note"><strong>Ograničenje još ne vrijedi.</strong> Broj ponuda u Pro paketu i cijena bit će navedeni prije otvaranja kupnje.</p>
+     <ul><li>30 poslanih ponuda mjesečno u testnoj verziji</li><li>Spremljeni predlošci kao dodatak, da ne prepisuješ iste stavke</li><li>Ti provjeravaš i šalješ ponudu. Ništa se ne šalje samo.</li></ul>
+     <p className="launch-note"><strong>Ograničenje još ne vrijedi.</strong> Broj za prodaju i cijena bit će potvrđeni prije otvaranja kupnje.</p>
      <a className="btn lime" href="#primjer-predloska">Pogledaj primjer predloška</a>
     </article>}
     {!contractor && <article className="tier pro" aria-labelledby="plan-client-premium-title">
      <p className="kicker">PREMIUM ZA KLIJENTE · U PRIPREMI</p>
      <h2 id="plan-client-premium-title">Premium: detaljniji plan radova i budžeta</h2>
      <p>Za klijente koji žele razraditi detalje prije kupnje materijala ili prihvaćanja ponude.</p>
-     <ul><li>Razrada troškova po fazama kupaonice, s označenim nepoznatim stavkama i izvozom</li><li>Osobni plan inspiracije za podržane prostorije: koraci, materijal i provjere mjera</li><li>Osnovni kalkulator, upiti i pregled ideja ostaju besplatni</li></ul>
+     <ul><li>Razrada troškova po fazama kupaonice, s označenim nepoznatim stavkama i izvozom</li><li>Popis materijala i mjera za provjeru te više aktivnih upita</li><li>Osnovni kalkulator, privatni planovi i stare ponude ostaju dostupni besplatno</li></ul>
      <p><strong>Kupnja još nije dostupna.</strong> Pogledaj besplatne primjere prije odluke.</p>
-     <div className="client-plan-links"><Link className="btn lime" href="/kalkulator#calc-premium-title">Primjer plana troškova</Link><Link className="btn light" href="/inspiracija#studio-title">Primjer plana prostora</Link></div>
+     <div className="client-plan-links"><Link className="btn lime" href="/kalkulator#calc-premium-title">Primjer plana troškova</Link><Link className="btn light" href="/paketi-proba">Isprobaj razliku bez naplate</Link></div>
     </article>}
    </section>
    <section className="comparison" aria-labelledby="plan-comparison">
