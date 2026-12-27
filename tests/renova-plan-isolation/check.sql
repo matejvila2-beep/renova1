@@ -15,6 +15,9 @@ insert into public.projects(id,client_id,title,property_type,city,area_m2,status
 select md5('bill-fixture-'||i)::uuid,'00000000-0000-4000-8000-000000000012',
  'Izmišljeni upit '||i,'Kupaonica','Osijek',5,'open' from generate_series(1,32) i;
 select renova_private.enable_quote_quota(),renova_private.enable_project_limit_preview();
+insert into renova_private.quote_monthly_usage(contractor_id,month_start,used)
+ values ('00000000-0000-4000-8000-000000000021',
+   (date_trunc('month', now() at time zone 'Europe/Zagreb') - interval '1 month')::date, 3);
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000021',true);
 do $$
@@ -30,7 +33,9 @@ begin
   if sqlerrm<>'RENOVA_QUOTE_MONTHLY_LIMIT' then raise; end if;
  end;
  select * into q from public.my_quote_quota();
- if q.used is distinct from 3 or q.monthly_limit is distinct from 3 or q.enabled is distinct from true or q.resets_at is null or q.resets_at<=now() then raise exception 'Free quota invalid'; end if;
+ if q.used is distinct from 3 or q.monthly_limit is distinct from 3 or q.enabled is distinct from true or q.resets_at is distinct from
+  make_timestamptz(extract(year from ((now() at time zone 'Europe/Zagreb')::date + (32 - extract(day from now() at time zone 'Europe/Zagreb')::int)))::int,
+   extract(month from ((now() at time zone 'Europe/Zagreb')::date + (32 - extract(day from now() at time zone 'Europe/Zagreb')::int)))::int,1,0,0,0,'Europe/Zagreb') then raise exception 'Free quota invalid'; end if;
 end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000022',true);
 do $$
@@ -59,6 +64,41 @@ begin
  if q.used is distinct from 30 or q.monthly_limit is distinct from 3 then raise exception 'downgrade erased usage'; end if;
  if (select count(*) from public.quotes where contractor_id=auth.uid())<>30 then raise exception 'downgrade hid old quotes'; end if;
 end $$;
+
+reset role;
+update public.contractor_subscriptions
+ set status='active', stripe_subscription_id='sub_test_renewal', current_period_start=now(), current_period_end=now()+interval '1 month'
+ where contractor_id='00000000-0000-4000-8000-000000000022';
+set local role authenticated;
+do $
+declare q record;
+begin
+ if not public.has_contractor_pro() then raise exception 'current Pro renewal did not restore access'; end if;
+ select * into q from public.my_quote_quota();
+ if q.used is distinct from 30 or q.monthly_limit is distinct from 30 then raise exception 'renewal reset monthly usage'; end if;
+ begin
+  insert into public.quotes(project_id,contractor_id,total_eur) values(md5('bill-fixture-31')::uuid,auth.uid(),10);
+  raise exception 'renewal granted a 31st offer within same calendar month';
+ exception when raise_exception then
+  if sqlerrm<>'RENOVA_QUOTE_MONTHLY_LIMIT' then raise; end if;
+ end;
+end $;
+reset role;
+update public.contractor_subscriptions set stripe_livemode=true where contractor_id='00000000-0000-4000-8000-000000000022';
+set local role authenticated;
+do $
+begin
+ if public.has_contractor_pro() then raise exception 'live-mode fixture granted sandbox Pro'; end if;
+end $;
+reset role;
+update public.contractor_subscriptions set stripe_livemode=false,current_period_start=now()-interval '1 month',current_period_end=now()-interval '1 second'
+ where contractor_id='00000000-0000-4000-8000-000000000022';
+set local role authenticated;
+do $
+begin
+ if public.has_contractor_pro() then raise exception 'expired active period granted Pro'; end if;
+ if (select count(*) from public.quotes where contractor_id=auth.uid())<>30 then raise exception 'expired Pro hid old quotes'; end if;
+end $;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000011',true);
 do $$
 begin
