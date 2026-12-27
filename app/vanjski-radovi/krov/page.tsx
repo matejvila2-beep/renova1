@@ -10,7 +10,7 @@ const scopes={
 } as const;
 const decimal=new Intl.NumberFormat("hr-HR",{maximumFractionDigits:2});
 const money=new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR"});
-function readArea(raw:string){
+function readQuantity(raw:string){
  const s=raw.trim().replace(",",".");
  if(!/^\d{1,5}(\.\d{1,2})?$/.test(s))return null;
  const n=Number(s);
@@ -19,11 +19,15 @@ function readArea(raw:string){
 export default function RoofPlanner(){
  const [scope,setScope]=useState<keyof typeof scopes>("cover");
  const [raw,setRaw]=useState(""),[selected,setSelected]=useState<string[]>([]),[feedback,setFeedback]=useState("");
- const area=readArea(raw), badArea=Boolean(raw.trim())&&area===null;
+ const [metalRaw,setMetalRaw]=useState("");
+ const area=readQuantity(raw), badArea=Boolean(raw.trim())&&area===null;
+ const metal=readQuantity(metalRaw), badMetal=Boolean(metalRaw.trim())&&metal===null;
+ const metalEstimate=metal===null?null:money.format(metal*18)+" – "+money.format(metal*38);
  const estimate=scope==="cover"&&area!==null?money.format(area*45)+" – "+money.format(area*80):null;
- const brief=badArea?"":[
+ const brief=badArea||badMetal?"":[
   "Upit za krov: "+scopes[scope].name,
   area===null?"Površinu krova treba potvrditi izmjerom.":"Površina krovnih ploha: "+decimal.format(area)+" m², molim potvrdu izmjere.",
+  ...(metal!==null?["Ukupno označene limarije: "+decimal.format(metal)+" dužnih metara. Molim potvrdu izmjere i odvojene stavke za oluke, žljebove i opšave koje obuhvaća ponuda."]:[]),
   ...(selected.length?["Provjeriti uključuje li ponuda: "+selected.join("; ")+"."]:[]),
   "Molim odvojeno prikazati rad i materijal, navesti PDV i rok te jasno označiti što nije uključeno."
  ].join("\n");
@@ -43,7 +47,15 @@ export default function RoofPlanner(){
     {scope==="cover"?<><p>Objavljeni orijentir: 45–80 €/m² bez PDV-a za skidanje starog pokrova, letvanje i novi pokrov.</p>{estimate&&<p data-testid="roof-estimate"><strong>{estimate} bez PDV-a</strong></p>}<p className="muted">Konstrukcija i izolacija nisu dio ovog izračuna. Foliju, oluke, odvoz i skelu potvrdi stavku po stavku.</p><p className="muted"><a href="https://id-lux.com/cjenik/">ID-Lux Project, cjenik iz kolovoza 2026.</a> Jedan izvor, ne tržišni prosjek ni ponuda izvođača.</p></>:scope==="full"?<p>Kompletna obnova nema ovaj raspon: traži pregled konstrukcije i odvojene stavke za konstrukciju, pokrov, izolaciju i limariju.</p>:<p>Za prokišnjavanje prvo treba utvrditi uzrok. Cijena zamjene cijelog pokrova nije primjenjiva.</p>}
    </div>
   </section>
-  <section className="panel" style={{marginTop:16}} aria-labelledby="roof-brief-title"><h2 id="roof-brief-title">2. Pripremi opis za ponudu</h2>
+  <section className="panel" style={{marginTop:16}} aria-labelledby="roof-metal-title">
+   <h2 id="roof-metal-title">2. Limarija se računa zasebno</h2>
+   <div className="field"><label htmlFor="roof-metal">Potvrđena duljina limarije (m, neobavezno)</label><input id="roof-metal" type="text" inputMode="decimal" maxLength={8} value={metalRaw} onChange={e=>{setMetalRaw(e.target.value);setFeedback("");}} aria-invalid={badMetal} aria-describedby="roof-metal-help"/></div>
+   <p className="muted" id="roof-metal-help">{badMetal?"Upiši duljinu od 0,01 do 10.000 m ili ostavi prazno.":"Upiši samo potvrđene dužne metre elemenata koje želiš obuhvatiti, ne površinu krova. Ako ne znaš duljinu, ostavi prazno."}</p>
+   <p className="muted">Objavljena kategorija limarije: oluci, žljebovi i opšavi, 18–38 €/m bez PDV-a prema <a href="https://id-lux.com/cjenik/">cjeniku ID-Lux Projecta</a>. Provjeri koje elemente, materijal i ugradnju izvođač uključuje.</p>
+   <p data-testid="roof-metal-price" aria-live="polite">{metalEstimate?<strong>Limarija zasebno: {metalEstimate} bez PDV-a</strong>:"Limarija nije uračunata."}</p>
+   <p className="muted">Ne zbraja se s procjenom pokrova. Nije ponuda izvođača.</p>
+  </section>
+  <section className="panel" style={{marginTop:16}} aria-labelledby="roof-brief-title"><h2 id="roof-brief-title">3. Pripremi opis za ponudu</h2>
    {scopes[scope].items.map(label=><label key={label} style={{display:"flex",alignItems:"center",gap:10,minHeight:44}}><input type="checkbox" checked={selected.includes(label)} onChange={e=>{const checked=e.target.checked;setSelected(old=>checked?[...old,label]:old.filter(s=>s!==label));setFeedback("");}}/>{label}</label>)}
    {brief&&<div className="field" style={{marginTop:16}}><label htmlFor="roof-brief">Opis krova za ponudu</label><textarea rows={7} id="roof-brief" value={brief} readOnly/></div>}
    <button type="button" className="btn light" disabled={!brief} onClick={copy} style={{marginTop:12}}>Kopiraj opis krova</button>
