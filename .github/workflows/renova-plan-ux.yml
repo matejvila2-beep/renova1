@@ -1,7 +1,7 @@
 name: RENOVA Plans UX and Accessibility
 on:
   push:
-    branches: [preview/renova-role-plans, preview/renova-paid-journey-checks, preview/renova-quote-clarifications, preview/renova-premium-budget-scopes, preview/renova-premium-preview-gate, preview/renova-client-project-premium, preview/renova-ocr-review-export, preview/renova-mobile-browser-coverage, preview/renova-scan-camera-entry]
+    branches: [preview/renova-role-plans, preview/renova-paid-journey-checks, preview/renova-quote-clarifications, preview/renova-premium-budget-scopes, preview/renova-premium-preview-gate, preview/renova-client-project-premium, preview/renova-ocr-review-export, preview/renova-mobile-browser-coverage, preview/renova-scan-camera-entry, preview/renova-sprint-candidate]
   pull_request:
     paths:
       - 'app/pretplata/**'
@@ -49,4 +49,5 @@ jobs:
             echo "Testing with $engine"
             node tests/renova-plan-ux/mobile.mjs
             if [ -f tests/renova-plan-ux/paid-journeys.mjs ]; then node tests/renova-plan-ux/paid-journeys.mjs; fi
+            if [ -f tests/renova-plan-ux/ocr-retention.mjs ]; then node tests/renova-plan-ux/ocr-retention.mjs; fi
           done
