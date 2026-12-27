@@ -41,6 +41,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
  }
 
  const contractor = audience === "contractor";
+ const tabColors = (active:boolean) => ({color:active?"#ffffff":"#123025",background:active?"#173d2e":"#ffffff"});
  return (
   <main className="page"><div className="wrap">
    <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><Link href="/dashboard">Moj račun</Link></nav>
@@ -50,8 +51,8 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
     <p>Free je za sve. Pro je za izvođače koji šalju više ponuda, a Premium za klijente koji žele detaljno provjeriti trošak i ponude prije radova.</p><p><strong>Plaćeni paketi još nisu u prodaji.</strong></p>
    </header>
    <div className="audience" role="group" aria-label="Prikaži pakete za">
-    <button type="button" aria-pressed={contractor} onClick={() => changeAudience("contractor")}>Izvodim radove</button>
-    <button type="button" aria-pressed={!contractor} onClick={() => changeAudience("client")}>Renoviram dom</button>
+    <button type="button" aria-pressed={contractor} style={tabColors(contractor)} onClick={() => changeAudience("contractor")}>Izvodim radove</button>
+    <button type="button" aria-pressed={!contractor} style={tabColors(!contractor)} onClick={() => changeAudience("client")}>Renoviram dom</button>
    </div>
    <section className="price-grid" aria-label={contractor ? "Paketi za izvođače" : "RENOVA za klijente"}>
     <article className="tier">

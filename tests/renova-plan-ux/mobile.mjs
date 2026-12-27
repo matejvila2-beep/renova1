@@ -10,7 +10,7 @@ try{
  const scope="main.page";
  async function scan(name){
    const out=await new AxeBuilder({page}).include(scope).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
-   const violations=out.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)}));
+   const violations=out.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,detail:n.failureSummary}))}));
    assert.deepEqual(violations,[],name+" accessibility issues: "+JSON.stringify(violations));
    const width=await page.locator("main").evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth}));
    assert(width.scroll<=width.client+1,name+" overflows mobile width");
