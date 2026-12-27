@@ -30,7 +30,7 @@ begin
   if sqlerrm<>'RENOVA_QUOTE_MONTHLY_LIMIT' then raise; end if;
  end;
  select * into q from public.my_quote_quota();
- if q.used<>3 or q.monthly_limit<>3 or not q.enabled or q.resets_at<=now() then raise exception 'Free quota invalid'; end if;
+ if q.used is distinct from 3 or q.monthly_limit is distinct from 3 or q.enabled is distinct from true or q.resets_at is null or q.resets_at<=now() then raise exception 'Free quota invalid'; end if;
 end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000022',true);
 do $$
@@ -46,7 +46,7 @@ begin
   if sqlerrm<>'RENOVA_QUOTE_MONTHLY_LIMIT' then raise; end if;
  end;
  select * into q from public.my_quote_quota();
- if q.used<>30 or q.monthly_limit<>30 then raise exception 'Pro quota invalid'; end if;
+ if q.used is distinct from 30 or q.monthly_limit is distinct from 30 then raise exception 'Pro quota invalid'; end if;
 end $$;
 reset role;
 update public.contractor_subscriptions set status='canceled' where contractor_id='00000000-0000-4000-8000-000000000022';
@@ -56,7 +56,7 @@ declare q record;
 begin
  if public.has_contractor_pro() then raise exception 'canceled subscription retained Pro'; end if;
  select * into q from public.my_quote_quota();
- if q.used<>30 or q.monthly_limit<>3 then raise exception 'downgrade erased usage'; end if;
+ if q.used is distinct from 30 or q.monthly_limit is distinct from 3 then raise exception 'downgrade erased usage'; end if;
  if (select count(*) from public.quotes where contractor_id=auth.uid())<>30 then raise exception 'downgrade hid old quotes'; end if;
 end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000011',true);
