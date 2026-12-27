@@ -19,7 +19,7 @@ assert.equal(result(A,false),null);
 assert.equal(result(prep(b,true)),null);
 assert.equal(result(prep(b,false,true)),null);
 const changed=structuredClone(B);changed.reviewed.seal.amount="471,00";assert.equal(result(changed),null);
-changed.reviewed.seal.source=changed.reviewed.tiles.source;assert.equal(result(changed),null);
+changed.reviewed.seal.source=changed.reviewed.tile.source;assert.equal(result(changed),null);
 assert.equal(decideReviewedScans(result(A),result(B),false),null);
 assert.deepEqual(decideReviewedScans(result(A),result(B),true),{difference:40000,cheaper:"B"});
 console.log("Reviewed scan comparison holds on missing/duplicate evidence, mismatched totals, extra priced items, missing VAT or scope.");
