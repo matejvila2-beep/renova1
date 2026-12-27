@@ -7,6 +7,8 @@ on:
       - 'app/pretplata/**'
       - 'app/paketi-proba/**'
       - 'app/pregled-paketa-proba/**'
+      - 'app/api/client-premium/stripe-webhook/**'
+      - 'lib/bounded-preview-bytes.ts'
       - 'app/premium-projekt-proba/**'
       - 'app/ponude-radionica/**'
       - 'tests/renova-plan-ux/**'
@@ -58,6 +60,7 @@ jobs:
             test "$(curl -sS -o /dev/null -w '%{http_code}' "$APP_URL/pregled-paketa-proba")" = 404
           fi
           if [ -f tests/dashboard-package/allowance.mjs ]; then node --experimental-strip-types tests/dashboard-package/allowance.mjs; fi
+          if [ -f tests/renova-plan-ux/bounded-preview-bytes.mjs ]; then node --experimental-strip-types tests/renova-plan-ux/bounded-preview-bytes.mjs; fi
           for engine in chromium webkit; do
             export RENOVA_BROWSER="$engine"
             echo "Testing with $engine"

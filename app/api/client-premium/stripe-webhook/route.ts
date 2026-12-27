@@ -1,15 +1,16 @@
 import {createHmac,timingSafeEqual} from "node:crypto";
 import {createClient} from "@supabase/supabase-js";
 import {NextResponse} from "next/server";
+import {readBoundedPreviewBytes} from "@/lib/bounded-preview-bytes";
 export const runtime="nodejs";
 const result=(status:number)=>NextResponse.json({accepted:status===200},{status,headers:{"Cache-Control":"no-store"}});
-function verified(body:string,signature:string,secret:string,now:number) {
+function verified(body:Uint8Array,signature:string,secret:string,now:number) {
  const parts=signature.split(",");
  const timestamps=parts.filter(s=>/^t=\d+$/.test(s));
  if(timestamps.length!==1)return false;
  const timestamp=Number(timestamps[0].slice(2));
  if(!Number.isSafeInteger(timestamp)||Math.abs(now-timestamp)>300)return false;
- const expected=createHmac("sha256",secret).update(timestamp+"."+body).digest();
+ const expected=createHmac("sha256",secret).update(timestamp+".").update(body).digest();
  return parts.filter(s=>/^v1=[a-f0-9]{64}$/i.test(s)).some(s=>timingSafeEqual(expected,Buffer.from(s.slice(3),"hex")));
 }
 export async function POST(request:Request) {
@@ -24,9 +25,12 @@ export async function POST(request:Request) {
     !secret||!/^sk_test_/.test(secret)||!hook?.startsWith("whsec_")||!price||!/^price_[A-Za-z0-9]+$/.test(price)||
     db!=="https://llpmfoudzefuxzowfaps.supabase.co"||!service)return result(503);
  try{
-  const body=await request.text();
-  if(body.length>262144||!verified(body,request.headers.get("stripe-signature")||"",hook,Math.floor(Date.now()/1000)))return result(400);
-  const event=JSON.parse(body);
+  const body=await readBoundedPreviewBytes(request,262144);
+  if(!body.ok)return result(body.status);
+  if(!verified(body.bytes,request.headers.get("stripe-signature")||"",hook,Math.floor(Date.now()/1000)))return result(400);
+  let event;
+  try{event=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(body.bytes));}
+  catch{return result(400);}
   if(event?.livemode!==false)return result(400);
   if(!["checkout.session.completed","checkout.session.async_payment_succeeded","charge.refunded","charge.dispute.created"].includes(event.type))return result(200);
   const stripeGet=async(path:string)=>{
