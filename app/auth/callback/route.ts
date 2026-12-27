@@ -3,6 +3,14 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import {confirmationFallback,safeLoginDestination} from "@/lib/login-destination";
 
+function redirectOnRequestOrigin(target:URL){
+  // A relative Location keeps this host's session cookie in scope, even when a proxy rewrites the server-side host.
+  return new NextResponse(null,{status:307,headers:{
+    Location:target.pathname+target.search,
+    "Cache-Control":"private, no-store",
+  }});
+}
+
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get("code");
@@ -13,9 +21,8 @@ export async function GET(request: NextRequest) {
     // Attach the exchanged session to the exact redirect the browser receives.
     const sessionCookies=NextResponse.next().cookies;
     function redirectWithSession(target:URL){
-      const response=NextResponse.redirect(target);
+      const response=redirectOnRequestOrigin(target);
       for(const cookie of sessionCookies.getAll())response.cookies.set(cookie);
-      response.headers.set("Cache-Control","private, no-store");
       return response;
     }
     const supabase = createServerClient(
@@ -52,7 +59,5 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const fallback=NextResponse.redirect(new URL(confirmationFallback(next),requestUrl.origin));
-  fallback.headers.set("Cache-Control","private, no-store");
-  return fallback;
+  return redirectOnRequestOrigin(new URL(confirmationFallback(next),requestUrl.origin));
 }

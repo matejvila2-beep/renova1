@@ -59,9 +59,12 @@ async function registerClient(){
   const callbackRedirect=page.waitForResponse(response=>
    new URL(response.url()).origin===app.origin&&new URL(response.url()).pathname==="/auth/callback"&&response.status()===307);
   await page.goto(link.href);
-  await page.waitForURL(url=>url.pathname==="/kalkulator"&&url.searchParams.get("potvrda")==="uspjeh",{timeout:15000});
+  await page.waitForURL(url=>url.origin===app.origin&&url.pathname==="/kalkulator"&&url.searchParams.get("potvrda")==="uspjeh",{timeout:15000});
   await expect(page.getByRole("heading",{name:/Kalkulator cijene i trajanja radova/})).toBeVisible();
-  const callbackCookies=await (await callbackRedirect).headersArray();
+  const callbackHeaders=await (await callbackRedirect).headersArray();
+  const location=callbackHeaders.find(h=>h.name.toLowerCase()==="location")?.value;
+  assert.equal(location,"/kalkulator?potvrda=uspjeh","Confirmation stays on the exact browser origin");
+  const callbackCookies=callbackHeaders;
   const hasSessionCookie=callbackCookies.some(h=>h.name.toLowerCase()==="set-cookie"&&/^sb-.+-auth-token(?:\.\d+)?=[^;]/.test(h.value));
   assert.ok(hasSessionCookie,"Callback redirect must issue a session cookie (values never logged)");
   await page.getByRole("link",{name:"Moje renovacije",exact:true}).click();
