@@ -62,7 +62,10 @@ export async function POST(request:Request) {
   const item=lines?.data?.[0],intent=session.payment_intent,charge=intent?.latest_charge;
   if(!Array.isArray(lines?.data)||lines.data.length!==1||lines.has_more!==false||item?.quantity!==1||
      item.price?.id!==price||item.price?.currency!=="eur"||item.price?.type!=="one_time"||!item.price?.unit_amount||
-     session.currency!=="eur"||session.amount_total!==item.price.unit_amount||
+     session.currency!=="eur"||!Number.isSafeInteger(session.amount_total)||session.amount_total<=0||
+     session.automatic_tax?.enabled!==true||session.automatic_tax?.status!=="complete"||
+     !["inclusive","exclusive"].includes(item.price.tax_behavior)||item.amount_total!==session.amount_total||
+     session.total_details?.amount_discount!==0||(session.total_details?.amount_shipping??0)!==0||
      !intent||intent.livemode!==false||intent.status!=="succeeded"||typeof intent.id!=="string"||
      (expectedIntent&&intent.id!==expectedIntent)||intent.amount_received!==session.amount_total||intent.currency!=="eur"||
      !charge||charge.livemode!==false||charge.paid!==true)return result(409);
