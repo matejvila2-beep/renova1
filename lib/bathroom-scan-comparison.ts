@@ -1,0 +1,46 @@
+import {categories, readSimpleQuote} from "./bathroom-pdf-pair";
+import {toCents} from "./osijek-quote-compare";
+import {scanAmountCandidates} from "./bathroom-scan-price-review";
+export type ScanSource={key:string;page:number;quote:string;suggest:string};
+export type ReviewState=Record<string,{source:string;amount:string;checked:boolean}>;
+export const scanCompareFields=[...categories.map(([id,label])=>({id,label})),{id:"total",label:"Konačno ukupno s PDV-om"}];
+type OCRPage={number:number;text:string};
+export function scanReviewSources(pages:OCRPage[]){
+ return pages.flatMap(p=>scanAmountCandidates(p.text).map(x=>({key:p.number+":"+x.index,page:p.number,quote:x.source,suggest:x.suggestion})));
+}
+export function suggestScanReview(pages:OCRPage[],sources:ScanSource[]):ReviewState{
+ const mapped=readSimpleQuote(pages.map(p=>({number:p.number,lines:p.text.split(/\r?\n/u).map(x=>x.trim()).filter(Boolean)})));
+ return Object.fromEntries(scanCompareFields.map(({id})=>{
+  const options=id==="total"?(mapped.total?[mapped.total]:[]):mapped.byCategory[id]??[];
+  const found=options.length===1?sources.filter(s=>s.page===options[0].page&&s.quote===options[0].quote):[];
+  return [id,{source:found.length===1?found[0].key:"",amount:found.length===1?found[0].suggest:"",checked:false}];
+ }));
+}
+const fold=(s:string)=>s.normalize("NFD").replace(/\p{Diacritic}/gu,"").toLowerCase();
+export function verifyReviewedScan(sources:readonly ScanSource[],review:ReviewState,confirmedGross:boolean){
+ const checked=new Map<string,number>(),used=new Set<string>();
+ const blockers:string[]=[];
+ for(const {id,label} of scanCompareFields){
+  const r=review[id],source=r&&sources.find(x=>x.key===r.source);
+  const number=r?toCents(r.amount):null;
+  if(!r?.checked||!source||number===null){blockers.push(label+": nedostaje potvrđen iznos i izvor.");continue;}
+  if(used.has(source.key)){blockers.push(label+": isti izvor već je upotrijebljen.");continue;}
+  const prefix=fold(source.quote.split(":")[0]);
+  const category=categories.find(([key])=>key===id);
+  if(category&&!category[2].test(prefix)){blockers.push(label+": ovaj redak nije prepoznat kao ta stavka.");continue;}
+  if(id==="total"&&!/^ukupno\s+s\s+pdv(?:-om)?\b/u.test(prefix)){blockers.push("Izvor ne navodi jasan konačni iznos s PDV-om.");continue;}
+  if(id!=="total"&&/^ukupno\b/u.test(prefix)){blockers.push(label+": odabran je redak ukupnog iznosa.");continue;}
+  used.add(source.key);checked.set(id,number);
+ }
+ const total=checked.get("total")??null;
+ if(total!==null&&checked.size===scanCompareFields.length){
+  const parts=[...checked].reduce((sum,[id,cents])=>id==="total"?sum:sum+cents,0);
+  if(parts!==total)blockers.push("Potvrđeni zbroj stavki ne odgovara ukupnom iznosu.");
+ }
+ if(!confirmedGross)blockers.push("Potvrdi da su navedene cijene konačne i da uključuju PDV.");
+ return {total:blockers.length===0?total:null,blockers,confirmed:checked.size};
+}
+export function decideReviewedScans(a:number|null,b:number|null,sameTerms:boolean){
+ if(!sameTerms||a===null||b===null||!Number.isSafeInteger(a)||!Number.isSafeInteger(b)||a<0||b<0)return null;
+ return {difference:Math.abs(a-b),cheaper:a===b?null:a<b?"A":"B"};
+}

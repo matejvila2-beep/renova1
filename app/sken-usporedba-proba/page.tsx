@@ -1,0 +1,96 @@
+"use client";
+import {useEffect,useRef,useState} from "react";
+import Link from "next/link";
+import {scanQuotePdf,type ScanPage} from "@/lib/bathroom-pdf-ocr-preview";
+import {scanReviewSources,suggestScanReview,verifyReviewedScan,scanCompareFields,decideReviewedScans,type ReviewState} from "@/lib/bathroom-scan-comparison";
+import {toCents} from "@/lib/osijek-quote-compare";
+import styles from "../odluka-proba/report.module.css";
+import actions from "../provjera-ponude-proba/review.module.css";
+type Side="A"|"B";
+const money=(n:number)=>new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR"}).format(n/100);
+const mock={
+ A:["480,00","180,00","1.020,00","470,00","1.730,00","980,00","4.860,00"],
+ B:["480,00","180,00","1.020,00","470,00","1.430,00","880,00","4.460,00"],
+};
+function picture(side:Side,incomplete=false):Promise<Blob>{
+ const c=document.createElement("canvas");c.width=1250;c.height=760;
+ const x=c.getContext("2d");if(!x)return Promise.reject(new Error("Nema podrške za sliku"));
+ x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.fillStyle="#151515";x.font="36px sans-serif";
+ const names=["Demontaža","Odvoz šute","Vodovod","Hidroizolacija","Pločice","Montaža sanitarija","UKUPNO S PDV-om"];
+ x.fillText("TEST PONUDA "+side,35,60);
+ names.forEach((name,i)=>x.fillText(incomplete&&i===1?"Odvoz šute nije uključen.":name+": "+mock[side][i]+" EUR",35,140+i*76));
+ return new Promise((ok,no)=>c.toBlob(blob=>blob?ok(blob):no(new Error("Ne mogu stvoriti sliku")),"image/png"));
+}
+function Pane({side,onState}:{side:Side;onState:(side:Side,total:number|null)=>void}){
+ const [pages,setPages]=useState<ScanPage[]>([]);
+ const [review,setReview]=useState<ReviewState>({});
+ const [gross,setGross]=useState(false);
+ const [busy,setBusy]=useState(false);
+ const [status,setStatus]=useState("");
+ const running=useRef<AbortController|null>(null);
+ const mounted=useRef(true);
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;running.current?.abort();};},[]);
+ useEffect(()=>()=>{pages.forEach(p=>URL.revokeObjectURL(p.url));},[pages]);
+ const sources=scanReviewSources(pages);
+ const checked=verifyReviewedScan(sources,review,gross);
+ function update(next:ReviewState,vat=gross){setReview(next);setGross(vat);onState(side,verifyReviewedScan(sources,next,vat).total);}
+ async function load(get:()=>Promise<Blob>){
+  if(running.current)return;
+  const controller=new AbortController();running.current=controller;setBusy(true);setStatus("Pripremam lokalno čitanje…");
+  try{
+   const next=await scanQuotePdf(await get(),text=>{if(mounted.current)setStatus(text);},controller.signal);
+   if(!mounted.current){next.forEach(p=>URL.revokeObjectURL(p.url));return;}
+   const newSources=scanReviewSources(next);
+   setPages(next);setReview(suggestScanReview(next,newSources));setGross(false);onState(side,null);
+   setStatus("Provjeri izvornu sliku i potvrdi ili ispravi svaku stavku.");
+  }catch{if(mounted.current)setStatus("Novo čitanje nije završeno. Prethodna provjera nije promijenjena.");}
+  finally{running.current=null;if(mounted.current)setBusy(false);}
+ }
+ return <section className={styles.panel} aria-label={"Sken ponude "+side}>
+  <h2>Ponuda {side}</h2><label htmlFor={"scan-pair-"+side}>Odaberi lokalni sken ponude {side}</label>
+  <input id={"scan-pair-"+side} type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/jpeg,image/png" disabled={busy} style={{width:"100%",maxWidth:"100%",minWidth:0,boxSizing:"border-box"}} onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)void load(async()=>f);}}/>
+  <div className={styles.selector}><button type="button" disabled={busy} onClick={()=>void load(()=>picture(side))}>Učitaj ogledni sken {side}</button>
+   {side==="B"&&<button type="button" disabled={busy} onClick={()=>void load(()=>picture(side,true))}>Probaj B bez odvoza</button>}
+   {busy&&<button type="button" onClick={()=>running.current?.abort()}>Prekini čitanje ponude {side}</button>}</div>
+  {status&&<p role="status">{status}</p>}
+  {pages.length>0&&<>
+   <details><summary>Prikaži izvorne stranice ponude {side}</summary>{pages.map(p=><img key={p.url} src={p.url} alt={"Snimka stranice "+p.number+" ponude "+side} style={{width:"100%",height:"auto"}}/>)}</details>
+   <details open><summary>Pregled stavki · {side}</summary>
+    <p>Potvrđenih redaka: {checked.confirmed} od {scanCompareFields.length}.</p>
+    {scanCompareFields.map(({id,label})=>{
+     const row=review[id]??{source:"",amount:"",checked:false};
+     const entry=sources.find(x=>x.key===row.source);
+     const apply=(value:typeof row)=>update({...review,[id]:value});
+     return <fieldset key={id} className={actions.fieldset}>
+      <legend>{label}</legend>
+      <label htmlFor={side+"-source-"+id}>Izvor: {label}</label>
+      <select style={{textOverflow:"ellipsis"}} id={side+"-source-"+id} value={row.source} onChange={e=>{const found=sources.find(s=>s.key===e.target.value);apply({source:found?.key??"",amount:found?.suggest??"",checked:false});}}>
+       <option value="">Odaberi redak ili ostavi nerazjašnjeno</option>{sources.map(s=><option key={s.key} value={s.key}>Str. {s.page}: {s.quote}</option>)}
+      </select>
+      {entry&&<p style={{overflowWrap:"anywhere"}}>Str. {entry.page}: {entry.quote}</p>}
+      <label htmlFor={side+"-amount-"+id}>Iznos u EUR: {label}</label>
+      <input id={side+"-amount-"+id} style={{maxWidth:"100%",boxSizing:"border-box"}} value={row.amount} inputMode="decimal" maxLength={10} onChange={e=>apply({...row,amount:e.target.value,checked:false})}/>
+      <label><input type="checkbox" checked={row.checked} disabled={!entry||toCents(row.amount)===null} onChange={e=>apply({...row,checked:e.target.checked})}/> Potvrdi prema slici</label>
+     </fieldset>;
+    })}
+    <label><input type="checkbox" checked={gross} onChange={e=>update(review,e.target.checked)}/> Potvrđujem da su iznosi konačni i s uključenim PDV-om.</label>
+    {checked.blockers.length>0&&<ul>{checked.blockers.map(x=><li key={x}>{x}</li>)}</ul>}
+   </details>
+  </>}
+ </section>
+}
+export default function SignedScanComparison(){
+ const [totals,setTotals]=useState<Record<Side,number|null>>({A:null,B:null});
+ const [same,confirmSame]=useState(false);
+ const result=decideReviewedScans(totals.A,totals.B,same);
+ function update(side:Side,total:number|null){setTotals(old=>({...old,[side]:total}));confirmSame(false);}
+ return <main className={styles.main}>
+  <header className={styles.header}><small>RENOVA PREMIUM · PROBA</small><h1>Usporedi dva pregledana skena.</h1><p>Skenovi ostaju u pregledniku. Ovdje se mogu usporediti samo potpune, ručno provjerene ponude za isti posao.</p></header>
+  <section className={styles.panel} aria-live="polite">
+   <h2>{result?result.cheaper?"Ponuda "+result.cheaper+" niža je za "+money(result.difference):"Navedeni iznosi su jednaki":"Razlika još nije izračunata"}</h2>
+   <label><input type="checkbox" checked={same} disabled={totals.A===null||totals.B===null} onChange={e=>confirmSame(e.target.checked)}/> Potvrđujem isti opseg, količine i materijale u obje ponude.</label>
+  </section>
+  <Pane side="A" onState={update}/><Pane side="B" onState={update}/>
+  <footer><Link href="/dvije-ponude-proba">Umjesto skena učitaj dva PDF-a s tekstom →</Link></footer>
+ </main>
+}

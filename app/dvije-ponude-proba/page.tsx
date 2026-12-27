@@ -81,6 +81,6 @@ export default function PdfPairDemo(){
     :<p>Potrebna su dva čitljiva dokumenta s jasnim stavkama, usklađenim zbrojem i cijenom s PDV-om.</p>}
   </section>
   {offers.A&&<ViewOffer offer={offers.A} side="A"/>}{offers.B&&<ViewOffer offer={offers.B} side="B"/>}
-  <footer><Link href="/provjera-ponude-proba">Vidi kako se potvrđuju nejasne stavke →</Link></footer>
+  <footer><p><Link href="/sken-usporedba-proba">Imaš fotke ili skenove? Isprobaj ručnu provjeru →</Link></p><Link href="/provjera-ponude-proba">Vidi kako se potvrđuju nejasne stavke →</Link></footer>
  </main>
 }
