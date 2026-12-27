@@ -42,6 +42,28 @@ const assert=require("node:assert/strict");
    await page.getByRole("link",{name:"Krov",exact:true}).click();
    await page.waitForFunction(()=>document.querySelector("#calc-search")?.value==="krov");
    assert.match(page.url(),/kalkulator\?radovi=krov/);
+   await page.getByRole("link",{name:"Fasada i vanjski radovi"}).click();
+   await page.getByRole("link",{name:"Otvori planer krova"}).click();
+   await page.getByRole("heading",{name:"Planer krova"}).waitFor();
+   const roofArea=page.getByLabel("Površina krovnih ploha (m², neobavezno)");
+   await roofArea.fill("100,50");
+   const estimate=page.getByTestId("roof-estimate");
+   assert.match((await estimate.textContent()).replace(/\s/g,""),/4\.?522,50€–8\.?040,00€/);
+   await page.getByRole("checkbox",{name:"Odvoz starog pokrova"}).check();
+   await page.getByRole("button",{name:"Kopiraj opis krova"}).click();
+   await page.getByRole("status").filter({hasText:"Opis krova je kopiran."}).waitFor();
+   const roofCopy=await page.evaluate(()=>navigator.clipboard.readText());
+   assert.match(roofCopy,/Odvoz starog pokrova/);
+   assert.doesNotMatch(roofCopy,/4.522|8.040|€/);
+   await page.getByLabel("Opseg radova na krovu").selectOption("full");
+   assert.equal(await estimate.count(),0);
+   assert.doesNotMatch(await page.getByLabel("Opis krova za ponudu").inputValue(),/Odvoz starog pokrova/);
+   await roofArea.fill("0");
+   assert.equal(await page.getByRole("button",{name:"Kopiraj opis krova"}).isDisabled(),true);
+   await roofArea.fill("");
+   await page.getByLabel("Opseg radova na krovu").selectOption("leak");
+   assert.match(await page.getByLabel("Opis krova za ponudu").inputValue(),/treba potvrditi izmjerom/);
+   assert.equal(await page.locator("body").evaluate(el=>el.scrollWidth<=window.innerWidth),true);
    await context.close();
   }
  } finally {await browser.close();}
