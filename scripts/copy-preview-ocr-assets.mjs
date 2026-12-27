@@ -1,6 +1,6 @@
 import {cp,mkdir} from "node:fs/promises";
 import {join} from "node:path";
-const out=join(process.cwd(),"public","renova-ocr");
+const out=join(process.cwd(),"public","renova-ocr","v7-hrv1");
 await mkdir(out,{recursive:true});
 for(const [file,target] of [
  ["node_modules/tesseract.js/dist/worker.min.js","worker.min.js"],

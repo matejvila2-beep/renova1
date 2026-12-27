@@ -25,7 +25,7 @@ export async function scanQuotePdf(file:Blob,report:(message:string)=>void,signa
   }
   report("Učitavam hrvatski paket za čitanje teksta…");
   const {createWorker}=await import("tesseract.js");
-  const root=window.location.origin+"/renova-ocr/";
+  const root=window.location.origin+"/renova-ocr/v7-hrv1/";
   worker=await withPreviewDeadline(createWorker("hrv",1,{workerPath:root+"worker.min.js",corePath:root+"tesseract-core-lstm.wasm.js",langPath:root,workerBlobURL:false,cacheMethod:"none"}),35000,late=>{void late.terminate().catch(()=>{});},signal);
   for(let i=1;i<=doc.numPages;i++){
    report("Čitam stranicu "+i+" od "+doc.numPages+"…");
@@ -59,7 +59,7 @@ async function scanPhoto(file:Blob,bytes:Uint8Array,report:(message:string)=>voi
   pageImage=await withPreviewDeadline(new Promise<Blob>((resolve,reject)=>c.toBlob(blob=>blob?resolve(blob):reject(new Error("Slika nije čitljiva.")),"image/png")),8000,undefined,signal);
  }finally{bitmap.close();}
  const {createWorker}=await import("tesseract.js");
- const root=window.location.origin+"/renova-ocr/";
+ const root=window.location.origin+"/renova-ocr/v7-hrv1/";
  report("Učitavam hrvatski paket za čitanje teksta…");
  const worker=await withPreviewDeadline(createWorker("hrv",1,{workerPath:root+"worker.min.js",corePath:root+"tesseract-core-lstm.wasm.js",langPath:root,workerBlobURL:false,cacheMethod:"none"}),35000,late=>{void late.terminate().catch(()=>{});},signal);
  try{
