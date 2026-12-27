@@ -50,3 +50,18 @@ export function decideReviewedScans(a:number|null,b:number|null,sameTerms:boolea
  if(!sameTerms||a===null||b===null||!Number.isSafeInteger(a)||!Number.isSafeInteger(b)||a<0||b<0)return null;
  return {difference:Math.abs(a-b),cheaper:a===b?null:a<b?"A":"B"};
 }
+
+export function reviewedScanReport(a:number|null,b:number|null,sameTerms:boolean,scope:readonly ScanScopeItem[]):string|null {
+ const result=decideReviewedScans(a,b,sameTerms);
+ if(!result||!scope.length||new Set(scope).size!==scope.length||!scope.every(id=>fullScanScope.includes(id)))return null;
+ const money=(cents:number)=>new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR"}).format(cents/100);
+ const labels=categories.filter(([id])=>scope.includes(id)).map(([,label])=>"- "+label);
+ return ["RENOVA · Sažetak pregledanih ponuda","",
+  "Potvrđeni ukupni iznosi s PDV-om",
+  "Ponuda A: "+money(a!),"Ponuda B: "+money(b!),
+  result.cheaper?"Ponuda "+result.cheaper+" ima "+money(result.difference)+" niži navedeni iznos.":"Navedeni iznosi su jednaki.",
+  "","Opseg koji je korisnik označio za usporedbu:",...labels,
+  "","Ovo je informativni sažetak ručne provjere, ne ponuda ili račun.",
+  "Ne uključuje originalne dokumente ni neprovjerene iznose. Prije odluke provjeri i rokove, uvjete rada i jamstvo."
+ ].join("\r\n")+"\r\n";
+}

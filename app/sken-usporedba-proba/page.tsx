@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import {scanQuotePdf,type ScanPage} from "@/lib/bathroom-pdf-ocr-preview";
-import {scanReviewSources,suggestScanReview,verifyReviewedScan,scanCompareFields,decideReviewedScans,fullScanScope,type ReviewState,type ScanScopeItem} from "@/lib/bathroom-scan-comparison";
+import {scanReviewSources,suggestScanReview,verifyReviewedScan,scanCompareFields,decideReviewedScans,reviewedScanReport,fullScanScope,type ReviewState,type ScanScopeItem} from "@/lib/bathroom-scan-comparison";
 import {toCents} from "@/lib/osijek-quote-compare";
 import styles from "../odluka-proba/report.module.css";
 import actions from "../provjera-ponude-proba/review.module.css";
@@ -102,6 +102,11 @@ export default function SignedScanComparison(){
   setScope(prev=>prev.includes(id)?prev.length>1?prev.filter(x=>x!==id):prev:fullScanScope.filter(x=>x===id||prev.includes(x)));
  }
  const result=decideReviewedScans(totals.A,totals.B,same);
+ function exportReport(){
+  const report=reviewedScanReport(totals.A,totals.B,same,scope);if(report===null)return;
+  const url=URL.createObjectURL(new Blob([report],{type:"text/plain;charset=utf-8"}));
+  const link=document.createElement("a");link.href=url;link.download="RENOVA-sazetak-usporedbe.txt";link.click();window.setTimeout(()=>URL.revokeObjectURL(url),2000);
+ }
  function update(side:Side,total:number|null){setTotals(old=>({...old,[side]:total}));confirmSame(false);}
  return <main className={styles.main}>
   <header className={styles.header}><small>RENOVA PREMIUM · PROBA</small><h1>Usporedi dva pregledana skena.</h1><p>Skenovi ostaju u pregledniku. Ovdje se mogu usporediti samo potpune, ručno provjerene ponude za isti posao.</p></header>
@@ -109,6 +114,7 @@ export default function SignedScanComparison(){
    <small>Potpuno provjereno ponuda: {[totals.A,totals.B].filter(x=>x!==null).length} od 2</small>
    <h2>{result?result.cheaper?"Ponuda "+result.cheaper+" niža je za "+money(result.difference):"Navedeni iznosi su jednaki":"Razlika još nije izračunata"}</h2>
    <label><input type="checkbox" checked={same} disabled={totals.A===null||totals.B===null} onChange={e=>confirmSame(e.target.checked)}/> Potvrđujem isti opseg, količine i materijale u obje ponude.</label>
+   {result&&<div className={styles.selector}><button type="button" onClick={exportReport}>Preuzmi sažetak usporedbe</button></div>}
   </section>
   <details className={styles.panel}><summary>Prilagodi opseg usporedbe</summary><p>Označi radove koje obje ponude trebaju pokriti. Ako naknadno promijeniš opseg, potvrde se poništavaju, a skenovi ostaju otvoreni. Za djelomičnu obnovu probaj odabrati samo one stavke koje želiš provjeriti.</p>
   {scanCompareFields.filter(x=>x.id!=="total").map(x=><p key={x.id}><label><input type="checkbox" checked={scope.some(id=>id===x.id)} disabled={scope.length===1&&scope.some(id=>id===x.id)} onChange={()=>toggleScope(x.id as ScanScopeItem)}/> {x.label}</label></p>)}</details>

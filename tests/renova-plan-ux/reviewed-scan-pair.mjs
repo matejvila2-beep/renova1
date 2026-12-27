@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 const require=createRequire(import.meta.url);
-const {scanReviewSources,suggestScanReview,verifyReviewedScan,decideReviewedScans}=require(process.env.RENOVA_TEST_SCAN_PAIR_JS);
+const {scanReviewSources,suggestScanReview,verifyReviewedScan,decideReviewedScans,reviewedScanReport}=require(process.env.RENOVA_TEST_SCAN_PAIR_JS);
 const name=["Demontaža","Odvoz šute","Vodovod","Hidroizolacija","Pločice","Montaža sanitarija","UKUPNO S PDV-om"];
 const a=["480,00","180,00","1.020,00","470,00","1.730,00","980,00","4.860,00"];
 const b=["480,00","180,00","1.020,00","470,00","1.430,00","880,00","4.460,00"];
@@ -31,4 +31,8 @@ assert.equal(verifyReviewedScan(pe,pr,true).total,null);
 assert.equal(verifyReviewedScan(pe,pr,true,["seal","tile"]).total,190000);
 assert.equal(verifyReviewedScan(A.evidence,A.reviewed,true,["seal","tile"]).total,null);
 assert.equal(verifyReviewedScan(pe,pr,true,["seal","seal"]).total,null);
+assert.equal(reviewedScanReport(null,result(B),true,["seal","tile"]),null);
+assert.equal(reviewedScanReport(result(A),result(B),false,["seal","tile"]),null);
+const report=reviewedScanReport(486000,446000,true,["seal","tile"]);
+assert(report.includes("400,00")&&report.includes("Hidroizolacija")&&report.includes("Pločice")&&!report.includes("Demontaža"));
 console.log("Reviewed scan comparison holds on missing/duplicate evidence, mismatched totals, extra priced items, missing VAT or scope.");
