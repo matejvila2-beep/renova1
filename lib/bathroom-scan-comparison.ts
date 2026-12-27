@@ -26,6 +26,7 @@ export function verifyReviewedScan(sources:readonly ScanSource[],review:ReviewSt
   if(!r?.checked||!source||number===null){blockers.push(label+": nedostaje potvrđen iznos i izvor.");continue;}
   if(used.has(source.key)){blockers.push(label+": isti izvor već je upotrijebljen.");continue;}
   const prefix=fold(source.quote.split(":")[0]);
+  if(id!=="total"&&/nije\s+(ukljuc|uracun|obracun)|izvan\s+ponude|po\s+dogovoru|prema\s+dogovoru|opcijsk/u.test(fold(source.quote))){blockers.push(label+": izvor navodi da opseg nije potvrđen.");continue;}
   const category=categories.find(([key])=>key===id);
   if(category&&!category[2].test(prefix)){blockers.push(label+": ovaj redak nije prepoznat kao ta stavka.");continue;}
   if(id==="total"&&!/^ukupno\s+s\s+pdv(?:-om)?\b/u.test(prefix)){blockers.push("Izvor ne navodi jasan konačni iznos s PDV-om.");continue;}
