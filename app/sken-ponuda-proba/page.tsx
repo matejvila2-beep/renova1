@@ -22,10 +22,10 @@ export default function BathroomScanPreview(){
    const next=await scanQuotePdf(await get(),text=>{if(mounted.current)setStatus(text);},controller.signal);
    if(mounted.current){setPages(next);setStatus("Čitanje završeno. Provjeri svaki iznos na slici.");}
    else for(const p of next)URL.revokeObjectURL(p.url);
-  }catch(e){if(mounted.current){if(file.current)file.current.value="";setStatus("");setError(e instanceof Error&&/^(Odaberi PDF|Ovo nije|PDF je|Proba skenova|Dimenzije|Sken nije|Čitanje je prekinuto|Čitanje traje predugo)/.test(e.message)?e.message:"Čitanje skena nije uspjelo u ovom pregledniku.");}}
+  }catch(e){if(mounted.current){if(file.current)file.current.value="";setStatus("");setError(e instanceof Error&&/^(Odaberi PDF|Ovo nije|PDF je|Proba skenova|Dimenzije|Sken nije|Slika nije|Fotografija|Čitanje je prekinuto|Čitanje traje predugo)/.test(e.message)?e.message:"Čitanje skena nije uspjelo u ovom pregledniku.");}}
   finally{running.current=false;current.current=null;if(mounted.current)setBusy(false);}
  }
- function tryExample(){
+ function tryExample(photo=false){
   if(file.current)file.current.value="";
   void read(async()=>{
    const {jsPDF}=await import("jspdf");
@@ -33,15 +33,17 @@ export default function BathroomScanPreview(){
    const ctx=canvas.getContext("2d");if(!ctx)throw new Error("canvas");
    ctx.fillStyle="#fff";ctx.fillRect(0,0,960,420);ctx.fillStyle="#111";ctx.font="36px sans-serif";
    ["IZMIŠLJENA PONUDA ZA KUPAONICU","Odvoz šute nije uključen.","Hidroizolacija: 470,00 EUR","Ukupno s PDV-om: 470,00 EUR"].forEach((line,i)=>ctx.fillText(line,32,70+i*73));
+   if(photo)return new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Slika nije čitljiva.")),"image/jpeg",.9));
    const pdf=new jsPDF();pdf.addImage(canvas.toDataURL("image/png"),"PNG",16,18,178,78);
    return pdf.output("blob");
   });
  }
  return <main className={styles.main}>
   <header className={styles.header}><small>RENOVA PREMIUM · PROBA</small><h1>Pročitaj skeniranu ponudu.</h1><p>Čitanje je na ovom uređaju. PDF i prepoznati tekst ne šalju se AI-ju niti na poslužitelj.</p></header>
-  <section className={styles.panel}><h2>Odaberi izmišljeni sken</h2><p>PDF do 3 MB i dvije stranice. Prepoznati iznosi nisu provjereni i ne ulaze u usporedbu.</p>
-   <label htmlFor="scan-quote">Sken u PDF-u</label>{" "}<input id="scan-quote" ref={file} type="file" accept=".pdf,application/pdf" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)void read(()=>f);}}/>
-   <div className={styles.selector}><button type="button" disabled={busy} onClick={tryExample}>Učitaj ogledni sken</button>
+  <section className={styles.panel}><h2>Odaberi izmišljeni sken</h2><p>PDF do 3 MB i dvije stranice ili fotografija JPG/PNG do 8 MB. Prepoznati iznosi nisu provjereni i ne ulaze u usporedbu.</p>
+   <label htmlFor="scan-quote">PDF ili fotografija ponude</label>{" "}<input id="scan-quote" ref={file} type="file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,image/png,image/jpeg" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)void read(()=>f);}}/>
+   <div className={styles.selector}><button type="button" disabled={busy} onClick={()=>tryExample()}>Učitaj ogledni sken</button>
+    <button type="button" disabled={busy} onClick={()=>tryExample(true)}>Isprobaj oglednu fotografiju</button>
     {busy&&<button type="button" onClick={()=>current.current?.abort()}>Prekini čitanje</button>}
     {!!pages.length&&<button type="button" disabled={busy} onClick={()=>{setPages([]);setStatus("Sken je maknut iz prikaza.");if(file.current)file.current.value="";}}>Ukloni sken</button>}
    </div>
