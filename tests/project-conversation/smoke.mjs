@@ -136,6 +136,13 @@ try{
  // The launch path uses two real sessions against the disposable stack, without stubbing writes.
  const pilotTitle="Synthetic Osijek launch inquiry";
  await client.goto(app.origin+"/novi-projekt?pilot=osijek-kupaonica&room=Kupaonica&start=flex&area=5%2C5");
+ const directed=client.getByRole("region",{name:"Nastavi s pripremom upita"});
+ await expect(directed).toBeVisible();
+ await expect(client.getByRole("region",{name:"Što je moj sljedeći korak?"})).toHaveCount(0);
+ await directed.getByRole("link",{name:"Pregledaj upit"}).click();
+ await expect(client).toHaveURL(/#upit-izvodacima$/);
+ console.log("PASS mobile: imported pilot opens the existing inquiry form rather than restarting the generic guide.");
+
  await client.getByLabel("Naziv projekta",{exact:true}).fill(pilotTitle,{timeout:15000});
  await expect(client.getByLabel("Površina m²",{exact:true})).toHaveValue("5.5");
  await client.getByRole("checkbox",{name:/^MessageContractor/}).check();
