@@ -134,7 +134,7 @@ const sample = [
    for(const cue of ["dogovorenim opsegom","do kada","osnovnu uporabu","jamstva"])assert.ok((await checklist.textContent()).includes(cue));
    await page.keyboard.press("Enter");
    assert.equal(await checklist.isVisible(),false);
-   for(const [label,href] of [[/Izračunaj okvirni trošak/,"/kalkulator"],[/Vidi primjer usporedbe/,"/pretplata?audience=client#primjer-usporedbe"],[/Započni privatni projekt/,"/moji-planovi"],[/Pripremi upit izvođačima/,"#upit-izvodacima"]])assert.equal(await guide.getByRole("link",{name:label}).getAttribute("href"),href);
+   for(const [label,href] of [[/Izračunaj okvirni trošak/,"/kalkulator?city=Osijek"],[/Vidi primjer usporedbe/,"/pretplata?audience=client#primjer-usporedbe"],[/Započni privatni projekt/,"/moji-planovi"],[/Pripremi upit izvođačima/,"#upit-izvodacima"]])assert.equal(await guide.getByRole("link",{name:label}).getAttribute("href"),href);
    await guide.getByRole("link",{name:/Pripremi upit izvođačima/}).click();
    await page.waitForURL(/#upit-izvodacima$/);
    await page.goto(base+"/radim-sam");
