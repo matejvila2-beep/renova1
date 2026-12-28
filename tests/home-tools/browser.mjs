@@ -50,6 +50,7 @@ try{
   await expect(accordions).toHaveCount(3);
   assert.equal(await accordions.locator("summary").count(),3);
   assert.equal(await page.locator("details.home-disclosure[open]").count(),0);
+  if(mobile)await nav.getByRole("button",{name:"Zatvori izbornik"}).click();
   await expect(page.getByText(/Prije prvog poziva provjeri raspon cijena/)).toBeVisible();
   await page.getByRole("link",{name:/Otvori kalkulator/}).click();
   await expect(page).toHaveURL(app+"/kalkulator");

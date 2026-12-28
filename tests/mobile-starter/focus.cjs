@@ -11,7 +11,7 @@ async function check(engine, options, label){
    if(!["GET","HEAD","OPTIONS"].includes(route.request().method()))return route.abort();
    return route.continue();
   });
-  const result=await page.goto(base,{waitUntil:"domcontentloaded"});
+  const result=await page.goto(base,{waitUntil:"load"});
   assert.ok(result?.ok());
   await page.getByRole("heading",{name:/Prostor kakav želiš/}).waitFor();
   const cta=page.getByRole("link",{name:/ZA KLIJENTE.*Započni renovaciju/i});
