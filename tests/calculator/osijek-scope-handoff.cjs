@@ -30,7 +30,7 @@ const sample = [
    await handoff.waitFor();
    await page.getByLabel("Grad / područje").selectOption("Zagreb");
    assert.equal(await handoff.count(),0);
-   assert.equal(await page.getByRole("link",{name:/Pripremi projekt/}).getAttribute("href"),"/novi-projekt?city=Zagreb");
+   assert.equal(await page.getByRole("link",{name:/Nastavi s ovim radovima/}).getAttribute("href"),"#calc-project-choices");
    await page.getByLabel("Grad / područje").selectOption("Osijek");
    const href=new URL(await handoff.getAttribute("href"),base);
    assert.deepEqual([...href.searchParams], [["radovi","wall-labor:18.25:m2,hydro-labor:6.5:m2"]]);
