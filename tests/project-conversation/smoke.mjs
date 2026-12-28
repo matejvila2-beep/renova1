@@ -84,6 +84,16 @@ try{
  await expect(outside.getByRole("heading",{name:localTitle,exact:true})).toBeVisible();
  await expect(outside.getByRole("heading",{name:"Synthetic kitchen chat",exact:true})).toHaveCount(0);
  console.log("PASS mobile contractor search: dakov matches Đakovo without broadening the visible results.");
+ const cityFilter=outside.getByLabel("Grad",{exact:true});
+ await cityFilter.selectOption("Đakovo");
+ const clearFilters=outside.getByRole("button",{name:"Očisti filtre",exact:true});
+ await expect(clearFilters).toBeVisible();
+ await clearFilters.click();
+ await expect(contractorSearch).toHaveValue("");
+ await expect(cityFilter).toHaveValue("Sve");
+ await expect(contractorSearch).toBeFocused();
+ await expect(outside.getByRole("heading",{name:"Synthetic kitchen chat",exact:true})).toBeVisible();
+ console.log("PASS mobile contractor search: clear resets both matching filters and returns focus to search.");
  await outside.goto(app.origin+endpoint);
  await expect(conversation(outside)).toBeVisible({timeout:15000});
  await expect(shortcut(outside)).toHaveCount(0);
