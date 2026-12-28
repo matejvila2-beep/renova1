@@ -107,7 +107,7 @@ export default function Home() {
         <div className="cinema-content">
           <div className="cinema-kicker"><span /> RENOVACIJA, ALI PAMETNIJE</div>
           <h1 id="glavni-sadrzaj" tabIndex={-1}>Prostor kakav želiš.<br /><em>Put do njega bez kaosa.</em></h1>
-          <p>Procijeni troškove po gradu, usporedi ponude po stavkama ili isplaniraj radove koje želiš napraviti sam.</p>
+          <p>Prije prvog poziva provjeri raspon cijena po gradu s navedenim izvorima i složi što ulazi u radove. I ako već imaš svog majstora.</p>
           <div className="hero-entry" aria-label="Odaberi kako želiš krenuti">
             <Link className="hero-entry-card hero-entry-primary" href="/kalkulator"><span><small>BEZ PRIJAVE</small><strong>Otvori kalkulator</strong></span><span aria-hidden="true">↗</span></Link>
             <Link className="hero-entry-card hero-entry-secondary" href="/novi-projekt"><span><small>ZA KLIJENTE</small><strong>Započni renovaciju</strong></span><span aria-hidden="true">↗</span></Link>
@@ -165,10 +165,10 @@ export default function Home() {
             </div>
           </details>
           <details id="za-izvodace" name="renova-home-sections" className="home-disclosure home-story">
-            <summary><span><strong>Kako Renova radi za izvođače</strong><small>Profil, upiti, ponude i dogovoreni poslovi</small></span><span className="home-disclosure-icon" aria-hidden="true"></span></summary>
+            <summary><span><strong>Kako Renova radi za izvođače</strong><small>Provjeri opseg i odluči vrijedi li pripremiti ponudu</small></span><span className="home-disclosure-icon" aria-hidden="true"></span></summary>
             <div className="contractor-invite home-disclosure-body">
           <div className="contractor-invite-copy">
-            <p>Prvo pokaži što radiš. Zatim odluči na koje upite želiš odgovoriti i zadrži dogovor na jednom mjestu.</p>
+            <p>Prije izrade ponude vidi što klijent traži, gdje je posao i koji je željeni rok. Ako ti posao odgovara, sastavi ponudu i jasno navedi što ulazi u cijenu.</p>
             <div className="contractor-invite-actions">
               <Link className="btn" href={signedIn ? "/dashboard" : "/prijava?role=contractor"}>{signedIn ? "Otvori pregled" : "Izradi besplatan profil"} ↗</Link>
               <Link className="contractor-invite-link" href="/izvodaci">Pogledaj RENOVA izvođače →</Link>
