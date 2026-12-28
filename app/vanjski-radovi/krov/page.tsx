@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import ExteriorWorkNav from "../work-nav";
 import {useState} from "react";
 
 const scopes={
@@ -38,6 +39,7 @@ export default function RoofPlanner(){
  return <main className="page"><div className="wrap">
   <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><div className="navlinks"><Link href="/vanjski-radovi">Vanjski radovi</Link><Link href="/kalkulator?radovi=krov">Cjenici za krov</Link></div></nav>
   <header className="pagehead"><div className="eyebrow">RENOVA · vanjski radovi</div><h1 id="glavni-sadrzaj">Planer krova</h1><p className="muted">Odaberi opseg, usporedi što ulazi u ponudu i pripremi opis za izvođača.</p></header>
+  <ExteriorWorkNav current="krov"/>
   <section className="panel" aria-labelledby="roof-scope-title">
    <h2 id="roof-scope-title">1. Što se radi?</h2>
    <div className="field"><label htmlFor="roof-scope">Opseg radova na krovu</label><select id="roof-scope" value={scope} onChange={e=>{const key=e.target.value;if(key==="cover"||key==="full"||key==="leak"){setScope(key);setSelected([]);setFeedback("");}}}>{Object.entries(scopes).map(([key,v])=><option key={key} value={key}>{v.name}</option>)}</select></div>
