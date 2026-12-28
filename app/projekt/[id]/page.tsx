@@ -51,7 +51,7 @@ export default function Projekt(){
  const [messages,setMessages]=useState<ProjectMessage[]>([]);
  const [photos,setPhotos]=useState<Photo[]>([]);
  const [expenses,setExpenses]=useState<ProjectExpense[]>([]);
- const [isProjectMember,setIsProjectMember]=useState(false);
+ const [projectMemberRole,setProjectMemberRole]=useState<string|null>(null);
  const [expenseTitle,setExpenseTitle]=useState("");
  const [expenseCategory,setExpenseCategory]=useState("materijal");
  const [expenseVendor,setExpenseVendor]=useState("");
@@ -88,7 +88,7 @@ export default function Projekt(){
    db.from("project_updates").select("*").eq("project_id",id).order("created_at",{ascending:false}),
    db.from("project_messages").select("*").eq("project_id",id).order("created_at",{ascending:true}),
    db.from("project_expenses").select("*").eq("project_id",id).order("expense_date",{ascending:false}),
-   db.from("project_members").select("user_id").eq("project_id",id).eq("user_id",user.id).maybeSingle(),
+   db.from("project_members").select("member_role").eq("project_id",id).eq("user_id",user.id).maybeSingle(),
       db.from("contractor_reviews").select("*").eq("project_id",id).maybeSingle()
   ]);
   if(p.error)throw p.error;
@@ -118,7 +118,7 @@ export default function Projekt(){
   if(interestProfilesError)throw interestProfilesError;
   const interestNames=new Map((interestProfiles||[]).map((item:any)=>[item.user_id,item.company_name]));
   setInterests((interestRows||[]).map((item:any)=>({...item,company_name:interestNames.get(item.contractor_id)||"Izvođač"})));
-  setIsProjectMember(!!member.data);
+  setProjectMemberRole(member.data?.member_role??null);
   const expenseRows=(ex.data||[]) as ProjectExpense[];
   const expensesWithUrls=await Promise.all(expenseRows.map(async item=>{
    if(!item.receipt_path)return {...item,receipt_url:null};
@@ -370,7 +370,8 @@ export default function Projekt(){
   {loadState==="loading"?<p role="status">Učitavam projekt…</p>:loadState==="unavailable"?<><h1>Projekt nije dostupan</h1><p>Projekt ne postoji ili ga ovaj račun ne može otvoriti.</p><Link className="btn" href="/dashboard">Otvori moje renovacije</Link></>:<><h1>Projekt se nije učitao</h1><p role="alert">Dio podataka nije dostupan. Pokušaj ponovno prije nove odluke.</p><button type="button" onClick={()=>setRetryCount(n=>n+1)}>Pokušaj ponovno</button></>}
  </div></div></main>;
  const client=profile?.role==="client";
- const canUseConversation=project.client_id===profile?.id||isProjectMember;
+ const isProjectMember=projectMemberRole!==null;
+ const canUseConversation=(client&&project.client_id===profile?.id)||(profile?.role==="contractor"&&project.client_id!==profile?.id&&projectMemberRole==="contractor");
  const ownQuote=quotes.find(q=>q.contractor_id===profile?.id);
  const ownInterest=interests.find(i=>i.contractor_id===profile?.id);
  const hasAcceptedQuote=quotes.some(q=>q.status==="accepted");
@@ -516,6 +517,6 @@ export default function Projekt(){
   {client&&project.status!=="cancelled"&&quotes.some(q=>q.status==="accepted")&&<section className="section" id="zavrsetak"><h2>Završetak posla i recenzija</h2><div className="panel">
    {project.status!=="completed"?<><p className="muted">Kad izvođač završi dogovorene radove, označi projekt dovršenim. Nakon toga možeš ostaviti ocjenu i recenziju koja će biti prikazana na javnom profilu izvođača.</p><button type="button" onClick={markProjectCompleted}>Označi posao dovršenim</button></>:review?<><strong>Hvala na recenziji!</strong><p className="muted">Tvoja ocjena: {"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</p>{review.comment&&<p>{review.comment}</p>}</>:<form className="form" onSubmit={submitReview}><p>Kako si zadovoljan/na izvedenim radovima?</p><div className="field"><label>Ocjena</label><select value={reviewRating} onChange={e=>setReviewRating(e.target.value)}><option value="5">5 – Odlično</option><option value="4">4 – Vrlo dobro</option><option value="3">3 – Dobro</option><option value="2">2 – Loše</option><option value="1">1 – Vrlo loše</option></select></div><div className="field"><label>Recenzija (neobavezno)</label><textarea maxLength={1500} rows={4} value={reviewComment} onChange={e=>setReviewComment(e.target.value)} placeholder="Opiši iskustvo s izvođačem…"/></div><button disabled={reviewBusy}>{reviewBusy?"Objavljujem…":"Objavi recenziju"}</button></form>}
   </div></section>}
-  <section className="section" id="razgovor" aria-labelledby="razgovor-naslov"><h2 id="razgovor-naslov">Razgovor</h2><div className="panel"><div className="list">{messages.map(m=><article className="item" key={m.id} style={{alignItems:"flex-start",background:m.sender_id===profile?.id?"#f1f5ed":"#fff",borderColor:m.sender_id===profile?.id?"#dce8d3":"var(--line)"}}><div style={{width:"100%",minWidth:0}}><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:7}}><strong>{m.sender_id===profile?.id?"Ti":profile?.role==="contractor"?"Klijent":"Izvođač"}</strong><small className="muted">{new Date(m.created_at).toLocaleString("hr-HR")}</small></div><p style={{margin:0,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{m.body}</p></div></article>)}</div>{canUseConversation?<form className="form" style={{marginTop:18}} onSubmit={postMessage}>{messages.length===0&&<p className="muted">Još nema spremljenih poruka.</p>}{profile?.role==="contractor"&&project.status==="open"&&!ownQuote&&<div><button type="button" className="light" disabled={messageBusy||!!msg.trim()} onClick={()=>{setMsg("Hvala na upitu! Trenutačno ne mogu preuzeti ovaj posao.");document.getElementById("project-message")?.focus();}}>Ne mogu preuzeti posao</button><p className="muted">Umetni predložak odgovora. Možeš ga urediti prije slanja.</p></div>}<div className="field"><label htmlFor="project-message">Poruka</label><textarea id="project-message" required maxLength={5000} value={msg} onChange={e=>setMsg(e.target.value)}/></div><button disabled={messageBusy||!msg.trim()}>{messageBusy?"Spremam…":"Pošalji poruku"}</button></form>:<p className="muted" style={{marginTop:14}}>Razgovor je dostupan klijentu i izvođačima koji su uključeni u projekt.</p>}</div></section>
+  <section className="section" id="razgovor" aria-labelledby="razgovor-naslov"><h2 id="razgovor-naslov">Razgovor</h2><div className="panel"><div className="list">{(canUseConversation?messages:[]).map(m=><article className="item" key={m.id} style={{alignItems:"flex-start",background:m.sender_id===profile?.id?"#f1f5ed":"#fff",borderColor:m.sender_id===profile?.id?"#dce8d3":"var(--line)"}}><div style={{width:"100%",minWidth:0}}><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:7}}><strong>{m.sender_id===profile?.id?"Ti":profile?.role==="contractor"?"Klijent":"Izvođač"}</strong><small className="muted">{new Date(m.created_at).toLocaleString("hr-HR")}</small></div><p style={{margin:0,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{m.body}</p></div></article>)}</div>{canUseConversation?<form className="form" style={{marginTop:18}} onSubmit={postMessage}>{messages.length===0&&<p className="muted">Još nema spremljenih poruka.</p>}{profile?.role==="contractor"&&project.status==="open"&&!ownQuote&&<div><button type="button" className="light" disabled={messageBusy||!!msg.trim()} onClick={()=>{setMsg("Hvala na upitu! Trenutačno ne mogu preuzeti ovaj posao.");document.getElementById("project-message")?.focus();}}>Ne mogu preuzeti posao</button><p className="muted">Umetni predložak odgovora. Možeš ga urediti prije slanja.</p></div>}<div className="field"><label htmlFor="project-message">Poruka</label><textarea id="project-message" required maxLength={5000} value={msg} onChange={e=>setMsg(e.target.value)}/></div><button disabled={messageBusy||!msg.trim()}>{messageBusy?"Spremam…":"Pošalji poruku"}</button></form>:<p className="muted" style={{marginTop:14}}>Razgovor je dostupan klijentu i izvođačima koji su uključeni u projekt.</p>}</div></section>
  </div></main>;
 }
