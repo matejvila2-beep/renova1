@@ -265,6 +265,15 @@ export default function NoviProjekt(){
     <li><Link href="/pretplata?audience=client#primjer-usporedbe" style={{minHeight:44,display:"inline-flex",alignItems:"center",fontWeight:700}}>Već imam ponudu → Vidi primjer usporedbe</Link><p className="muted" style={{margin:"0 0 4px"}}>Besplatan izmišljeni primjer. Ne učitavaš niti analiziraš svoju ponudu.</p></li>
     <li><span className="muted" style={{marginRight:8}}>Radim sam:</span><Link href="/moji-planovi" style={{minHeight:44,display:"inline-flex",alignItems:"center",fontWeight:700}}>Započni privatni projekt</Link><p className="muted" style={{margin:0}}>Privatni plan ne objavljuje projekt i ništa ne šalje izvođačima.</p></li>
    </ul>
+   <details style={{marginTop:8}}>
+    <summary style={{minHeight:44,padding:"10px 0",fontWeight:700,cursor:"pointer"}}>Radovi su pri kraju: što provjeriti?</summary>
+    <ol style={{paddingLeft:"1.25rem",margin:"0 0 8px",display:"grid",gap:6}}>
+     <li>Usporedi izvedeno s dogovorenim opsegom radova.</li>
+     <li>Zapiši što je ostalo otvoreno i dogovorite tko to rješava i do kada.</li>
+     <li>S izvođačem prođi vidljive završne detalje i zamoli ga da pokaže osnovnu uporabu opreme.</li>
+     <li>Pitaj koja dokumentacija, upute za uporabu i jamstva vrijede za izvedene radove i ugrađenu opremu.</li>
+    </ol>
+   </details>
    <a className="btn light" href="#upit-izvodacima" style={{minHeight:44,marginTop:12}}>Pripremi upit izvođačima</a>
   </section>}
   {calculatorTransfer&&!calculatorApplied&&<CalculatorTransferReview transfer={calculatorTransfer} title="Pregled radova za upit" description={authState==="guest"?"Popis ostaje u ovoj kartici. Nakon prijave možeš ga dodati u opis. Ništa se ne šalje izvođačima.":"Radove i količine možeš dodati u postojeći opis. Uredi ih prije objave. Cijene se ne prenose."}>
