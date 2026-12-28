@@ -43,11 +43,13 @@ try{
  await page.reload();
  await draft.getByRole("button",{name:"Učitaj nacrt"}).click();
  await expect(field).toHaveValue(title);
+ await expect(field).toBeFocused();
  await expect(page.locator("#project-city")).toHaveValue(city);
  await expect(page.locator("#project-area")).toHaveValue("18,25");
  await expect(page.locator("#project-budget")).toHaveValue("4500,50");
  await draft.getByRole("button",{name:"Ukloni nacrt"}).click();
  await expect(draft.getByRole("status")).toContainText("uklonjen");
+ await expect(draft.getByRole("heading",{name:"Nacrt u ovoj kartici"})).toBeFocused();
  assert.equal(await page.evaluate(k=>sessionStorage.getItem(k),key),null);
  await page.goto(app.origin+form+"?room=Kuhinja");
  await expect(field).toBeVisible();
