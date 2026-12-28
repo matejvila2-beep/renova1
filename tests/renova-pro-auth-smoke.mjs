@@ -31,7 +31,7 @@ grant select,insert on public.stripe_webhook_events to service_role;
 alter table public.profiles enable row level security;
 alter table public.contractor_subscriptions enable row level security;
 `;
-sql(baseline + readFileSync(process.env.RENOVA_TEST_ENTITLEMENT, "utf8") + "\n" + readFileSync(process.env.RENOVA_TEST_LIFECYCLE, "utf8") + "\n" + readFileSync(process.env.RENOVA_TEST_RISK, "utf8") + "\n" + readFileSync(process.env.RENOVA_TEST_TEMPLATES, "utf8") + "\nnotify pgrst, 'reload schema';");
+sql(baseline + readFileSync(process.env.RENOVA_TEST_ENTITLEMENT, "utf8") + "\n" + readFileSync(process.env.RENOVA_TEST_LIFECYCLE, "utf8") + "\n" + readFileSync(process.env.RENOVA_TEST_RISK, "utf8") + "\n" + readFileSync(process.env.RENOVA_TEST_TEMPLATES, "utf8") + "\n" + (process.env.RENOVA_TEST_AI_QUOTA?readFileSync(process.env.RENOVA_TEST_AI_QUOTA,"utf8"):"") + "\nnotify pgrst, 'reload schema';");
 const operator = createClient(localApi, service, { auth: { persistSession: false, autoRefreshToken: false } });
 const labels = ["owner", "other", "free", "expired", "client", "risk"];
 const users = {};
@@ -161,3 +161,80 @@ assert.ok(!latePaid.error,"Late paid snapshot processed");
 assert.equal((await post(risk.cookie)).status,403,"Late payment snapshot does not erase the hold");
 assert.equal((await post(users.other.cookie)).status,200,"Risk hold did not affect another contractor");
 console.log("Passed synthetic service-side risk hold and late paid snapshot with a real Supabase session and HTTP print gate.");
+
+if(process.env.RENOVA_TEST_AI_QUOTA){
+ const {createServer}=await import("node:http");
+ const {chromium,devices,expect}=await import("@playwright/test");
+ const calls=[];
+ const fixture=createServer(async (req,res)=>{
+  try{
+   assert.equal(req.method,"POST");
+   assert.equal(req.url,"/v1/chat/completions");
+   assert.equal(req.headers.authorization,undefined);
+   let text="";for await(const data of req)text+=data;
+   assert.ok(text.length<1800);
+   const payload=JSON.parse(text);
+   assert.equal(payload.model,"openai/gpt-4.1-mini");
+   assert.equal(payload.max_tokens,110);
+   const input=JSON.parse(payload.messages[1].content);
+   assert.deepEqual(Object.keys(input).sort(),["allowed","materials","trade"]);
+   assert.doesNotMatch(text,/Synthetic|privatna postojeća|99,90|14\.5|@renova|owner|client_name/i);
+   calls.push(input);
+   res.writeHead(200,{"content-type":"application/json"});
+   res.end(JSON.stringify({choices:[{message:{content:JSON.stringify({checks:input.trade==="ostalo"?["start","invented_price"]:[input.allowed[0],input.allowed[1]]})}}]}));
+  }catch{res.writeHead(400);res.end();}
+ });
+ await new Promise(resolve=>fixture.listen(3109,"127.0.0.1",resolve));
+ const ask=(cookie="",payload={trade:"keramika",materials:"open"},requestOrigin=origin)=>fetch(origin+"/api/pro/quote-ai",{
+  method:"POST",headers:{cookie,origin:requestOrigin,"Content-Type":"application/json"},body:JSON.stringify(payload),redirect:"manual",
+ });
+ try{
+  assert.equal((await ask()).status,401);
+  for(const name of ["free","expired","client","risk"])assert.equal((await ask(users[name].cookie)).status,403,name+" AI gate");
+  assert.equal((await ask(users.owner.cookie,undefined,"http://localhost:9999")).status,403);
+  assert.equal((await ask(users.owner.cookie,{trade:"keramika",materials:"open",client_name:"Synthetic name"})).status,400);
+  assert.equal((await ask(users.owner.cookie,{trade:"x".repeat(900)})).status,413);
+  assert.equal(calls.length,0);
+  const response=await ask(users.owner.cookie);
+  assert.equal(response.status,200);
+  assert.match(response.headers.get("cache-control"),/private, no-store/);
+  const data=await response.json();
+  assert.match(data.draft,/Potvrditi|Navesti|Pregledati/);
+  assert.doesNotMatch(data.draft,/€|\b[0-9]+\b/);
+  assert.equal((await ask(users.owner.cookie,{trade:"ostalo",materials:"open"})).status,502,"Unknown ID rejected");
+  const browser=await chromium.launch();
+  try{
+   const ctx=await browser.newContext({...devices["iPhone 13"],locale:"hr-HR",reducedMotion:"reduce"});
+   await ctx.addCookies(users.owner.cookie.split("; ").map(s=>{const [name,...rest]=s.split("=");return {name,value:rest.join("="),url:origin};}));
+   const page=await ctx.newPage();
+   await page.goto(origin+"/ponude-radionica");
+   await page.getByLabel("Opis",{exact:true}).fill("Synthetic obloga");
+   await page.getByLabel("Jedinična cijena (€)",{exact:true}).fill("99,90");
+   await page.getByLabel("Količina",{exact:true}).fill("14,5");
+   await page.getByLabel("Klijent (neobavezno)",{exact:true}).fill("Synthetic client");
+   await page.locator("summary").filter({hasText:"AI pomoć za napomenu"}).click();
+   await page.getByLabel("Moja napomena za ispis").fill("Moja privatna postojeća napomena.");
+   await page.getByRole("button",{name:"Predloži napomenu"}).click();
+   await expect(page.getByLabel("Predložena napomena")).toHaveValue(/pločice/);
+   await expect(page.getByLabel("Moja napomena za ispis")).toHaveValue("Moja privatna postojeća napomena.");
+   await page.getByRole("button",{name:"Dodaj u napomenu"}).click();
+   await expect(page.getByLabel("Moja napomena za ispis")).toHaveValue(/privatna postojeća napomena\.[\s\S]*pločice/);
+   await expect(page.getByLabel("Jedinična cijena (€)",{exact:true})).toHaveValue("99,90");
+   await expect(page.getByLabel("Količina",{exact:true})).toHaveValue("14,5");
+   const printable=await fetch(origin+"/api/pro/quote-print",{method:"POST",headers:{cookie:users.owner.cookie,origin},body:new URLSearchParams({quote:JSON.stringify({title:"Ponuda",issuer:"Sintetička radionica",client:"",notes:"Prvi red\n<script>escaped</script>",items:[example]})})});
+   assert.equal(printable.status,200);
+   const html=await printable.text();
+   assert.match(html,/Prvi red\n&lt;script&gt;escaped&lt;\/script&gt;/);
+   assert.match(html,/0,14 €/);
+   assert.doesNotMatch(html,/<script>/);
+   await ctx.close();
+  }finally{await browser.close();}
+  const before= calls.length;
+  const limits=await Promise.all(Array.from({length:9},()=>ask(users.other.cookie)));
+  assert.equal(limits.filter(x=>x.status===200).length,8);
+  assert.equal(limits.filter(x=>x.status===429).length,1);
+  assert.equal(calls.length-before,8);
+  assert.equal((await post(users.other.cookie)).status,200,"Manual printing remains after AI quota");
+  console.log("PASS paid Pro AI: actual Auth, explicit mobile draft acceptance, no PII/prices at provider, denial/reversal, escaped own note, atomic 8/day limit and manual print intact.");
+ }finally{await new Promise(resolve=>fixture.close(resolve));}
+}

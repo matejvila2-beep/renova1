@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'app/api/billing/**'
+      - 'app/api/pro/quote-ai/**'
+      - 'app/ponude-radionica/**'
+      - 'tests/renova-pro-auth-smoke.mjs'
       - 'app/api/webhooks/stripe/**'
       - 'lib/renova-billing-*.ts'
       - 'lib/renova-pro-billing-risk.ts'
@@ -52,7 +55,7 @@ jobs:
           PGPASSWORD: local-ci-only
         run: bash tests/billing/stripe-concurrency.sh
   local-auth:
-    if: github.head_ref == 'preview/renova-pro-integrated'
+    if: github.head_ref == 'preview/renova-pro-integrated' || github.head_ref == 'internal-renova-pro-ai-quote-preview'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -96,6 +99,13 @@ jobs:
           export RENOVA_TEST_LIFECYCLE="$root/supabase/migrations/20261226013100_renova_pro_webhook_lifecycle.sql"
           export RENOVA_TEST_RISK="$root/supabase/migrations/20261226013300_renova_pro_risk_hold.sql"
           export RENOVA_TEST_TEMPLATES="$root/supabase/migrations/20261226014000_contractor_quote_templates.sql"
+          if [[ "${GITHUB_HEAD_REF:-}" == internal-renova-pro-ai-quote-preview ]]; then
+            npm install --no-audit --no-fund --no-save @playwright/test@1.66.1
+            npx playwright install --with-deps chromium
+            export RENOVA_TEST_AI_QUOTA="$root/supabase/migrations/20261226111500_renova_pro_ai_quota.sql"
+            export VERCEL_ENV=development RENOVA_PRO_AI_READY=true RENOVA_PRO_AI_TRANSPORT=local
+            export RENOVA_PRO_AI_ORIGIN=http://localhost:3100 RENOVA_PRO_AI_DB_URL="$API_URL"
+          fi
           npm run build
           npm run start -- --hostname localhost --port 3100 > "$RUNNER_TEMP/renova-next.log" 2>&1 &
           node tests/renova-pro-auth-smoke.mjs
