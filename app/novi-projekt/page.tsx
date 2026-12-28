@@ -275,7 +275,7 @@ export default function NoviProjekt(){
    <ul style={{listStyle:"none",padding:0,margin:0,display:"grid",gap:6}}>
     <li><Link href={guideCalculatorHref} style={{minHeight:44,display:"inline-flex",alignItems:"center",fontWeight:700}}>Tek planiram → Izračunaj okvirni trošak</Link></li>
     <li><Link href="/pretplata?audience=client#primjer-usporedbe" style={{minHeight:44,display:"inline-flex",alignItems:"center",fontWeight:700}}>Već imam ponudu → Vidi primjer usporedbe</Link><p className="muted" style={{margin:"0 0 4px"}}>Besplatan izmišljeni primjer. Ne učitavaš niti analiziraš svoju ponudu.</p></li>
-    <li><span className="muted" style={{marginRight:8}}>Radim sam:</span><Link href="/moji-planovi" style={{minHeight:44,display:"inline-flex",alignItems:"center",fontWeight:700}}>Započni privatni projekt</Link><p className="muted" style={{margin:0}}>Privatni plan ne objavljuje projekt i ništa ne šalje izvođačima.</p></li>
+    <li><span className="muted" style={{marginRight:8}}>Radim sam:</span><Link href={copyArea?"/moji-planovi?surface="+encodeURIComponent(copyArea):"/moji-planovi"} style={{minHeight:44,display:"inline-flex",alignItems:"center",fontWeight:700}}>Započni privatni projekt</Link><p className="muted" style={{margin:0}}>Privatni plan ne objavljuje projekt i ništa ne šalje izvođačima.</p></li>
    </ul>
    <details style={{marginTop:8}}>
     <summary style={{minHeight:44,padding:"10px 0",fontWeight:700,cursor:"pointer"}}>Radovi su pri kraju: što provjeriti?</summary>

@@ -4,14 +4,16 @@ import {useEffect,useState} from "react";
 import {useRouter} from "next/navigation";
 import {planClient} from "./browser";
 import PlanForm from "./plan-form";
+import {parseProjectArea} from "@/lib/project-form-numbers";
 import CalculatorTransferReview from "@/app/components/calculator-transfer-review";
 import {currentTransferPath,readCalculatorTransfer,requestedTransfer,transferHref,type CalculatorTransfer} from "@/lib/calculator-project-handoff";
-import {plansTable,planFields,type Plan} from "./model";
+import {blankPlan,plansTable,planFields,type Plan} from "./model";
 import styles from "./diy.module.css";
 
 const size=30;
 export default function MyPlans(){
  const router=useRouter();
+ const [starterArea,setStarterArea]=useState("");
  const [transfer,setTransfer]=useState<CalculatorTransfer|null>(null);
  const [transferMissing,setTransferMissing]=useState(false);
  const [plans,setPlans]=useState<Plan[]>([]);
@@ -22,13 +24,16 @@ export default function MyPlans(){
   let active=true;setState("loading");
   async function load(){
    try{
-    const signed=await planClient(currentTransferPath("/moji-planovi"));if(!active||signed.kind==="redirect")return;
+    const area=parseProjectArea(new URLSearchParams(location.search).get("surface")??"",1000);
+    const path=currentTransferPath("/moji-planovi");
+    const destination=area===null?path:path+(path.includes("?")?"&":"?")+"surface="+encodeURIComponent(String(area));
+    const signed=await planClient(destination);if(!active||signed.kind==="redirect")return;
     if(signed.kind==="denied"){setState("denied");return;}
     const r=await signed.db.from(plansTable).select(planFields,{count:"exact"}).eq("owner_id",signed.userId).order("created_at",{ascending:false}).order("id",{ascending:false}).range(index*size,index*size+size-1);
     if(!active)return;
     if(r.error||r.count===null)throw Error();
     const pending=readCalculatorTransfer("private");setTransfer(pending);setTransferMissing(Boolean(requestedTransfer(location.search)&&!pending));
-    setPlans((r.data||[]) as Plan[]);setTotal(r.count);setSession(signed);setState("ready");
+    setPlans((r.data||[]) as Plan[]);setTotal(r.count);setStarterArea(area===null?"":String(area).replace(".",","));setSession(signed);setState("ready");
    }catch{if(active)setState("error");}
   }
   void load();return()=>{active=false;};
@@ -46,7 +51,7 @@ export default function MyPlans(){
    {transferMissing&&<p className="notice" role="status">Popis više nije dostupan u ovoj kartici. <Link href="/kalkulator">Otvori kalkulator</Link></p>}
    <section className={"panel "+styles.standout} aria-labelledby="create-diy-plan">
     <h2 id="create-diy-plan">Novi privatni projekt</h2>
-    <PlanForm action="Kreiraj privatni projekt" onSave={async values=>{
+    <PlanForm initial={{...blankPlan,area:starterArea}} revealArea={Boolean(starterArea)} action="Kreiraj privatni projekt" onSave={async values=>{
      if(!session)throw Error();
      const saved=await session.db.from(plansTable).insert(values).select("id").single();
      if(saved.error||!saved.data)throw Error();

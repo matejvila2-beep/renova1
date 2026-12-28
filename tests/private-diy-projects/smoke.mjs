@@ -48,14 +48,17 @@ try{
  await market.click();
  assert.equal(new URL(page.url()).hash,"#upit-izvodacima");
  await expect(page.getByLabel("U kojem je gradu projekt?")).toBeVisible();
+ await page.getByText("Opseg radova (neobavezno)",{exact:false}).click();
+ await page.getByLabel("Okvirna površina (m²)").fill("4,5");
  await page.getByRole("link",{name:"Započni privatni projekt",exact:true}).click();
- await page.waitForURL(u=>u.pathname==="/prijava"&&u.searchParams.get("next")==="/moji-planovi");
+ await page.waitForURL(u=>u.pathname==="/prijava"&&u.searchParams.get("next")==="/moji-planovi?surface=4.5");
  await signIn(page,owner);
  const title=page.getByLabel("Naziv privatnog projekta",{exact:true});
  await title.fill("Synthetic private bathroom",{timeout:20000});
  await page.getByLabel("Moj budžet (€)").fill("1000");
  await page.getByLabel("Moje željeno trajanje (dani)").fill("10");
- await page.getByText("Opcionalno: procjena cijene i trajanja",{exact:true}).click();
+ await expect(page.getByLabel("Površina (m²)")).toHaveValue("4,5");
+ await expect(page.getByLabel("Površina (m²)")).toBeVisible();
  await page.getByLabel("Moja niža procjena (€)").fill("200");
  await page.getByLabel("Moja viša procjena (€)").fill("100");
  await page.getByRole("button",{name:"Kreiraj privatni projekt",exact:true}).click();
@@ -63,7 +66,6 @@ try{
  assert.equal(planWrites,0);
  await page.getByLabel("Moja viša procjena (€)").fill("300");
  await page.getByLabel("Scenarij za preporučeno trajanje").selectOption("bath-standard");
- await page.getByLabel("Površina (m²)").fill("4,5");
  await page.getByRole("button",{name:"Kreiraj privatni projekt",exact:true}).click();
  await expect(page.getByRole("heading",{name:"Synthetic private bathroom",exact:true})).toBeVisible({timeout:20000});
  assert.equal(planWrites,1);
