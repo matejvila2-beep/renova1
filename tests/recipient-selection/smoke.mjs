@@ -8,13 +8,13 @@ for(const url of [app,api])assert.ok(url.hostname==="127.0.0.1"&&url.protocol===
 const ops=createClient(api.href,process.env.SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
 async function account(name,role,city){
  const email=randomUUID()+"@renova.invalid", password=randomUUID();
- const {error}=await ops.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{role,city,full_name:name,...(role==="contractor"?{company_name:name,services:["Keramika"],service_areas:[city]}:{})}});
+ const {data,error}=await ops.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{role,city,full_name:name,...(role==="contractor"?{company_name:name,services:["Keramika"],service_areas:[city]}:{})}});
  assert.ifError(error);
- return {email,password};
+ return {id:data.user.id,email,password};
 }
 const client=await account("Synthetic client","client","Osijek");
 const osijek="Synthetic Osijek contractor",zagreb="Synthetic Zagreb contractor";
-await account(osijek,"contractor","Osijek");
+const preselected=await account(osijek,"contractor","Osijek");
 await account(zagreb,"contractor","Zagreb");
 for(let i=1;i<=4;i++)await account("Synthetic extra "+i,"contractor","Osijek");
 const browser=await chromium.launch({executablePath:await bundledChromium.executablePath(),args:bundledChromium.args,headless:true});
@@ -53,6 +53,12 @@ try{
  await expect(first).toBeHidden();
  await directory.click();
  await expect(first).not.toBeChecked();
+ await page.goto(app.origin+"/novi-projekt?contractors="+encodeURIComponent(preselected.id+","+preselected.id));
+ await expect(remove).toHaveCount(1,{timeout:15000});
+ await expect(page.getByText(/^Upit šalješ na 1 odabranih izvođača/)).toBeVisible();
+ await remove.click();
+ await expect(remove).toHaveCount(0);
+ await expect(page.getByRole("button",{name:"Objavi projekt i izradi plan",exact:true})).toBeVisible();
  assert.equal(writes,0);
  console.log("PASS: real local client; changing city never hides a selected recipient; remove works out of filter, count/action resets, no send.");
 }finally{await browser.close();}
