@@ -89,7 +89,7 @@ export default function Home() {
               <span className="mobile-menu-eyebrow">DOBRO DOŠAO U RENOVU</span>
               <strong>Što želiš danas?</strong>
             </div>
-            {renovationTools.map((tool,index)=><Link key={tool.id} className={index===0?"mobile-nav-item nav-calculator":"mobile-nav-item"} href={tool.href} onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small aria-hidden="true">{tool.mark}</small><strong>{tool.menu}</strong></span></Link>)}
+            {renovationTools.filter(tool=>tool.id!=="exterior").map((tool,index)=><Link key={tool.id} className={index===0?"mobile-nav-item nav-calculator":"mobile-nav-item"} href={tool.href} onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small aria-hidden="true">{tool.mark}</small><strong>{tool.menu}</strong></span></Link>)}
             <Link className="mobile-nav-item" href="/izvodaci" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small aria-hidden="true">↗</small><strong>Izvođači</strong></span></Link>
             <a className="mobile-nav-item" href="#za-izvodace" onClick={() => {revealHomeSection("za-izvodace");setMobileMenuOpen(false);}}><span className="mobile-nav-item-copy"><small aria-hidden="true">→</small><strong>Za izvođače</strong></span></a>
             <a className="mobile-nav-item" href="#kako" onClick={() => {revealHomeSection("kako");setMobileMenuOpen(false);}}><span className="mobile-nav-item-copy"><small aria-hidden="true">?</small><strong>Kako funkcionira</strong></span></a>

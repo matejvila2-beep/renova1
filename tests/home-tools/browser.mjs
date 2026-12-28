@@ -86,5 +86,24 @@ try{
   }
   await ctx.close();
  }
+ for(const width of [320,375,412]){
+  const page=await browser.newPage({viewport:{width,height:820}});
+  await page.goto(app);
+  const tools=page.getByRole("region",{name:"Odaberi što ti treba."});
+  const exterior=tools.getByRole("link",{name:/Fasada, krov i dvorište/});
+  await expect(page.locator('a[href="/vanjski-radovi"]')).toHaveCount(1);
+  await expect(exterior).toContainText("Bez prijave");
+  const calculator=tools.locator('[data-tool="calculator"] a');
+  await calculator.focus();
+  await page.keyboard.press("Tab");
+  await expect(exterior).toBeFocused();
+  assert.ok((await exterior.boundingBox()).height>=44);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+" homepage overflow");
+  if(width===375)await exterior.click();else await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(app+"/vanjski-radovi");
+  await expect(page.getByRole("heading",{name:"Fasada i vanjski radovi",exact:true})).toBeVisible();
+  for(const name of ["Fasada","Krov","Dvorište"])await expect(page.getByRole("navigation",{name:"Planeri vanjskih radova"}).getByRole("link",{name,exact:true})).toBeVisible();
+  await page.close();
+ }
 }finally{await browser.close();}
 console.log("PASS homepage and menu: iPhone/Android-sized emulations, desktop/tablet, Escape, pilot comparison, Osijek 4,5 m²");
