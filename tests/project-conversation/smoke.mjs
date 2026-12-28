@@ -16,8 +16,8 @@ async function account(name,role){
  ok(await db.auth.signInWithPassword({email,password}),"API session "+name);
  return {id:user.id,email,password,db};
 }
-async function project(owner,title,status){
- return ok(await owner.db.from("projects").insert({client_id:owner.id,title,property_type:"Kupaonica",city:"Osijek",area_m2:7,budget_eur:1200,description:"Synthetic test",status}).select("id").single(),title).id;
+async function project(owner,title,status,city="Osijek"){
+ return ok(await owner.db.from("projects").insert({client_id:owner.id,title,property_type:"Kupaonica",city,area_m2:7,budget_eur:1200,description:"Synthetic test",status}).select("id").single(),title).id;
 }
 
 const owner=await account("MessageOwner","client");
@@ -76,7 +76,14 @@ try{
  await guest.goto(app.origin+endpoint);
  await guest.waitForURL("**/prijava?**");
  await expect(conversation(guest)).toHaveCount(0);
+ const localTitle="Synthetic homeowner bathroom";
+ await project(owner,localTitle,"open","Đakovo");
  const outside=await session(otherContractor);
+ const contractorSearch=outside.getByLabel("Pretraži projekte",{exact:true});
+ await contractorSearch.fill("dakov");
+ await expect(outside.getByRole("heading",{name:localTitle,exact:true})).toBeVisible();
+ await expect(outside.getByRole("heading",{name:"Synthetic kitchen chat",exact:true})).toHaveCount(0);
+ console.log("PASS mobile contractor search: dakov matches Đakovo without broadening the visible results.");
  await outside.goto(app.origin+endpoint);
  await expect(conversation(outside)).toBeVisible({timeout:15000});
  await expect(shortcut(outside)).toHaveCount(0);

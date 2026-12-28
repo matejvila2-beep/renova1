@@ -66,7 +66,9 @@ const clientProjects=projectRows||[];relatedProjects=clientProjects;setProjects(
  function retry(){setError("");setUnavailable([]);setNotifications([]);setActivity([]);setPrivatePlan(null);setPlanAvailable(false);setLoaded(false);setAttempt(n=>n+1);}
  const profileCities=new Set<string>((contractorProfile?.service_areas??[]).map(cityKey).filter(Boolean));
  const usingProfileCities=projectCity==="__profile_cities__";
- const visibleOpenProjects=open.filter(p=>(projectCity==="Sve"||(usingProfileCities?profileCities.has(cityKey(p.city??"")):p.city===projectCity))&&[p.title,p.city,p.property_type,p.description||""].join(" ").toLocaleLowerCase("hr-HR").includes(projectSearch.trim().toLocaleLowerCase("hr-HR")));
+ const normalizeProjectSearch=(value:string)=>value.toLocaleLowerCase("hr-HR").normalize("NFD").replace(/\p{Diacritic}/gu,"").replace(/đ/g,"d");
+ const projectSearchKey=normalizeProjectSearch(projectSearch.trim());
+ const visibleOpenProjects=open.filter(p=>(projectCity==="Sve"||(usingProfileCities?profileCities.has(cityKey(p.city??"")):p.city===projectCity))&&normalizeProjectSearch([p.title,p.city,p.property_type,p.description||""].join(" ")).includes(projectSearchKey));
  const contractorNext=loaded&&!error&&profile?.role==="contractor"?contractorAdvice(contractorProfile,open,quotes,interests):null;
  const advice=clientNext??contractorNext??(loaded&&!error&&profile?.role==="admin"?adminAdvice:null);
  const openCities=Array.from(new Set(open.map(p=>p.city).filter(Boolean))).sort((a,b)=>String(a).localeCompare(String(b),"hr"));
