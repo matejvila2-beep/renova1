@@ -1,0 +1,111 @@
+name: RENOVA Inspiration Premium Isolation
+on:
+  push:
+    branches: [internal-renova-inspiration-premium-api, internal-renova-inspiration-combined]
+  pull_request:
+    paths:
+      - 'app/api/inspiration/premium/**'
+      - 'app/inspiracija/**'
+      - 'lib/inspiration-plan.server.ts'
+      - 'supabase/migrations/*inspiration_plan*'
+      - 'tests/inspiration/**'
+      - '.github/workflows/inspiration-premium.yml'
+permissions:
+  contents: read
+jobs:
+  scope:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node tests/inspiration/premium-route.cjs
+      - run: psql -X -f tests/inspiration/premium-db.sql
+        env:
+          PGHOST: '127.0.0.1'
+          PGUSER: postgres
+          PGPASSWORD: local-ci-only
+  actual-next-auth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: bb53c0c6087587ac8d5c6cb04d655897752a9c8a
+          path: .inspiration-profile-fixtures
+          sparse-checkout: tests/free-project/schema.sql
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: fbd71f922e144b4ac9154a49d38bbc325a15b255
+          path: .inspiration-calculator-fixtures
+          sparse-checkout: supabase/migrations/20261226014500_client_calculator_entitlement.sql
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
+        with:
+          version: 2.108.0
+      - name: Install Chromium and project dependencies
+        run: |
+          npm install --no-audit --no-fund --no-save @playwright/test@1.66.1
+          npx playwright install --with-deps chromium
+      - name: Test true clients, unrelated Premium, contractor, revocation and no browser bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          stack="$RUNNER_TEMP/renova-inspiration-plan"
+          mkdir -p "$stack"
+          trap '(cd "$stack" && timeout -k 10s 40s supabase stop --no-backup >/dev/null 2>&1 || true)' EXIT
+          cd "$stack"
+          supabase init >/dev/null
+          if ! supabase start --exclude studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/inspiration-supabase.log" 2>&1; then
+            echo "Disposable Supabase could not start."
+            docker ps -a --format '{{.Names}} {{.Status}}'
+            exit 1
+          fi
+          supabase status -o env > "$RUNNER_TEMP/inspiration-local.env"
+          set -a
+          source "$RUNNER_TEMP/inspiration-local.env"
+          set +a
+          rm "$RUNNER_TEMP/inspiration-local.env"
+          [[ "$API_URL" == http://127.0.0.1:* ]]
+          cd "$root"
+          {
+            cat .inspiration-profile-fixtures/tests/free-project/schema.sql
+            cat .inspiration-calculator-fixtures/supabase/migrations/20261226014500_client_calculator_entitlement.sql
+            cat supabase/migrations/20261226030000_inspiration_plan_test_entitlements.sql
+            echo "notify pgrst, 'reload schema';"
+          } | docker exec -i supabase_db_renova-inspiration-plan psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
+          export NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000 APP_URL=http://127.0.0.1:3000
+          export VERCEL_ENV=development RENOVA_INSPIRATION_PLAN_TEST_READY=true RENOVA_INSPIRATION_PLAN_TEST_ORIGIN="$APP_URL" RENOVA_INSPIRATION_PLAN_TEST_DATABASE_URL="$API_URL"
+          npm run build
+          if grep -R -F -q 'Dogovori pregled prije oblaganja' .next/static; then echo 'Premium content leaked in a browser asset'; exit 1; fi
+          npm run start -- --hostname 127.0.0.1 > "$RUNNER_TEMP/inspiration-next.log" 2>&1 &
+          for _ in {1..30}; do
+            if curl -fsS "$APP_URL/api/inspiration/premium/plan" >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          curl -fsS "$APP_URL/api/inspiration/premium/plan" >/dev/null
+          CHECK_INSPIRATION_BROWSER=true timeout -k 10s 100s node tests/inspiration/premium-http.mjs
