@@ -3,6 +3,7 @@
 import Link from "next/link";
 import ExteriorWorkNav from "../work-nav";
 import {useState} from "react";
+import {useSessionField,quantity,oneOf} from "../use-session-field";
 
 const scopes={
  cover:{name:"Zamjena pokrova",items:["Odvoz starog pokrova","Krovna folija","Oluci i limarija","Skela i zaštita"]},
@@ -17,10 +18,13 @@ function readQuantity(raw:string){
  const n=Number(s);
  return n>0&&n<=10000?n:null;
 }
+const validScope=oneOf(["cover","full","leak"] as const);
+const validRaw=quantity(readQuantity);
+const validMetalRaw=quantity(readQuantity);
 export default function RoofPlanner(){
- const [scope,setScope]=useState<keyof typeof scopes>("cover");
- const [raw,setRaw]=useState(""),[selected,setSelected]=useState<string[]>([]),[feedback,setFeedback]=useState("");
- const [metalRaw,setMetalRaw]=useState("");
+ const [scope,setScope]=useSessionField<keyof typeof scopes>("krov:scope","cover",validScope);
+ const [raw,setRaw]=useSessionField("krov:raw","",validRaw),[selected,setSelected]=useState<string[]>([]),[feedback,setFeedback]=useState("");
+ const [metalRaw,setMetalRaw]=useSessionField("krov:metalRaw","",validMetalRaw);
  const area=readQuantity(raw), badArea=Boolean(raw.trim())&&area===null;
  const metal=readQuantity(metalRaw), badMetal=Boolean(metalRaw.trim())&&metal===null;
  const metalEstimate=metal===null?null:money.format(metal*18)+" – "+money.format(metal*38);
@@ -40,6 +44,7 @@ export default function RoofPlanner(){
   <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><div className="navlinks"><Link href="/vanjski-radovi">Vanjski radovi</Link><Link href="/kalkulator?radovi=krov">Cjenici za krov</Link></div></nav>
   <header className="pagehead"><div className="eyebrow">RENOVA · vanjski radovi</div><h1 id="glavni-sadrzaj">Planer krova</h1><p className="muted">Odaberi opseg, usporedi što ulazi u ponudu i pripremi opis za izvođača.</p></header>
   <ExteriorWorkNav current="krov"/>
+  <div style={{marginBottom:16}}><button type="button" className="light" onClick={()=>{setScope("cover");setRaw("");setMetalRaw("");setSelected([]);setFeedback("");}}>Očisti unos</button><p className="muted" style={{margin:"6px 0 0"}}>Valjane mjere i osnovni odabiri ostaju u ovoj kartici preglednika.</p></div>
   <section className="panel" aria-labelledby="roof-scope-title">
    <h2 id="roof-scope-title">1. Što se radi?</h2>
    <div className="field"><label htmlFor="roof-scope">Opseg radova na krovu</label><select id="roof-scope" value={scope} onChange={e=>{const key=e.target.value;if(key==="cover"||key==="full"||key==="leak"){setScope(key);setSelected([]);setFeedback("");}}}>{Object.entries(scopes).map(([key,v])=><option key={key} value={key}>{v.name}</option>)}</select></div>

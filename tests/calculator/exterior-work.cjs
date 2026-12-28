@@ -107,6 +107,27 @@ const assert=require("node:assert/strict");
    await workNav.getByRole("link",{name:"Fasada"}).click();
    await page.getByRole("heading",{name:"Fasada i vanjski radovi",exact:true}).waitFor();
    await assertWorkNav("Fasada");
+   assert.equal(await page.getByLabel("Ukupno zidovi (m²)").inputValue(),"120,50");
+   assert.equal(await page.getByLabel("Vrsta fasade").inputValue(),"wool");
+   assert.ok(await page.getByRole("checkbox",{name:"Skela i zaštita okoline"}).isChecked());
+   await page.getByRole("button",{name:"Očisti unos"}).click();
+   await workNav.getByRole("link",{name:"Krov"}).click();
+   await page.getByRole("heading",{name:"Planer krova"}).waitFor();
+   assert.equal(await page.getByLabel("Opseg radova na krovu").inputValue(),"leak");
+   assert.equal(await page.getByLabel("Površina krovnih ploha (m², neobavezno)").inputValue(),"");
+   await workNav.getByRole("link",{name:"Dvorište"}).click();
+   await page.getByRole("heading",{name:"Planer popločenja dvorišta",exact:true}).waitFor();
+   assert.equal(await page.getByLabel("Namjena površine (neobavezno)").inputValue(),"car");
+   assert.equal(await page.getByLabel("Izmjerena površina (m², neobavezno)").inputValue(),"");
+   await page.evaluate(()=>{
+    sessionStorage.setItem("renova:exterior:v1:fasada:gross","{oops");
+    sessionStorage.setItem("renova:exterior:v1:fasada:system",'"__proto__"');
+   });
+   await workNav.getByRole("link",{name:"Fasada"}).click();
+   await page.getByRole("heading",{name:"Fasada i vanjski radovi",exact:true}).waitFor();
+   assert.equal(await page.getByLabel("Ukupno zidovi (m²)").inputValue(),"");
+   assert.equal(await page.getByLabel("Vrsta fasade").inputValue(),"eps");
+   assert.ok(!await page.getByRole("checkbox",{name:"Skela i zaštita okoline"}).isChecked());
    await context.close();
   }
  } finally {await browser.close();}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import ExteriorWorkNav from "../work-nav";
 import {useState} from "react";
+import {useSessionField,quantity,oneOf} from "../use-session-field";
 
 const choices={complete:"Betonski opločnici s pripremom i rubnjacima", ready:"Popločenje na postojećoj podlozi", uncertain:"Podlogu i opseg još treba pregledati"} as const;
 const format=new Intl.NumberFormat("hr-HR",{maximumFractionDigits:2});
@@ -13,9 +14,13 @@ function read(raw:string){
  const n=Number(s);
  return n>0&&n<=10000?n:null;
 }
+const validScope=oneOf(["complete","ready","uncertain"] as const);
+const validRaw=quantity(read);
+const validAccess=oneOf(["","walk","car"] as const);
+const validWater=(x:unknown):x is boolean=>typeof x==="boolean";
 export default function Yard(){
- const [scope,setScope]=useState<keyof typeof choices>("uncertain");
- const [raw,setRaw]=useState(""),[access,setAccess]=useState(""),[water,setWater]=useState(false),[feedback,setFeedback]=useState("");
+ const [scope,setScope]=useSessionField<keyof typeof choices>("dvoriste:scope","uncertain",validScope);
+ const [raw,setRaw]=useSessionField("dvoriste:raw","",validRaw),[access,setAccess]=useSessionField<string>("dvoriste:access","",validAccess),[water,setWater]=useSessionField("dvoriste:water",false,validWater),[feedback,setFeedback]=useState("");
  const area=read(raw),invalid=!!raw.trim()&&area===null;
  const estimate=scope==="complete"&&area!==null?money.format(area*30)+" – "+money.format(area*58):null;
  const brief=invalid?"":[
@@ -33,6 +38,7 @@ export default function Yard(){
   <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><div className="navlinks"><Link href="/vanjski-radovi">Vanjski radovi</Link></div></nav>
   <header className="pagehead"><div className="eyebrow">RENOVA · vanjski radovi</div><h1 id="glavni-sadrzaj">Planer popločenja dvorišta</h1><p className="muted">Razdvoji same opločnike, pripremu i odvodnju prije nego usporediš dvije ponude.</p></header>
   <ExteriorWorkNav current="dvoriste"/>
+  <div style={{marginBottom:16}}><button type="button" className="light" onClick={()=>{setScope("uncertain");setRaw("");setAccess("");setWater(false);setFeedback("");}}>Očisti unos</button><p className="muted" style={{margin:"6px 0 0"}}>Valjane mjere i osnovni odabiri ostaju u ovoj kartici preglednika.</p></div>
   <section className="panel" aria-labelledby="yard-input"><h2 id="yard-input">Površina i opseg</h2>
    <div className="field"><label htmlFor="yard-scope">Opseg popločenja</label><select id="yard-scope" value={scope} onChange={e=>{const x=e.target.value;if(x==="complete"||x==="ready"||x==="uncertain"){setScope(x);setFeedback("");}}}>{Object.entries(choices).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></div>
    <div className="field" style={{marginTop:12}}><label htmlFor="yard-area">Izmjerena površina (m², neobavezno)</label><input id="yard-area" type="text" inputMode="decimal" maxLength={8} value={raw} onChange={e=>{setRaw(e.target.value);setFeedback("");}} aria-invalid={invalid} aria-describedby="yard-area-help"/></div>
