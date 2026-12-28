@@ -61,6 +61,14 @@ try{
  await expect(guidePage).toHaveURL(app.origin+"/kalkulator");
  await expect(guidePage.getByRole("heading",{name:/Kalkulator cijene i trajanja/})).toBeVisible();
  await guidePage.goto(app.origin+"/novi-projekt");
+ await guidePage.getByLabel("U kojem je gradu projekt?").fill("djakovo");
+ await guide.getByRole("link",{name:/Izračunaj okvirni trošak/}).click();
+ await expect(guidePage.locator("#calc-region")).toHaveValue("Đakovo");
+ await guidePage.getByRole("link",{name:"Novi projekt",exact:true}).click();
+ await expect(guidePage.getByLabel("U kojem je gradu projekt?")).toHaveValue("Đakovo");
+ console.log("PASS mobile roundtrip: known city stays selected between inquiry starter and calculator without login.");
+
+ await guidePage.goto(app.origin+"/novi-projekt");
  await expect(guide.getByText(/Besplatan izmišljeni primjer/)).toBeVisible();
  await guide.getByRole("link",{name:/Vidi primjer usporedbe/}).click();
  await expect(guidePage).toHaveURL(app.origin+"/pretplata?audience=client#primjer-usporedbe");

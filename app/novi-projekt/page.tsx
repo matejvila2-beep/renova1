@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import {knownCalculatorCity} from "@/lib/calculator-cities";
 import CompactDetails from "../projekt/compact-details";
 import { readPilotDescription } from "@/lib/osijek-pilot-transfer";
 import CalculatorTransferReview from "@/app/components/calculator-transfer-review";
@@ -141,6 +142,8 @@ export default function NoviProjekt(){
   setLoginHref(projectLoginHref());
  }
  const copyCity=cleanCityName(city);
+ const calculatorCity=knownCalculatorCity(copyCity);
+ const guideCalculatorHref=calculatorCity?"/kalkulator?city="+encodeURIComponent(calculatorCity):"/kalkulator";
  const copyCityLabel=/^\p{L}[\p{L}\p{M} .'’\-]*$/u.test(copyCity)?copyCity:"";
  const copyArea=validStarterArea(area);
  const copyScopes=validStarterScopes(starterScope.join(","),type).map(([,label])=>label);
@@ -270,7 +273,7 @@ export default function NoviProjekt(){
   </section>:!calculatorTransfer&&<section className="panel" aria-labelledby="project-choice-title" style={{marginBottom:16,borderLeft:"4px solid #34764d"}}>
    <h2 id="project-choice-title" style={{marginTop:0}}>Što je moj sljedeći korak?</h2>
    <ul style={{listStyle:"none",padding:0,margin:0,display:"grid",gap:6}}>
-    <li><Link href="/kalkulator" style={{minHeight:44,display:"inline-flex",alignItems:"center",fontWeight:700}}>Tek planiram → Izračunaj okvirni trošak</Link></li>
+    <li><Link href={guideCalculatorHref} style={{minHeight:44,display:"inline-flex",alignItems:"center",fontWeight:700}}>Tek planiram → Izračunaj okvirni trošak</Link></li>
     <li><Link href="/pretplata?audience=client#primjer-usporedbe" style={{minHeight:44,display:"inline-flex",alignItems:"center",fontWeight:700}}>Već imam ponudu → Vidi primjer usporedbe</Link><p className="muted" style={{margin:"0 0 4px"}}>Besplatan izmišljeni primjer. Ne učitavaš niti analiziraš svoju ponudu.</p></li>
     <li><span className="muted" style={{marginRight:8}}>Radim sam:</span><Link href="/moji-planovi" style={{minHeight:44,display:"inline-flex",alignItems:"center",fontWeight:700}}>Započni privatni projekt</Link><p className="muted" style={{margin:0}}>Privatni plan ne objavljuje projekt i ništa ne šalje izvođačima.</p></li>
    </ul>
