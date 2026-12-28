@@ -3,6 +3,7 @@
 import Link from "next/link";
 import ExteriorWorkNav from "./work-nav";
 import {useState} from "react";
+import {useSessionField,quantity,oneOf,listOf} from "./use-session-field";
 
 const scope = ["Skela i zaštita okoline","Priprema i popravak podloge","Toplinska izolacija i završna obrada","Špalete i prozorske klupčice","Podnožje fasade (sokl)","Odvoz otpada"] as const;
 const systems = {eps:{name:"EPS 10–15 cm",min:45,max:75}, wool:{name:"Kamena vuna",min:60,max:120}} as const;
@@ -15,14 +16,20 @@ function area(raw:string) {
  const n=Number(value);
  return n<=10000?n:null;
 }
+const validGross=quantity(area);
+const validOpenings=quantity(area,true);
+const validSystem=oneOf(["eps","wool"] as const);
+const validBillingArea=quantity(area);
+const validScaffoldArea=quantity(area);
+const validSelected=listOf(scope);
 export default function ExteriorWork(){
- const [gross,setGross]=useState(""),[openings,setOpenings]=useState("");
- const [system,setSystem]=useState<keyof typeof systems>("eps");
- const [billingArea,setBillingArea]=useState(""),[scaffoldArea,setScaffoldArea]=useState("");
+ const [gross,setGross]=useSessionField("fasada:gross","",validGross),[openings,setOpenings]=useSessionField("fasada:openings","",validOpenings);
+ const [system,setSystem]=useSessionField<keyof typeof systems>("fasada:system","eps",validSystem);
+ const [billingArea,setBillingArea]=useSessionField("fasada:billingArea","",validBillingArea),[scaffoldArea,setScaffoldArea]=useSessionField("fasada:scaffoldArea","",validScaffoldArea);
  const rate=systems[system], bill=area(billingArea), scaffold=area(scaffoldArea);
  const envelope=bill!==null&&bill>0?priceRange(bill,rate.min,rate.max):null;
  const scaffoldPrice=scaffold!==null&&scaffold>0?priceRange(scaffold,6,13):null;
- const [selected,setSelected]=useState<string[]>([]),[feedback,setFeedback]=useState("");
+ const [selected,setSelected]=useSessionField("fasada:selected",[] as string[],validSelected),[feedback,setFeedback]=useState("");
  const whole=area(gross), holes=openings.trim()?area(openings):0;
  const valid=whole!==null&&whole>0&&holes!==null&&holes<whole;
  const net=valid?format.format(Math.round((whole-holes)*100)/100):null;
@@ -44,6 +51,7 @@ export default function ExteriorWork(){
   <header className="pagehead"><div className="eyebrow">RENOVA · vanjski radovi</div>
   <h1 id="glavni-sadrzaj">Fasada i vanjski radovi</h1><p className="muted">Pripremi površinu i opseg radova prije nego što tražiš ponude.</p></header>
   <ExteriorWorkNav current="fasada"/>
+  <div style={{marginBottom:16}}><button type="button" className="light" onClick={()=>{setGross("");setOpenings("");setSystem("eps");setBillingArea("");setScaffoldArea("");setSelected([]);setFeedback("");}}>Očisti unos</button><p className="muted" style={{margin:"6px 0 0"}}>Valjane mjere i osnovni odabiri ostaju u ovoj kartici preglednika.</p></div>
   <section className="panel" aria-labelledby="fasada-mjera"><h2 id="fasada-mjera">1. Procijeni površinu fasade</h2>
    <p className="muted">Zbroji površine vanjskih zidova, uključujući zabate ako ih obnavljaš. Zasebno zbroji vrata i prozore koje želiš oduzeti.</p>
    <div className="field"><label htmlFor="exterior-gross">Ukupno zidovi (m²)</label><input id="exterior-gross" name="gross" type="text" inputMode="decimal" maxLength={8} placeholder="npr. 120,50" value={gross} onChange={e=>{setGross(e.target.value);setFeedback("");}}/></div>
@@ -54,7 +62,7 @@ export default function ExteriorWork(){
    <p className="muted">Ovo nije obračunska površina ponude. Izvođač treba potvrditi izmjeru i kako obračunava otvore i špalete.</p>
   </section>
   <section className="panel" style={{marginTop:16}} aria-labelledby="fasada-opseg"><h2 id="fasada-opseg">2. Odaberi stavke za ponudu</h2>
-   {scope.map(label=><label key={label} style={{display:"flex",alignItems:"center",gap:10,minHeight:44}}><input type="checkbox" checked={selected.includes(label)} onChange={e=>{const checked=e.target.checked;setSelected(old=>checked?[...old,label]:old.filter(s=>s!==label));setFeedback("");}}/>{label}</label>)}
+   {scope.map(label=><label key={label} style={{display:"flex",alignItems:"center",gap:10,minHeight:44}}><input type="checkbox" checked={selected.includes(label)} onChange={e=>{const checked=e.target.checked;setSelected(checked?[...selected,label]:selected.filter(s=>s!==label));setFeedback("");}}/>{label}</label>)}
    {brief&&<div className="field" style={{marginTop:16}}><label htmlFor="exterior-brief">Opis fasade za ponudu</label><textarea rows={7} id="exterior-brief" value={brief} readOnly/></div>}
    <button type="button" className="btn light" disabled={!brief} onClick={copy} style={{marginTop:12}}>Kopiraj opis fasade</button>
    <p role="status">{feedback}</p><p className="muted">Ništa se ne šalje izvođaču i ne stvara se javni upit. Raspon iz cjenika ispod nije dio kopiranog opisa.</p>
