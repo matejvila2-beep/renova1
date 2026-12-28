@@ -1,7 +1,7 @@
 name: RENOVA Project Conversation Smoke
 on:
   push:
-    branches: [internal-renova-project-conversation]
+    branches: [internal-renova-project-conversation, internal-renova-guided-next-step]
   pull_request:
     paths:
       - 'tests/project-conversation/**'
