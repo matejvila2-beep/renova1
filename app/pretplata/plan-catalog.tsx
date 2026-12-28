@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+const contractorQuestions = ["Jesu li u cijeni hidroizolacija i odvoz šute?", "Što nabavljam ja, a što je uključeno u ponudu?", "Koji je konačan iznos za plaćanje i je li PDV uključen?"] as const;
+
 type Audience = "client" | "contractor";
 
 const freeFeatures = {
@@ -25,6 +27,7 @@ const comparison = {
 
 export default function PlanCatalog({initialAudience}:{initialAudience:Audience}) {
  const [audience, setAudience] = useState<Audience>(initialAudience);
+ const [copyStatus, setCopyStatus] = useState("");
  const [materials, setMaterials] = useState(false);
 
  useEffect(() => {
@@ -33,6 +36,11 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
   window.addEventListener("popstate", sync);
   return () => window.removeEventListener("popstate", sync);
  }, []);
+
+ async function copyQuestions(){
+  try {await navigator.clipboard.writeText(contractorQuestions.map(question => "• " + question).join("\n"));setCopyStatus("Pitanja su kopirana.");}
+  catch {setCopyStatus("Kopiranje nije dostupno. Označi pitanja iznad i kopiraj ih ručno.");}
+ }
 
  function changeAudience(value: Audience) {
   setAudience(value);
@@ -95,6 +103,12 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
      <p><strong>Isti opseg: 4.800 € s PDV-om</strong></p>
     </div>
     <p className="offer-takeaway"><strong>Za isti opseg B je 200 € jeftinija.</strong> Prije odluke traži da obje ponude jasno navedu što nedostaje i konačan iznos za plaćanje.</p>
+    <div className="offer-questions">
+     <h3>Što pitati izvođača</h3>
+     <ul>{contractorQuestions.map(question => <li key={question}>{question}</li>)}</ul>
+     <button type="button" className="light" onClick={copyQuestions}>Kopiraj pitanja</button>
+     <p role="status">{copyStatus}</p>
+    </div>
    </section>}
    <section className="comparison" aria-labelledby="plan-comparison">
     <h2 id="plan-comparison">Što će dodati plaćeni paketi?</h2>
@@ -163,7 +177,8 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
     @media(max-width:360px){.comparison-row dl{grid-template-columns:1fr;gap:6px}}
     .price{white-space:nowrap;font-size:.8em;margin-left:.35em}
     .demo{scroll-margin-top:24px;padding:clamp(16px,4vw,32px);background:#edf5eb;border-radius:20px;margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
-    .offer-demo>div:first-child,.offer-takeaway{grid-column:1/-1}
+    .offer-demo>div:first-child,.offer-takeaway,.offer-questions{grid-column:1/-1}
+    .offer-questions{user-select:text;border-top:1px solid #c8dcca;padding-top:12px}.offer-questions h3{margin:0}.offer-questions ul{margin:8px 0;padding-left:1.2em}.offer-questions button{min-height:44px}.offer-questions button:focus-visible{outline:2px solid #237043;outline-offset:3px}.offer-questions [role=status]{margin:6px 0 0}.offer-questions [role=status]:empty{margin:0}
     .offer-takeaway{margin:0;color:#173d2e}
     .demo h2{margin:.4em 0}.sample{background:white;border:1px solid #dfe8df;border-radius:14px;padding:14px}
     .sample h3{margin:10px 0 0}.sample ul{margin:.5em 0 0}.option{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;cursor:pointer}
