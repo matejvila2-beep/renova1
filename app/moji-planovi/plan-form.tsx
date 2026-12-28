@@ -5,7 +5,7 @@ import {blankPlan,validatePlan,type PlanDraft} from "./model";
 import styles from "./diy.module.css";
 
 type Values=NonNullable<ReturnType<typeof validatePlan>["data"]>;
-export default function PlanForm({initial=blankPlan,action,onSave}:{initial?:PlanDraft;action:string;onSave:(values:Values)=>Promise<void>}){
+export default function PlanForm({initial=blankPlan,revealArea=false,action,onSave}:{initial?:PlanDraft;revealArea?:boolean;action:string;onSave:(values:Values)=>Promise<void>}){
  const [draft,setDraft]=useState(initial);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
@@ -25,7 +25,7 @@ export default function PlanForm({initial=blankPlan,action,onSave}:{initial?:Pla
      <div className="field"><label htmlFor="diy-plan-budget">Moj budžet (€)</label><input id="diy-plan-budget" inputMode="decimal" maxLength={12} value={draft.budget} onChange={event=>field("budget",event.target.value)}/></div>
      <div className="field"><label htmlFor="diy-plan-target">Moje željeno trajanje (dani)</label><input id="diy-plan-target" inputMode="numeric" maxLength={4} value={draft.target} onChange={event=>field("target",event.target.value)}/></div>
     </div>
-    <details className={"panel "+styles.details} style={{marginBottom:12}} open={Boolean(initial.scope||initial.estimateMin||initial.estimateMax)||undefined}>
+    <details className={"panel "+styles.details} style={{marginBottom:12}} open={Boolean(revealArea||initial.scope||initial.estimateMin||initial.estimateMax)||undefined}>
      <summary>Opcionalno: procjena cijene i trajanja</summary>
      <div className="grid2">
       <div className="field"><label htmlFor="diy-estimate-min">Moja niža procjena (€)</label><input id="diy-estimate-min" inputMode="decimal" maxLength={12} value={draft.estimateMin} onChange={event=>field("estimateMin",event.target.value)}/></div>
