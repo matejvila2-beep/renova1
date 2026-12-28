@@ -107,7 +107,8 @@ const sample = [
    assert.equal(await page.getByRole("link",{name:/Nastavi s ovim radovima/}).getAttribute("href"),"#calc-project-choices");
    await page.getByRole("button",{name:"Pripremi upit izvođaču"}).click();
    await page.waitForURL(/\/novi-projekt\?iz=kalkulator&prijenos=/);
-   await page.getByRole("button",{name:"Dodaj pripremljeni opis"}).waitFor();
+   await page.getByRole("heading",{name:"Pregled radova za upit"}).waitFor();
+   assert.equal(await page.getByRole("button",{name:"Dodaj radove u opis upita"}).count(),0);
    await page.goto(base+"/kalkulator");
    await page.getByRole("button",{name:"Vrati spremljenu procjenu",exact:true}).click();
    await page.getByLabel("Grad / područje").selectOption("Osijek");
@@ -119,7 +120,7 @@ const sample = [
    await page.getByLabel("Grad / područje").selectOption("Osijek");
    await page.getByRole("link",{name:/Pripremi projekt/}).click();
    await page.waitForURL(base+"/novi-projekt?city=Osijek");
-   assert.equal(await page.getByRole("button",{name:"Dodaj pripremljeni opis"}).count(),0);
+   assert.equal(await page.getByRole("heading",{name:"Pregled radova za upit"}).count(),0);
    await page.goto(base+"/radim-sam");
    await page.getByRole("heading",{name:"Radim sam",exact:true}).waitFor();
    assert.equal(await page.getByRole("navigation",{name:"Ideje po prostoriji"}).isVisible(),false);
