@@ -74,10 +74,28 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
      <h2 id="plan-client-premium-title">Premium: detaljniji plan radova i budžeta</h2>
      <p>Za klijente koji žele razraditi detalje prije kupnje materijala ili prihvaćanja ponude.</p>
      <ul><li>Razrada troškova po fazama kupaonice, s označenim nepoznatim stavkama i izvozom</li><li>Osobni plan inspiracije za podržane prostorije: koraci, materijal i provjere mjera</li><li>Osnovni kalkulator, upiti i pregled ideja ostaju besplatni</li></ul>
-     <p><strong>Kupnja još nije dostupna.</strong> Pogledaj besplatne primjere prije odluke.</p>
-     <div className="client-plan-links"><Link className="btn lime" href="/kalkulator#calc-premium-title">Primjer plana troškova</Link><Link className="btn light" href="/inspiracija#studio-title">Primjer plana prostora</Link></div>
+     <p><strong>Kupnja još nije dostupna.</strong> Pogledaj ogledni primjer usporedbe prije odluke.</p>
+     <div className="client-plan-links"><a className="btn lime" href="#primjer-usporedbe">Primjer usporedbe ponuda</a><Link className="btn light" href="/kalkulator#calc-premium-title">Primjer plana troškova</Link><Link className="btn light" href="/inspiracija#studio-title">Primjer plana prostora</Link></div>
     </article>}
    </section>
+   {!contractor && <section id="primjer-usporedbe" className="demo offer-demo" aria-labelledby="example-compare-title">
+    <div>
+     <p className="kicker">IZMIŠLJEN PRIMJER · PREMIUM USKORO</p>
+     <h2 id="example-compare-title">Koja je ponuda za kupaonicu stvarno jeftinija?</h2>
+     <p className="muted">Obje ponude i svi iznosi su izmišljeni. Nisu ponude izvođača ni procjena tržišne cijene. Primjer pokazuje što vrijedi provjeriti; ne obrađuje tvoje ponude.</p>
+    </div>
+    <div className="sample">
+     <h3>Ponuda A · 3.600 € bez PDV-a</h3>
+     <ul><li>Hidroizolacija: +260 € bez PDV-a</li><li>Odvoz šute: +140 € bez PDV-a</li><li>PDV u ovom primjeru (25 % na 4.000 €): +1.000 €</li></ul>
+     <p><strong>Isti opseg: 5.000 € s PDV-om</strong></p>
+    </div>
+    <div className="sample">
+     <h3>Ponuda B · 4.800 € s PDV-om</h3>
+     <ul><li>Hidroizolacija i odvoz šute već uključeni</li><li>Nema dodataka za isti opseg</li></ul>
+     <p><strong>Isti opseg: 4.800 € s PDV-om</strong></p>
+    </div>
+    <p className="offer-takeaway"><strong>Za isti opseg B je 200 € jeftinija.</strong> Prije odluke traži da obje ponude jasno navedu što nedostaje i konačan iznos za plaćanje.</p>
+   </section>}
    <section className="comparison" aria-labelledby="plan-comparison">
     <h2 id="plan-comparison">Što će dodati plaćeni paketi?</h2>
     <p>{contractor ? "Plan za buduće pakete. Slanje ponuda trenutačno se ne mijenja." : "Premium je zamišljen za trenutak kad trebaš detalje prije kupnje materijala ili dogovora o radovima."}</p>
@@ -145,6 +163,8 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
     @media(max-width:360px){.comparison-row dl{grid-template-columns:1fr;gap:6px}}
     .price{white-space:nowrap;font-size:.8em;margin-left:.35em}
     .demo{scroll-margin-top:24px;padding:clamp(16px,4vw,32px);background:#edf5eb;border-radius:20px;margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+    .offer-demo>div:first-child,.offer-takeaway{grid-column:1/-1}
+    .offer-takeaway{margin:0;color:#173d2e}
     .demo h2{margin:.4em 0}.sample{background:white;border:1px solid #dfe8df;border-radius:14px;padding:14px}
     .sample h3{margin:10px 0 0}.sample ul{margin:.5em 0 0}.option{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;cursor:pointer}
     .option input{width:20px;height:20px;flex:none;accent-color:#234d39}
