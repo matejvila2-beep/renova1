@@ -102,6 +102,17 @@ try{
  await expect(contractorSearch).toBeFocused();
  await expect(outside.getByRole("heading",{name:"Synthetic kitchen chat",exact:true})).toBeVisible();
  console.log("PASS mobile contractor search: clear resets both matching filters and returns focus to search.");
+ await contractorSearch.fill("dakov");
+ await cityFilter.selectOption("Đakovo");
+ const projectCard=outside.locator(".item").filter({has:outside.getByRole("heading",{name:localTitle,exact:true})});
+ await projectCard.getByRole("link",{name:/Pogledaj projekt/}).click();
+ await expect(outside.getByRole("heading",{name:localTitle,exact:true})).toBeVisible();
+ await outside.getByRole("link",{name:"← Moje renovacije",exact:true}).click();
+ await expect(contractorSearch).toHaveValue("dakov");
+ await expect(cityFilter).toHaveValue("Đakovo");
+ await expect(outside.getByRole("heading",{name:"Synthetic kitchen chat",exact:true})).toHaveCount(0);
+ console.log("PASS mobile contractor listing: open project and return preserves entered text and selected city.");
+
  await outside.goto(app.origin+endpoint);
  await expect(conversation(outside)).toBeVisible({timeout:15000});
  await expect(shortcut(outside)).toHaveCount(0);
