@@ -160,6 +160,11 @@ export default function NoviProjekt(){
   if(!draftOwner||draftBusy||busy)return;
   if(action==="restore"&&!draftEmpty){setDraftStatus("Nacrt možeš učitati samo u prazan obrazac. Trenutačni unos nije promijenjen.");return;}
   const revision=draftRevision.current;
+  const previousFocus=document.activeElement;
+  function restoreDraftFocus(id:string){
+   // Do not steal focus if the user moved elsewhere while session verification ran.
+   if(document.activeElement===previousFocus||document.activeElement===document.body)document.getElementById(id)?.focus();
+  }
   setDraftBusy(true);
   try{
    const {data,error}=await createClient().auth.getUser();
@@ -167,7 +172,7 @@ export default function NoviProjekt(){
    const currentParams=new URLSearchParams(window.location.search);
    if(hasProjectHandoff(currentParams)&&!(action==="save"&&currentParams.get("pilot")==="osijek-kupaonica"&&parsePilotBrief(currentParams)))return;
    const key=draftPrefix+draftOwner;
-   if(action==="clear"){sessionStorage.removeItem(key);setDraftFound(false);setDraftStatus("Nacrt je uklonjen iz ove kartice.");return;}
+   if(action==="clear"){sessionStorage.removeItem(key);setDraftFound(false);setDraftStatus("Nacrt je uklonjen iz ove kartice.");restoreDraftFocus("project-local-draft-title");return;}
    if(action==="save"){
     const value=JSON.stringify({version:1,owner:draftOwner,expiresAt:Date.now()+draftLifetime,fields:{title,type,city,area,budget,description}});
     if(!readProjectDraft(value,draftOwner,Date.now()))throw Error();
@@ -175,8 +180,8 @@ export default function NoviProjekt(){
    }
    if(draftRevision.current!==revision){setDraftStatus("Nacrt nije učitan jer si u međuvremenu izmijenio obrazac.");return;}
    const stored=readProjectDraft(sessionStorage.getItem(key),draftOwner,Date.now());
-   if(!stored){sessionStorage.removeItem(key);setDraftFound(false);setDraftStatus("Spremljeni nacrt više nije dostupan.");return;}
-   setTitle(stored.title);setType(stored.type);setCity(stored.city);setArea(stored.area);setBudget(stored.budget);setDescription(stored.description);setDraftEdited(true);setDraftStatus("Nacrt je učitan. Provjeri podatke prije slanja.");
+   if(!stored){sessionStorage.removeItem(key);setDraftFound(false);setDraftStatus("Spremljeni nacrt više nije dostupan.");restoreDraftFocus("project-local-draft-title");return;}
+   setTitle(stored.title);setType(stored.type);setCity(stored.city);setArea(stored.area);setBudget(stored.budget);setDescription(stored.description);setDraftEdited(true);setDraftStatus("Nacrt je učitan. Provjeri podatke prije slanja.");restoreDraftFocus("project-title");
   }catch{setDraftStatus("Nacrt nije moguće spremiti ili otvoriti u ovoj kartici.");}
   finally{setDraftBusy(false);}
  }
@@ -342,7 +347,7 @@ export default function NoviProjekt(){
    `}</style>
   </section>:authState==="error"?<><p role="alert">Ne mogu provjeriti prijavu. Pokušaj ponovno.</p><button type="button" className="light" onClick={()=>window.location.reload()}>Pokušaj ponovno</button></>:<form className="form" onChange={()=>{draftRevision.current++;setDraftEdited(true);}} onSubmit={submit}>
    {draftOwner&&<section id="nacrt-upita" aria-labelledby="project-local-draft-title" className="panel" style={{padding:14,scrollMarginTop:16}}>
-    <h2 id="project-local-draft-title" style={{margin:"0 0 6px",fontSize:18}}>Nacrt u ovoj kartici</h2>
+    <h2 id="project-local-draft-title" tabIndex={-1} style={{margin:"0 0 6px",fontSize:18}}>Nacrt u ovoj kartici</h2>
     <p className="muted" style={{margin:"0 0 10px"}}>Spremi unesena polja na najviše 12 sati, samo u ovoj kartici. Ne spremaj osjetljive podatke. Odabir izvođača ne sprema se.</p>
     <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
      <button type="button" className="light" disabled={draftBusy||busy||draftEmpty} onClick={()=>void manageDraft("save")}>{draftFound?"Zamijeni spremljeni nacrt":"Spremi nacrt"}</button>
