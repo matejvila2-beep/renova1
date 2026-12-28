@@ -52,6 +52,26 @@ async function send(page,text){
  await expect(chat.getByText(text,{exact:true})).toBeVisible({timeout:15000});
 }
 try{
+ const guidePage=await session(null);
+ await guidePage.goto(app.origin+"/novi-projekt");
+ const guide=guidePage.getByRole("region",{name:"Što je moj sljedeći korak?"});
+ await expect(guide).toBeVisible();
+ assert.ok(await guidePage.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),"Mobile guide must not overflow");
+ await guide.getByRole("link",{name:/Izračunaj okvirni trošak/}).click();
+ await expect(guidePage).toHaveURL(app.origin+"/kalkulator");
+ await expect(guidePage.getByRole("heading",{name:/Kalkulator cijene i trajanja/})).toBeVisible();
+ await guidePage.goto(app.origin+"/novi-projekt");
+ await expect(guide.getByText(/Besplatan izmišljeni primjer/)).toBeVisible();
+ await guide.getByRole("link",{name:/Vidi primjer usporedbe/}).click();
+ await expect(guidePage).toHaveURL(app.origin+"/pretplata?audience=client#primjer-usporedbe");
+ await expect(guidePage.locator("#primjer-usporedbe")).toBeVisible();
+ await guidePage.goto(app.origin+"/novi-projekt");
+ await guide.getByRole("link",{name:/Započni privatni projekt/}).click();
+ await expect(guidePage).toHaveURL(/\/prijava\?.*moji-planovi/);
+ await guidePage.goto(app.origin+"/novi-projekt");
+ await guide.getByRole("link",{name:"Pripremi upit izvođačima"}).click();
+ await expect(guidePage).toHaveURL(/#upit-izvodacima$/);
+ console.log("PASS mobile guest guide: free calculator and sample reachable, existing private login and inquiry paths preserved, no horizontal overflow.");
  const guest=await session(null);
  await guest.goto(app.origin+endpoint);
  await guest.waitForURL("**/prijava?**");
