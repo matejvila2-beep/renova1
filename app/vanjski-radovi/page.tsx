@@ -62,7 +62,7 @@ export default function ExteriorWork(){
    <p className="muted">Ovo nije obračunska površina ponude. Izvođač treba potvrditi izmjeru i kako obračunava otvore i špalete.</p>
   </section>
   <section className="panel" style={{marginTop:16}} aria-labelledby="fasada-opseg"><h2 id="fasada-opseg">2. Odaberi stavke za ponudu</h2>
-   {scope.map(label=><label key={label} style={{display:"flex",alignItems:"center",gap:10,minHeight:44}}><input type="checkbox" checked={selected.includes(label)} onChange={e=>{const checked=e.target.checked;setSelected(old=>checked?[...old,label]:old.filter(s=>s!==label));setFeedback("");}}/>{label}</label>)}
+   {scope.map(label=><label key={label} style={{display:"flex",alignItems:"center",gap:10,minHeight:44}}><input type="checkbox" checked={selected.includes(label)} onChange={e=>{const checked=e.target.checked;setSelected(checked?[...selected,label]:selected.filter(s=>s!==label));setFeedback("");}}/>{label}</label>)}
    {brief&&<div className="field" style={{marginTop:16}}><label htmlFor="exterior-brief">Opis fasade za ponudu</label><textarea rows={7} id="exterior-brief" value={brief} readOnly/></div>}
    <button type="button" className="btn light" disabled={!brief} onClick={copy} style={{marginTop:12}}>Kopiraj opis fasade</button>
    <p role="status">{feedback}</p><p className="muted">Ništa se ne šalje izvođaču i ne stvara se javni upit. Raspon iz cjenika ispod nije dio kopiranog opisa.</p>
