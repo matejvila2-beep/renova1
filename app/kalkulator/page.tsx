@@ -11,7 +11,7 @@ import DurationPreview from "./duration-preview";
 import compact from "./compact.module.css";
 type Benchmark={id:string;category:string;item_name:string;unit:string;region:string;price_min_eur:number;price_max_eur:number;scope:string;includes:string[];excludes:string[];source_name:string;source_url:string;source_type:string;observed_on:string;valid_until:string|null;confidence:string;sample_count:number;price_is_floor:boolean};
 type EstimateLine={key:string;benchmark:Benchmark;quantity:number};
-const CROATIAN_CITIES=["Zagreb","Split","Rijeka","Osijek","Zadar","Pula","Slavonski Brod","Karlovac","Varaždin","Šibenik","Dubrovnik","Sisak","Bjelovar","Vinkovci","Vukovar","Đakovo","Čakovec","Koprivnica","Požega","Virovitica","Gospić","Samobor","Velika Gorica","Zaprešić","Kaštela","Solin","Trogir","Makarska","Našice","Županja"];
+import {CROATIAN_CITIES,knownCalculatorCity} from "@/lib/calculator-cities";
 const quantityFormat=new Intl.NumberFormat("hr-HR",{useGrouping:false,maximumFractionDigits:2});
 const money=(n:number)=>new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR",maximumFractionDigits:2}).format(n);
 const date=(v:string)=>new Date(v+"T12:00:00").toLocaleDateString("hr-HR");
@@ -24,7 +24,7 @@ export default function Kalkulator(){
  const [plannerMessage,setPlannerMessage]=useState("");
  useEffect(()=>{try{const raw=sessionStorage.getItem(estimateSessionKey);const saved=parseSavedEstimate(raw);if(saved)setSavedEstimate(saved);else if(raw)sessionStorage.removeItem(estimateSessionKey);}catch{/* Browser storage can be disabled. */}},[]);
  const [search,setSearch]=useState("");
- useEffect(()=>{const term=new URLSearchParams(window.location.search).get("radovi");if(term&&["fasad","krov","oluk","terasa","oploč"].includes(term))setSearch(term);},[]);
+ useEffect(()=>{const params=new URLSearchParams(window.location.search);const transferCity=knownCalculatorCity(params.get("city"));if(transferCity)setRegion(transferCity);const term=params.get("radovi");if(term&&["fasad","krov","oluk","terasa","oploč"].includes(term))setSearch(term);},[]);
  const [includeOtherAreas,setIncludeOtherAreas]=useState(false);
  const [region,setRegion]=useState("Hrvatska"),[category,setCategory]=useState("Sve kategorije"),[selected,setSelected]=useState(""),[quantity,setQuantity]=useState("1"),[estimate,setEstimate]=useState<EstimateLine[]>([]),[quantityDrafts,setQuantityDrafts]=useState<Record<string,string>>({}),[addedMessage,setAddedMessage]=useState("");
  useEffect(()=>{let active=true;(async()=>{try{const db=createClient();const {data,error}=await db.from("price_benchmarks").select("id,category,item_name,unit,region,price_min_eur,price_max_eur,scope,includes,excludes,source_name,source_url,source_type,observed_on,valid_until,confidence,sample_count,price_is_floor").eq("is_active",true).or("valid_until.is.null,valid_until.gte."+new Date().toISOString().slice(0,10)).order("observed_on",{ascending:false});if(error)throw error;if(active)setRows((data||[]) as Benchmark[]);}catch{if(active)setError("Trenutačno ne možemo učitati izvore cijena.");}finally{if(active)setLoading(false);}})();return()=>{active=false;}},[catalogAttempt]);
