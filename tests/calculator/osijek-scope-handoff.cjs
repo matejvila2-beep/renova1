@@ -25,9 +25,14 @@ const sample = [
    await page.getByLabel("Stavka radova").selectOption(sample[1].id);
    await page.locator("#calc-quantity").fill("6,5");
    await page.getByRole("button",{name:"Dodaj u procjenu"}).click();
+   await page.getByText("U pregled ulazi 2 od 2 stavki.",{exact:true}).waitFor();
+   assert.equal(await page.getByText(/Ostale stavke ostaju u kalkulatoru/).count(),0);
    await page.getByLabel("Stavka radova").selectOption("non-pilot");
    await page.getByRole("button",{name:"Dodaj u procjenu"}).click();
    await handoff.waitFor();
+   await page.getByText("U pregled ulazi 2 od 3 stavki.",{exact:true}).waitFor();
+   await page.getByText(/Ostale stavke ostaju u kalkulatoru/).waitFor();
+   await page.getByText(/bez cijena i izvora/).waitFor();
    await page.getByLabel("Grad / područje").selectOption("Zagreb");
    assert.equal(await handoff.count(),0);
    assert.equal(await page.getByRole("link",{name:/Nastavi s ovim radovima/}).getAttribute("href"),"#calc-project-choices");
