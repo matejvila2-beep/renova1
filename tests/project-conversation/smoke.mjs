@@ -24,6 +24,7 @@ const owner=await account("MessageOwner","client");
 const contractor=await account("MessageContractor","contractor");
 const otherClient=await account("OtherClient","client");
 const otherContractor=await account("OtherContractor","contractor");
+const mismatchedClient=await account("MismatchedMember","client");
 const comparisonContractor=await account("ComparisonContractor","contractor");
 const id=await project(owner,"Synthetic kitchen chat","open");
 const quote=ok(await contractor.db.rpc("submit_contractor_quote",{p_project_id:id,p_total_eur:125,p_description:"Synthetic",p_items:[{name:"Keramičarski radovi",category:"radovi",quantity:5,unit:"m2",unit_price_eur:20,vat_rate_percent:25,price_includes_vat:false,line_total_eur:125}]}),"Synthetic quote");
@@ -109,6 +110,17 @@ try{
   assert.deepEqual(ok(await actor.db.from("project_messages").select("id").eq("project_id",id),"Outside account observes no rows"),[]);
   assert.ok((await actor.db.from("project_messages").insert({project_id:id,sender_id:actor.id,body:"Synthetic blocked"})).error);
  }
+ // A seeded role mismatch is not authorized by chat, even if other project rules show the project.
+ ok(await ops.from("project_members").insert({project_id:id,user_id:mismatchedClient.id,member_role:"contractor"}),"Seed synthetic mismatched project role");
+ const mismatchedPage=await session(mismatchedClient);
+ await mismatchedPage.goto(app.origin+endpoint);
+ await expect(conversation(mismatchedPage)).toBeVisible({timeout:15000});
+ await expect(shortcut(mismatchedPage)).toHaveCount(0);
+ await expect(conversation(mismatchedPage).getByLabel("Poruka",{exact:true})).toHaveCount(0);
+ await expect(conversation(mismatchedPage).getByText("Možemo li početi u ponedjeljak?",{exact:true})).toHaveCount(0);
+ assert.deepEqual(ok(await mismatchedClient.db.from("project_messages").select("id").eq("project_id",id),"Mismatched role sees no chat rows"),[]);
+ assert.ok((await mismatchedClient.db.from("project_messages").insert({project_id:id,sender_id:mismatchedClient.id,body:"Synthetic blocked"})).error);
+ console.log("PASS private chat: a synthetic member with a mismatched account role cannot read or send messages or see the composer.");
  const anon=createClient(api.href,process.env.ANON_KEY,{auth});
  const anonymousRead=await anon.from("project_messages").select("id").eq("project_id",id);
  assert.ok(anonymousRead.error||anonymousRead.data.length===0);
