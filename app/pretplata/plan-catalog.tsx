@@ -21,7 +21,7 @@ const freeFeatures = {
   "Osnovni kalkulator troškova i trajanja radova s izvorima cijena",
   "Besplatan ispis procjene ili spremanje u PDF",
   "Vodiči, Radim sam, inspiracija i favoriti na ovom uređaju",
-  "Slaganje plana, slanje upita, pregled ponuda i poruke s izvođačima",
+  "Pregled primljenih ponuda i poruke s izvođačima",
  ],
 };
 
@@ -83,7 +83,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
      <p className="kicker">RENOVA / PAKETI</p>
      <h1 id="glavni-sadrzaj" tabIndex={-1}>Što dobivaš s <em>RENOVA-om?</em></h1>
     </div>
-    <p>Planiranje, upiti, ponude i poruke ostaju besplatni. Premium za klijente i Pro za izvođače još nisu u prodaji.</p>
+    <p>Okvirna procjena, upiti, ponude i poruke ostaju besplatni. Kupnja još nije dostupna.</p>
    </header>
    <div className="audience" role="group" aria-label="Prikaži pakete za">
     <button type="button" aria-controls="plan-options" aria-pressed={contractor} onClick={() => changeAudience("contractor")}>Izvodim radove<small aria-hidden="true">Besplatno / Pro</small></button>
@@ -91,9 +91,9 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
    </div>
    <section id="plan-options" className="price-grid" aria-label={contractor ? "Paketi za izvođače" : "RENOVA za klijente"}>
     <article className="tier">
-     <p className="kicker">{contractor ? "PROFIL I PONUDE" : "PLANIRANJE I UPITI"}</p>
+     <p className="kicker">{contractor ? "PROFIL I PONUDE" : "OKVIRNA PROCJENA I UPITI"}</p>
      <h2>Besplatno danas</h2>
-     <p>{contractor ? "Predstavi svoje usluge, odgovori na upit i dogovori posao s klijentom." : "Od prve procjene do dogovora s izvođačem možeš doći bez kupnje paketa."}</p>
+     <p>{contractor ? "Predstavi svoje usluge, odgovori na upit i dogovori posao s klijentom." : "Procijeni okvirni trošak radova i provjeri izvore cijena. Zatim samostalno složi plan i pošalji upit."}</p>
      <ul>{freeFeatures[audience].map(feature => <li key={feature}>{feature}</li>)}</ul>
      {contractor ? <Link className="btn light" href="/prijava?role=contractor">Izradi besplatan profil</Link> :
       <div className="client-plan-links">
@@ -116,13 +116,13 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
     </article> : <article className="tier pro premium" aria-labelledby="plan-client-premium-title">
      <p className="kicker">PROVJERA PONUDA ZA KLIJENTE</p>
      <h2 id="plan-client-premium-title">Premium po projektu — uskoro</h2>
-     <p>Planirana je provjera do dvije postojeće ponude za isti projekt, bez obzira na to gdje si ih dobio.</p>
+     <p><strong className="decision">Provjeri ponude prije nego potpišeš.</strong> Planirana plaćena provjera obuhvatit će do dvije stvarne ponude za isti projekt, bez obzira na izvor. Nalaz će pokazati što nedostaje i što pitati izvođača.</p>
      <ul>
       <li>Pregled onoga što je navedeno i što još nije potvrđeno</li>
       <li>Usporedba samo istih radova i količina, uz provjeru je li PDV uključen</li>
       <li>Pitanja za izvođača o mogućim doplatama i nejasnim stavkama</li>
      </ul>
-     <p className="launch-note"><strong>Kupnja još nije dostupna.</strong> Zasad možeš isprobati samo izmišljeni primjer, bez učitavanja vlastitih ponuda.</p>
+     <p className="launch-note"><strong>Kupnja još nije dostupna.</strong> Besplatni primjer pokazuje format nalaza na izmišljenim ponudama. Provjera tvojih ponuda još nije dostupna.</p>
      <div className="client-plan-links">
       <a className="btn lime" href="#primjer-usporedbe">Primjer usporedbe ponuda</a>
       <Link className="btn light" href="/kalkulator#calc-premium-title">Primjer plana troškova</Link>
@@ -252,6 +252,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
     .tier li:before,.sample li:before,.offer-questions li:before{
       position:absolute;content:"";left:1px;top:1.33em;width:10px;height:1px;background:var(--olive);
     }
+    .decision{display:block;color:var(--forest);font-size:1.14rem;line-height:1.3;margin-bottom:8px}
     .launch-note{font-size:.91rem;margin:0 0 20px;padding-left:14px;border-left:2px solid #899877;color:#3b5140}
     .client-plan-links{display:flex;align-items:start;flex-wrap:wrap;gap:8px 18px;margin-top:auto}
     .catalog .tier :global(.btn),.catalog .offer-questions button{
@@ -290,7 +291,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
     .option input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--forest)}
     .offer-takeaway{margin:0 0 18px;padding:18px 20px;background:#fffef9;border-left:3px solid var(--forest);line-height:1.5}
     .offer-takeaway strong{display:block;margin-bottom:5px;font:800 1.16rem/1.3 Manrope,Arial,sans-serif;letter-spacing:-.025em}
-    .offer-questions{user-select:text}
+    .offer-questions,.offer-questions li{user-select:text}
     .offer-questions button{margin-top:12px}
     .offer-questions [role=status]{margin:8px 0 0}
     .offer-questions [role=status]:empty{margin:0}

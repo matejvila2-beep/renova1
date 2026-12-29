@@ -15,7 +15,7 @@ const base=process.env.MARKETING_TEST_BASE||"http://127.0.0.1:3100";
   await client.getByText("Kupnja još nije dostupna.",{exact:true}).waitFor();
   await client.getByRole("heading",{name:"Besplatno danas",exact:true}).waitFor();
   await client.getByText("PROVJERA PONUDA ZA KLIJENTE",{exact:true}).waitFor();
-  assert.match(await client.innerText(),/do dvije postojeće ponude za isti projekt/);
+  assert.match(await client.innerText(),/do dvije stvarne ponude za isti projekt/);
   assert.equal(await client.getByRole("link",{name:"Radim sam"}).getAttribute("href"),"/radim-sam");
   assert.equal(await client.getByRole("link",{name:"Primjer usporedbe ponuda"}).getAttribute("href"),"#primjer-usporedbe");
   assert.equal(await client.getByRole("link",{name:"Otvori besplatni kalkulator"}).getAttribute("href"),"/kalkulator");
