@@ -132,7 +132,7 @@ export default function Home() {
 
       <div className="wrap">
         <HomeNextStep/>
-          <aside className="home-bathroom-proof" aria-labelledby="home-bathroom-title">
+          <aside id="primjer-ponude" className="home-bathroom-proof" aria-labelledby="home-bathroom-title">
             <div className="offer-editorial-art" aria-hidden="true">
               <span>Troškovnik.</span>
               <svg viewBox="0 0 360 224" fill="none" focusable="false" xmlns="http://www.w3.org/2000/svg">
@@ -416,7 +416,7 @@ export default function Home() {
         }
         .offer-editorial-art>span{
           grid-area:1/1;white-space:nowrap;line-height:.88;letter-spacing:-.09em;
-          font:italic 400 clamp(44px,14.4cqw,180px)/.88 Georgia,serif;
+          font:italic 400 clamp(44px,22cqw,270px)/.88 Georgia,serif;
           letter-spacing:-.09em;color:#527158;user-select:none;transform:translateY(-8px);
         }
         .offer-editorial-art>svg{
