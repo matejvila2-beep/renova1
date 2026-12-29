@@ -160,7 +160,7 @@ export default function Home() {
           </div>
           <div className="space-feature">
             <div className="space-visual">
-              <div className="space-visual-image" data-space={activeSpace} />
+              <div key={activeSpace} className="space-visual-image" data-space={activeSpace} />
               <div className="space-visual-caption"><span>{spaces[activeSpace].tag}</span><strong>{spaces[activeSpace].label}</strong></div>
             </div>
             <div className="space-copy">
@@ -337,7 +337,7 @@ export default function Home() {
         .home-disclosure>summary:hover .home-disclosure-icon,.home-disclosure[open] .home-disclosure-icon{background:var(--forest);color:white}
         .home-disclosure-icon:before,.home-disclosure-icon:after{content:"";position:absolute;background:currentColor;width:13px;height:1.5px}
         .home-disclosure-icon:after{transform:rotate(90deg)}
-        .home-disclosure[open] .home-disclosure-icon:after{display:none}
+        .home-disclosure[open] .home-disclosure-icon:after{opacity:0;transform:rotate(0deg)}
         .home-disclosure-body{padding:8px 0 clamp(28px,4vw,46px)}
         .journey-intro,.contractor-invite-copy p,.home-bathroom-proof p,.home-cta p{
           max-width:60ch;margin:0;color:#3c5546;line-height:1.55;
@@ -422,8 +422,14 @@ export default function Home() {
         }
         @media(prefers-reduced-motion:no-preference){
           .home-disclosure-icon,.home-extras .space-tab{transition:background-color .16s,color .16s}
+          .home-disclosure-icon:after{transition:transform .18s ease,opacity .18s ease}
+          .home-extras .space-tab:active{transform:scale(.97)}
+          .home-extras .space-tab{transition:background-color .16s,color .16s,transform .12s}
           .tool-arrow{transition:transform .16s ease}
+          .home-tools-grid :global(a.tool-link:focus-visible) .tool-arrow,
           .home-tools-grid :global(a.tool-link:hover) .tool-arrow{transform:translate(2px,-2px)}
+          .home-disclosure .space-visual-image{animation:renova-space-in .24s cubic-bezier(.2,.7,.25,1) both}
+          @keyframes renova-space-in{from{opacity:.64}to{opacity:1}}
         }
         @media(prefers-reduced-motion:reduce){
           .home-extras :global(a),.home-bathroom-proof :global(a),.home-cta :global(a),.home-footer :global(a){transition:none!important;transform:none!important}
