@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - 'app/home.tsx'
+      - 'app/home-next-step.tsx'
       - 'lib/renovation-tools.ts'
       - 'app/globals.css'
       - 'app/kalkulator/**'
@@ -40,3 +41,9 @@ jobs:
           done
           curl -fsS http://127.0.0.1:3000/ >/dev/null
           node tests/home-tools/browser.mjs
+      - name: Save mobile and desktop interaction screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: renova-home-interaction
+          path: artifacts/renova-compass-*.png

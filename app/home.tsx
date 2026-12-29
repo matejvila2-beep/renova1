@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import HomeNextStep from "./home-next-step";
 import {SocialLinks} from "./social-links";
 import {renovationTools} from "@/lib/renovation-tools";
 import {inspirationRoomHref} from "@/lib/inspiration-room";
@@ -104,20 +105,28 @@ export default function Home() {
           <source src={HERO_VIDEO} type="video/mp4" />
         </video>}
         <div className="cinema-shade" />
-        <div className="cinema-content">
-          <div className="cinema-kicker"><span /> RENOVACIJA, ALI PAMETNIJE</div>
-          <h1 id="glavni-sadrzaj" tabIndex={-1}>Prostor kakav želiš.<br /><em>Put do njega bez kaosa.</em></h1>
-          <p>Prije prvog poziva provjeri raspon cijena po gradu s navedenim izvorima i složi što ulazi u radove. I ako već imaš svog majstora.</p>
+        <div className="cinema-content editorial-grid"><div className="editorial-copy">
+          <div className="cinema-kicker"><span /> PLAN RENOVACIJE</div>
+          <h1 id="glavni-sadrzaj" tabIndex={-1}>Prvo isplaniraj radove.<br /><em>Onda zovi majstora.</em></h1>
+          <p>Provjeri raspon cijena po gradu i složi što ulazi u radove. Korisno i ako već imaš svog majstora.</p>
           <div className="hero-entry" aria-label="Odaberi kako želiš krenuti">
             <Link className="hero-entry-card hero-entry-primary" href="/kalkulator"><span><small>BEZ PRIJAVE</small><strong>Otvori kalkulator</strong></span><span aria-hidden="true">↗</span></Link>
             <Link className="hero-entry-card hero-entry-secondary" href="/novi-projekt"><span><small>ZA KLIJENTE</small><strong>Započni renovaciju</strong></span><span aria-hidden="true">↗</span></Link>
           </div>
           <div className="hero-entry-budget"><Link href="/pilot/osijek-kupaonica/usporedba">Usporedi ponude <span aria-hidden="true">↗</span></Link><Link href="/radim-sam">Radim sam <span aria-hidden="true">↗</span></Link><a href="#za-izvodace" onClick={()=>revealHomeSection("za-izvodace")}>Za izvođače <span aria-hidden="true">↓</span></a></div>
         </div>
-        <div className="cinema-bottom"><span>IDEJE KOJE POSTAJU PROSTORI</span>{heroVideoEligible&&<button type="button" className="cinema-motion" onClick={()=>setHeroVideoPaused(paused=>!paused)}>{heroVideoPaused?"Pokreni pozadinski video":"Zaustavi pozadinski video"}</button>}<span className="scroll-cue">POMAKNI PREMA DOLJE <b>↓</b></span></div>
+          <aside className="editorial-plan" aria-labelledby="renova-example-title">
+           <div className="plan-head"><div><span>OGLEDNI PLAN</span><h2 id="renova-example-title">Renovacija kupaonice</h2></div>
+            <svg viewBox="0 0 96 76" width="72" height="57" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 66H7V7h82v59H48M22 66V40a26 26 0 0 1 26 26M56 7v29h33M7 25h18v12H7M65 15h15v13H65" /><circle cx="74" cy="50" r="7"/></svg>
+           </div>
+           <ol><li><b>01</b><span><strong>Opseg radova</strong><small>Što ostaje, a što se mijenja</small></span></li><li><b>02</b><span><strong>Procjena budžeta</strong><small>Raspon i izvor cijene po stavci</small></span></li><li><b>03</b><span><strong>Ponuda izvođača</strong><small>Što je uključeno, a što nedostaje</small></span></li></ol>
+          </aside>
+        </div>
+        <div className="cinema-bottom"><span>OD PRVE MJERE DO ZAVRŠETKA</span>{heroVideoEligible&&<button type="button" className="cinema-motion" onClick={()=>setHeroVideoPaused(paused=>!paused)}>{heroVideoPaused?"Pokreni pozadinski video":"Zaustavi pozadinski video"}</button>}<span className="scroll-cue">POMAKNI PREMA DOLJE <b>↓</b></span></div>
       </section>
 
       <div className="wrap">
+        <HomeNextStep/>
         <section id="alati" className="home-story home-tools" tabIndex={-1} aria-labelledby="home-tools-title">
           <div className="home-tools-heading"><div><span className="eyebrow">ALATI ZA RENOVACIJU</span><h2 id="home-tools-title">Odaberi što ti treba.</h2></div><a href="#kako" onClick={()=>revealHomeSection("kako")}>Vidi korake renovacije <span aria-hidden="true">↓</span></a></div>
           <ul className="home-tools-grid">
@@ -388,6 +397,34 @@ export default function Home() {
         .home-cta p{margin:6px 0 0;line-height:1.4}
         @media(min-width:761px){.cinema-hero{min-height:0}.cinema-content{padding-top:clamp(70px,12vh,116px);padding-bottom:86px}}
         @media(max-width:760px){.cinema-content{padding-top:clamp(32px,6svh,56px);padding-bottom:58px}.cinema-content h1{margin-top:18px;margin-bottom:16px}.cinema-bottom{bottom:18px}.home-cta .btn{margin-top:10px}}
+      
+        @media(min-width:1180px){
+          .home-modern .nav{flex-wrap:nowrap;gap:14px}
+          .home-modern .nav > :global(a.logo){display:inline-block;flex:none;white-space:nowrap}
+          .home-modern .navlinks{flex:1;min-width:0;flex-wrap:nowrap;align-items:center;gap:clamp(8px,1vw,17px)}
+          .home-modern .navlinks > :global(a){white-space:nowrap;font-size:14px}
+          .home-modern .navlinks > :global(a.mobile-menu-account){padding-inline:13px;margin-left:4px}
+        }
+        .cinema-hero{background:#152c22}
+        .cinema-poster,.cinema-video{opacity:.22}
+        .cinema-shade{background:linear-gradient(110deg,#142c22e8 12%,#142c2278 83%)}
+        .cinema-content.editorial-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));align-items:center;gap:clamp(20px,4vw,55px);padding-top:clamp(42px,8vw,116px);padding-bottom:clamp(62px,8vw,110px)}
+        .editorial-copy{grid-column:span 7}.editorial-plan{grid-column:span 5}
+        .editorial-copy h1{font-size:clamp(48px,5.6vw,82px);letter-spacing:-.055em;line-height:1.04;margin:17px 0 16px}
+        .editorial-copy p{line-height:1.5;margin:0;max-width:48ch}
+        .editorial-copy .hero-entry{grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:19px}
+        .editorial-copy .hero-entry > :global(a.hero-entry-primary){background:#dceba9;color:#142c22}
+        .editorial-copy .hero-entry > :global(a.hero-entry-secondary){background:transparent;border-color:#95aa9e}
+        .editorial-copy h1 em{color:#dceba9}.editorial-copy .cinema-kicker span{background:#dceba9;box-shadow:none}
+        .editorial-plan{min-width:0;background:#f4f3e8;color:#19352a;padding:clamp(17px,2.4vw,34px);border-radius:3px 22px 4px 4px;box-shadow:0 20px 60px #0b1c1766;transform:rotate(-1.25deg)}
+        .plan-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.plan-head svg{flex:none}
+        .plan-head span{font-size:.72rem;letter-spacing:.11em;font-weight:800}.plan-head h2{color:inherit;font-size:clamp(1.25rem,2.5vw,2.1rem);letter-spacing:-.04em;margin:4px 0 0;line-height:1.1}
+        .editorial-plan ol{list-style:none;padding:0;margin:12px 0 0}.editorial-plan li{border-top:1px solid #acb7a3;display:flex;align-items:flex-start;gap:12px;padding:10px 0}.editorial-plan li:last-child{padding-bottom:0}
+        .editorial-plan li b{font-size:.75rem;padding-top:3px}.editorial-plan li strong,.editorial-plan li small{display:block;color:inherit}.editorial-plan li small{font-size:.82rem;margin-top:1px}
+        @media(max-width:900px){.cinema-content.editorial-grid{grid-template-columns:minmax(0,1fr);width:min(650px,calc(100% - 36px));padding-top:27px;padding-bottom:24px;gap:15px}.editorial-copy,.editorial-plan{grid-column:auto}.editorial-copy h1{font-size:clamp(32px,8.5vw,54px);margin:10px 0 11px}.editorial-copy p{font-size:15px}.editorial-copy .hero-entry{margin-top:13px}.editorial-copy .hero-entry-budget{margin-top:3px;gap:0 12px}.editorial-plan{transform:none}.plan-head svg{width:53px;height:42px}.editorial-plan li{padding:7px 0}}
+        @media(max-width:760px){.cinema-bottom{display:none}}
+        @media(min-width:761px) and (max-width:900px){.cinema-content.editorial-grid{padding-bottom:66px}}
+
       `}</style>
     </main>
   );

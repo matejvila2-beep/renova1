@@ -51,7 +51,7 @@ try{
   assert.equal(await accordions.locator("summary").count(),3);
   assert.equal(await page.locator("details.home-disclosure[open]").count(),0);
   if(mobile)await nav.getByRole("button",{name:"Zatvori izbornik"}).click();
-  await expect(page.getByText(/Prije prvog poziva provjeri raspon cijena/)).toBeVisible();
+  await expect(page.getByText(/Provjeri raspon cijena po gradu/)).toBeVisible();
   await page.getByRole("link",{name:/Otvori kalkulator/}).click();
   await expect(page).toHaveURL(app+"/kalkulator");
   await expect(page.getByRole("heading",{name:/Kalkulator cijene/})).toBeVisible();
@@ -115,6 +115,55 @@ try{
   await expect(page.getByRole("heading",{name:"Fasada i vanjski radovi",exact:true})).toBeVisible();
   for(const name of ["Fasada","Krov","Dvorište"])await expect(page.getByRole("navigation",{name:"Planeri vanjskih radova"}).getByRole("link",{name,exact:true})).toBeVisible();
   await page.close();
+ }
+ for(const [width,motion] of [[320,"reduce"],[375,"reduce"],[1366,"no-preference"]]){
+  const context=await browser.newContext({viewport:{width,height:900},reducedMotion:motion});
+  await context.route("**/*",route=>new URL(route.request().url()).origin===app?route.continue():route.abort());
+  const page=await context.newPage();
+  await page.goto(app);
+  await expect(page.getByRole("heading",{name:/Prvo isplaniraj radove/})).toBeInViewport();
+  await expect(page.getByRole("heading",{name:"Renovacija kupaonice",exact:true})).toBeInViewport();
+  if(width===1366){
+   const links=page.getByRole("navigation",{name:"Glavni izbornik"});
+   const account=links.getByRole("link",{name:"Prijavi se"});
+   const calc=links.getByRole("link",{name:"Kalkulator",exact:true});
+   const center=rect=>rect.y+rect.height/2;
+   assert.ok(Math.abs(center(await account.boundingBox())-center(await calc.boundingBox()))<=2,"Desktop account and tools share a row");
+   await account.click();
+   await expect(page).toHaveURL(app+"/prijava");
+   await page.goto(app);
+  }
+  await page.screenshot({path:"artifacts/renova-compass-hero-"+width+".png",animations:"disabled"});
+  const panel=page.getByRole("region",{name:"Gdje si s renovacijom?"});
+  const plan=panel.getByRole("button",{name:"Tek planiram"}), offer=panel.getByRole("button",{name:"Imam ponudu"}), diy=panel.getByRole("button",{name:"Radim sam"});
+  await expect(plan).toHaveAttribute("aria-pressed","true");
+  await offer.focus();await page.keyboard.press("Enter");
+  await expect(offer).toBeFocused();
+  await expect(offer).toHaveAttribute("aria-pressed","true");
+  await expect(panel.getByRole("link",{name:/Vidi primjer usporedbe/})).toHaveAttribute("href","/pretplata?audience=client#primjer-usporedbe");
+  if(motion==="reduce")assert.equal(await panel.locator(".compass-answer").evaluate(el=>getComputedStyle(el).animationName),"none");
+  else assert.match(await panel.locator(".compass-answer").evaluate(el=>getComputedStyle(el).animationName),/compass-change/);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  assert.ok((await offer.boundingBox()).height>=44);
+  await panel.screenshot({path:"artifacts/renova-compass-"+width+".png",animations:"disabled"});
+  await diy.click();
+  await expect(panel.getByRole("link",{name:/Kreni putem/})).toHaveAttribute("href","/radim-sam");
+  await plan.click();
+  await panel.getByRole("link",{name:/Procijeni budžet/}).click();
+  await expect(page).toHaveURL(app+"/kalkulator");
+  await page.goto(app);
+  await offer.click();
+  await panel.getByRole("link",{name:/Vidi primjer usporedbe/}).click();
+  await expect(page.getByRole("heading",{name:"Koja je ponuda za kupaonicu stvarno jeftinija?"})).toBeVisible();
+  await page.goto(app);
+  await diy.click();
+  await panel.getByRole("link",{name:/Kreni putem/}).click();
+  await expect(page.getByRole("heading",{name:"Radim sam",exact:true})).toBeVisible();
+  await page.goto(app);
+  await page.locator(".hero-entry").getByRole("link",{name:/Započni renovaciju/}).click();
+  await page.getByRole("link",{name:"Pripremi upit izvođačima"}).click();
+  await expect(page).toHaveURL(app+"/novi-projekt#upit-izvodacima");
+  await context.close();
  }
 }finally{await browser.close();}
 console.log("PASS homepage and menu: iPhone/Android-sized emulations, desktop/tablet, Escape, pilot comparison, Osijek 4,5 m²");
