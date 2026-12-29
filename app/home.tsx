@@ -435,7 +435,14 @@ export default function Home() {
           .home-extras :global(a),.home-bathroom-proof :global(a),.home-cta :global(a),.home-footer :global(a){transition:none!important;transform:none!important}
         }
         .home-modern :global(a.nav-calculator){border:1px solid #b5c699;background:#edf5dd;border-radius:9px;padding:7px 10px;color:#173f30;font-weight:800}
-        @media(min-width:761px){.home-modern .navlinks{gap:4px clamp(8px,1.35vw,22px)}}
+        .home-modern .nav > :global(a.logo){
+          display:inline-flex;align-items:center;flex:none;white-space:nowrap;min-height:44px;
+        }
+        @media(min-width:761px){
+          .home-modern .nav{height:auto;padding-block:16px}
+          .home-modern .navlinks{gap:8px clamp(8px,1.35vw,22px)}
+          .home-modern .navlinks > :global(a){display:inline-flex;align-items:center;min-height:44px}
+        }
         @media(max-width:760px){
           .home-modern .navlinks.menu-open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:calc(100dvh - 106px)}
           .home-modern .mobile-menu-heading,.home-modern .navlinks.menu-open>:global(a.mobile-menu-account){grid-column:1/-1}
@@ -449,8 +456,7 @@ export default function Home() {
 
         @media(min-width:1180px){
           .home-modern .nav{flex-wrap:nowrap;gap:14px}
-          .home-modern .nav > :global(a.logo){display:inline-block;flex:none;white-space:nowrap}
-          .home-modern .navlinks{flex:1;min-width:0;flex-wrap:nowrap;align-items:center;gap:clamp(8px,1vw,17px)}
+          .home-modern .navlinks{flex:1;min-width:0;flex-wrap:nowrap;align-items:center;gap:clamp(8px,1vw,16px)}
           .home-modern .navlinks > :global(a){white-space:nowrap;font-size:14px}
           .home-modern .navlinks > :global(a.mobile-menu-account){padding-inline:13px;margin-left:4px}
         }
@@ -550,7 +556,7 @@ export default function Home() {
           .hero-scene{background:#123124;color:#fffef5}
           .hero-scene :global(.hero-photo){object-position:82% 50%}
           .hero-scene::before{
-            background:linear-gradient(90deg,rgba(8,31,23,.88) 0%,rgba(8,31,23,.69) 52%,rgba(8,31,23,.12));
+            background:linear-gradient(90deg,rgba(8,31,23,.88) 0%,rgba(8,31,23,.72) 60%,rgba(8,31,23,.12));
           }
           .hero-scene .wrap{min-height:512px;padding-block:48px}
           .editorial-copy{max-width:66%}
