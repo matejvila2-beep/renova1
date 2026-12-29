@@ -21,7 +21,7 @@ const browser=await chromium.launch({executablePath:await bundledChromium.execut
 try{
  const page=await browser.newPage({...devices["iPhone 13"],defaultBrowserType:"chromium"});
  let writes=0;
- await page.route(url=>url.origin===api.origin&&url.pathname.endsWith("/rpc/create_contractor_inquiry"),route=>{writes++;return route.abort();});
+ await page.route(url=>url.origin===api.origin&&(url.pathname.endsWith("/rpc/create_contractor_inquiry")||url.pathname.endsWith("/projects")),route=>{if(route.request().method()==="POST"){writes++;return route.abort();}return route.continue();});
  await page.goto(app.origin+"/prijava?role=client&next=%2Fnovi-projekt");
  await page.getByRole("button",{name:"Prijava",exact:true}).click();
  await page.locator('input[type="email"]').fill(client.email);
@@ -69,6 +69,18 @@ try{
  await expect(directory).toBeVisible({timeout:15000});
  await expect(description).toHaveValue("Sintetički opis koji mora ostati nakon ponovnog učitavanja.");
  assert.equal(directoryAttempts,2);
+ await page.locator("#project-title").fill("Sintetički upit");
+ const area=page.locator("#project-area"),budget=page.locator("#project-budget");
+ await area.fill("0");
+ const submit=page.getByRole("button",{name:"Objavi projekt i izradi plan",exact:true});
+ await submit.click();
+ await expect(area).toBeFocused();
+ await expect(page.locator("form").getByRole("alert")).toContainText("Unesi površinu");
+ await area.fill("4,50");
+ await budget.fill("1.234,00");
+ await submit.click();
+ await expect(budget).toBeFocused();
+ await expect(page.locator("form").getByRole("alert")).toContainText("Unesi budžet");
  assert.equal(writes,0);
  console.log("PASS: real local client; changing city never hides a selected recipient; remove works out of filter, count/action resets, no send.");
 }finally{await browser.close();}

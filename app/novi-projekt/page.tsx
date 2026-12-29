@@ -240,16 +240,17 @@ export default function NoviProjekt(){
  async function submit(e:React.FormEvent){
   draftRevision.current++;
   e.preventDefault();setBusy(true);setMessage("");
+  const showFieldError=(id:string,message:string)=>{setMessage(message);document.getElementById(id)?.focus();};
   try{
    const cleanTitle=title.trim(),typedCity=cleanCityName(city),cleanDescription=description.trim();
    const cleanCity=contractors.flatMap(c=>c.service_areas||[]).find(name=>cityKey(name)===cityKey(typedCity))?.trim()||typedCity;
    const areaValue=parseProjectArea(area),parsedBudget=parseProjectBudget(budget);
-   if(cleanTitle.length<3||cleanTitle.length>120)throw new Error("Naziv projekta mora imati 3–120 znakova.");
-   if(!cleanCity||cleanCity.length>100)throw new Error("Unesi valjan grad (najviše 100 znakova).");
-   if(areaValue===null)throw new Error("Unesi površinu od 1 do 100.000 m², s najviše dvije decimale (npr. 18,25).");
-   if(parsedBudget.kind==="invalid")throw new Error("Unesi budžet od 0 do 100.000.000 €, bez odvajanja tisućica (npr. 4500,50).");
+   if(cleanTitle.length<3||cleanTitle.length>120)return showFieldError("project-title","Naziv projekta mora imati 3–120 znakova.");
+   if(!cleanCity||cleanCity.length>100)return showFieldError("project-city","Unesi valjan grad (najviše 100 znakova).");
+   if(areaValue===null)return showFieldError("project-area","Unesi površinu od 1 do 100.000 m², s najviše dvije decimale (npr. 18,25).");
+   if(parsedBudget.kind==="invalid")return showFieldError("project-budget","Unesi budžet od 0 do 100.000.000 €, bez odvajanja tisućica (npr. 4500,50).");
    const budgetValue=parsedBudget.kind==="amount"?parsedBudget.amount:null;
-   if(cleanDescription.length>3000)throw new Error("Opis može imati najviše 3.000 znakova.");
+   if(cleanDescription.length>3000)return showFieldError("project-description","Opis može imati najviše 3.000 znakova.");
    const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user){setMessage("Prijava je istekla. Prijavi se ponovno prije slanja upita.");return;}
    let projectId:string;
    if(selectedContractors.length){
