@@ -13,7 +13,7 @@ async function check(engine, options, label){
   });
   const result=await page.goto(base,{waitUntil:"load"});
   assert.ok(result?.ok());
-  await page.getByRole("heading",{name:/Prvo isplaniraj radove/}).waitFor();
+  await page.getByRole("heading",{name:baseline?/Prostor kakav želiš|Prvo isplaniraj radove/:/Prvo isplaniraj radove/}).waitFor();
   const cta=page.getByRole("link",{name:/ZA KLIJENTE.*Započni renovaciju/i});
   const rect=await cta.boundingBox();
   assert.ok(rect && rect.width>=44 && rect.height>=44,"Primary entry has a large enough touch target");
