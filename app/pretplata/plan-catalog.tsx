@@ -114,7 +114,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
     </article> : <article className="tier pro premium" aria-labelledby="plan-client-premium-title">
      <p className="kicker">PREPORUKA ZA TVOJ PROSTOR</p>
      <h2 id="plan-client-premium-title">Premium po projektu — uskoro</h2>
-     <p><strong className="decision">Provjeri ponude prije nego potpišeš.</strong> U planiranom Premiumu slažemo osobnu preporuku prema prostoru, mjerama i budžetu. Ako već imaš ponude, provjeravamo do dvije za isti projekt, bez obzira gdje si ih dobio.</p>
+     <p><strong className="decision">Provjeri ponude prije nego potpišeš.</strong> U planiranom Premiumu slažemo osobnu preporuku prema prostoru, mjerama i budžetu. Ako već imaš ponude, provjeravamo do dvije stvarne ponude za isti projekt, bez obzira gdje si ih dobio.</p>
      <ul>
       <li>Redoslijed i popis radova za tvoj prostor</li>
       <li>Dvije ideje za uređenje, s razlogom za odabir</li>
