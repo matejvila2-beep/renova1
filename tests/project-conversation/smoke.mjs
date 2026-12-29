@@ -254,6 +254,10 @@ try{
  await expect(quoteList.getByRole("heading",{name:"25,00 €",exact:true})).toBeVisible();
  const cheaper=quoteList.locator(".item").filter({has:client.getByRole("heading",{name:"MessageContractor",exact:true})});
  const fuller=quoteList.locator(".item").filter({has:client.getByRole("heading",{name:"ComparisonContractor",exact:true})});
+ for(const action of ["Prihvati","Odbij","Preuzmi PDF ponude"]){
+  await expect(quoteList.getByRole("button",{name:new RegExp("^"+action+": MessageContractor, 137,50")})).toBeVisible();
+  await expect(quoteList.getByRole("button",{name:new RegExp("^"+action+": ComparisonContractor, 162,50")})).toBeVisible();
+ }
  await expect(cheaper.getByText("Najniži iznos",{exact:true})).toBeVisible();
  await expect(cheaper.getByText(/^Odvoz otpada/)).toHaveCount(0);
  await expect(fuller.getByText(/^Odvoz otpada ·/)).toBeVisible();
