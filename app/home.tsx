@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import HomeNextStep from "./home-next-step";
 import {SocialLinks} from "./social-links";
 import {renovationTools} from "@/lib/renovation-tools";
 import {inspirationRoomHref} from "@/lib/inspiration-room";
@@ -118,6 +119,7 @@ export default function Home() {
       </section>
 
       <div className="wrap">
+        <HomeNextStep/>
         <section id="alati" className="home-story home-tools" tabIndex={-1} aria-labelledby="home-tools-title">
           <div className="home-tools-heading"><div><span className="eyebrow">ALATI ZA RENOVACIJU</span><h2 id="home-tools-title">Odaberi što ti treba.</h2></div><a href="#kako" onClick={()=>revealHomeSection("kako")}>Vidi korake renovacije <span aria-hidden="true">↓</span></a></div>
           <ul className="home-tools-grid">

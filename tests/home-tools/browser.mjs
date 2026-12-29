@@ -116,5 +116,29 @@ try{
   for(const name of ["Fasada","Krov","Dvorište"])await expect(page.getByRole("navigation",{name:"Planeri vanjskih radova"}).getByRole("link",{name,exact:true})).toBeVisible();
   await page.close();
  }
+ for(const [width,motion] of [[320,"reduce"],[375,"reduce"],[1366,"no-preference"]]){
+  const context=await browser.newContext({viewport:{width,height:900},reducedMotion:motion});
+  await context.route("**/*",route=>new URL(route.request().url()).origin===app?route.continue():route.abort());
+  const page=await context.newPage();
+  await page.goto(app);
+  const panel=page.getByRole("region",{name:"Gdje si s renovacijom?"});
+  const plan=panel.getByRole("button",{name:"Tek planiram"}), offer=panel.getByRole("button",{name:"Imam ponudu"}), diy=panel.getByRole("button",{name:"Radim sam"});
+  await expect(plan).toHaveAttribute("aria-pressed","true");
+  await offer.focus();await page.keyboard.press("Enter");
+  await expect(offer).toBeFocused();
+  await expect(offer).toHaveAttribute("aria-pressed","true");
+  await expect(panel.getByRole("link",{name:/Vidi primjer usporedbe/})).toHaveAttribute("href","/pretplata?audience=client#primjer-usporedbe");
+  if(motion==="reduce")assert.equal(await panel.locator(".compass-answer").evaluate(el=>getComputedStyle(el).animationName),"none");
+  else assert.match(await panel.locator(".compass-answer").evaluate(el=>getComputedStyle(el).animationName),/compass-change/);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  assert.ok((await offer.boundingBox()).height>=44);
+  await panel.screenshot({path:"artifacts/renova-compass-"+width+".png",animations:"disabled"});
+  await diy.click();
+  await expect(panel.getByRole("link",{name:/Kreni putem/})).toHaveAttribute("href","/radim-sam");
+  await plan.click();
+  await panel.getByRole("link",{name:/Otvori kalkulator/}).click();
+  await expect(page).toHaveURL(app+"/kalkulator");
+  await context.close();
+ }
 }finally{await browser.close();}
 console.log("PASS homepage and menu: iPhone/Android-sized emulations, desktop/tablet, Escape, pilot comparison, Osijek 4,5 m²");
