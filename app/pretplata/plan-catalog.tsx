@@ -19,9 +19,7 @@ const freeFeatures = {
  ],
  client: [
   "Osnovni kalkulator troškova i trajanja radova s izvorima cijena",
-  "Besplatan ispis procjene ili spremanje u PDF",
-  "Vodiči, Radim sam, inspiracija i favoriti na ovom uređaju",
-  "Pregled primljenih ponuda i poruke s izvođačima",
+  "Osnovni upit i pregled primljenih ponuda",
  ],
 };
 
@@ -83,9 +81,9 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
      <p className="kicker">RENOVA / PAKETI</p>
      <h1 id="glavni-sadrzaj" tabIndex={-1}>Što dobivaš s <em>RENOVA-om?</em></h1>
     </div>
-    <p>Okvirna procjena, upiti, ponude i poruke ostaju besplatni. Kupnja još nije dostupna.</p>
+    <p>Osnovni kalkulator i slanje ponuda ostaju besplatni. Kupnja još nije dostupna.</p>
    </header>
-   <div className="audience" role="group" aria-label="Prikaži pakete za">
+   <div className="audience" data-audience={audience} role="group" aria-label="Prikaži pakete za">
     <button type="button" aria-controls="plan-options" aria-pressed={contractor} onClick={() => changeAudience("contractor")}>Izvodim radove<small aria-hidden="true">Besplatno / Pro</small></button>
     <button type="button" aria-controls="plan-options" aria-pressed={!contractor} onClick={() => changeAudience("client")}>Renoviram dom<small aria-hidden="true">Besplatno / Premium</small></button>
    </div>
@@ -93,7 +91,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
     <article className="tier">
      <p className="kicker">{contractor ? "PROFIL I PONUDE" : "OKVIRNA PROCJENA I UPITI"}</p>
      <h2>Besplatno danas</h2>
-     <p>{contractor ? "Predstavi svoje usluge, odgovori na upit i dogovori posao s klijentom." : "Procijeni okvirni trošak radova i provjeri izvore cijena. Zatim samostalno složi plan i pošalji upit."}</p>
+     <p>{contractor ? "Predstavi svoje usluge, odgovori na upit i dogovori posao s klijentom." : "Provjeri okvirnu cijenu i izvore ili pripremi osnovni upit za radove."}</p>
      <ul>{freeFeatures[audience].map(feature => <li key={feature}>{feature}</li>)}</ul>
      {contractor ? <Link className="btn light" href="/prijava?role=contractor">Izradi besplatan profil</Link> :
       <div className="client-plan-links">
@@ -114,22 +112,31 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
      <p className="launch-note"><strong>Kupnja još nije dostupna.</strong> Za pregled upita, poruke i slanje osnovne ponude nije potreban Pro.</p>
      <a className="btn lime" href="#primjer-predloska">Pogledaj primjer predloška</a>
     </article> : <article className="tier pro premium" aria-labelledby="plan-client-premium-title">
-     <p className="kicker">PROVJERA PONUDA ZA KLIJENTE</p>
+     <p className="kicker">PREPORUKA ZA TVOJ PROSTOR</p>
      <h2 id="plan-client-premium-title">Premium po projektu — uskoro</h2>
-     <p><strong className="decision">Provjeri ponude prije nego potpišeš.</strong> Planirana plaćena provjera obuhvatit će do dvije stvarne ponude za isti projekt, bez obzira na izvor. Nalaz će pokazati što nedostaje i što pitati izvođača.</p>
+     <p><strong className="decision">Provjeri ponude prije nego potpišeš.</strong> U planiranom Premiumu slažemo osobnu preporuku prema prostoru, mjerama i budžetu. Ako već imaš ponude, provjeravamo do dvije za isti projekt, bez obzira gdje si ih dobio.</p>
      <ul>
-      <li>Pregled onoga što je navedeno i što još nije potvrđeno</li>
-      <li>Usporedba samo istih radova i količina, uz provjeru je li PDV uključen</li>
-      <li>Pitanja za izvođača o mogućim doplatama i nejasnim stavkama</li>
+      <li>Redoslijed i popis radova za tvoj prostor</li>
+      <li>Dvije ideje za uređenje, s razlogom za odabir</li>
+      <li>Provjera opsega i PDV-a te pitanja za izvođača</li>
      </ul>
-     <p className="launch-note"><strong>Kupnja još nije dostupna.</strong> Besplatni primjer pokazuje format nalaza na izmišljenim ponudama. Provjera tvojih ponuda još nije dostupna.</p>
+     <p className="launch-note"><strong>Kupnja još nije dostupna.</strong> Besplatni ogledni plan nije preporuka za tvoj prostor. Personalizirani plan i provjera tvojih ponuda još nisu dostupni.</p>
      <div className="client-plan-links">
-      <a className="btn lime" href="#primjer-usporedbe">Primjer usporedbe ponuda</a>
+      <a className="btn lime" href="#primjer-osobnog-plana">Pogledaj ogledni plan</a>
+      <a className="btn light" href="#primjer-usporedbe">Primjer usporedbe ponuda</a>
       <Link className="btn light" href="/kalkulator#calc-premium-title">Primjer plana troškova</Link>
       <Link className="btn light" href="/inspiracija#studio-title">Primjer plana prostora</Link>
      </div>
     </article>}
    </section>
+   {!contractor && <section id="primjer-osobnog-plana" className="personal-example" aria-labelledby="personal-example-title">
+    <div><p className="kicker">IZMIŠLJEN PRIMJER · PREMIUM USKORO</p><h2 id="personal-example-title">Prvo riješi raspored. Onda biraj pločice.</h2><p>Kupaonica od 4,5 m², zamjena kade tušem, postojeći odvod zasad ostaje. Ovo je primjer preporuke, ne tehnički nacrt.</p></div>
+    <ol>
+     <li><strong>01 · Provjeri mjere i odvod</strong><p>Izmjeri širinu prolaza i otvaranje vrata. Majstor na licu mjesta potvrđuje položaj odvoda i može li se postići potreban pad.</p></li>
+     <li><strong>02 · Usporedi dva rješenja</strong><p>Ako ima mjesta za dovoljno dugu zaštitu od prskanja, razmotri walk-in sa svijetlim pločicama. Ako nema, kompaktniji zatvoreni tuš smanjuje prskanje i ostavlja suši prolaz.</p></li>
+     <li><strong>03 · Traži ponude za isti opseg</strong><p>U isti popis stavi demontažu, odvoz, pripremu, hidroizolaciju, keramiku i montažu. Svaki izvođač neka označi što uključuje i navede konačni iznos.</p></li>
+    </ol>
+   </section>}
    {!contractor && <section id="primjer-usporedbe" className="demo offer-demo" aria-labelledby="example-compare-title">
     <div>
      <p className="kicker">IZMIŠLJEN PRIMJER · PREMIUM USKORO</p>
@@ -220,7 +227,20 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
     .audience,.price-grid,.demo,.comparison-row dl{
       display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
     }
-    .audience{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+    .audience{position:relative;isolation:isolate;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+    .audience:after{content:"";position:absolute;z-index:2;pointer-events:none;inset:auto auto 0 0;width:50%;height:3px;background:#a0b76b;transform:translateX(0)}
+    .audience[data-audience=client]:after{transform:translateX(100%)}
+    .personal-example{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,4vw,48px);margin-top:24px;padding:clamp(18px,3vw,34px);border:1px solid var(--line);background:#f5efdf;scroll-margin-top:16px}
+    .personal-example h2{margin:8px 0;font:800 clamp(1.38rem,3vw,2.1rem)/1.12 Manrope,Arial,sans-serif;letter-spacing:-.04em}
+    .personal-example ol{list-style:none;padding:0;margin:0}
+    .personal-example li{border-top:1px solid var(--line);padding:10px 0}
+    .personal-example li p{margin:3px 0;color:#3f5749;font-size:.94rem}
+    @media(max-width:800px){.personal-example{grid-template-columns:minmax(0,1fr)}}
+    @media(prefers-reduced-motion:no-preference){
+     .audience:after{transition:transform 180ms cubic-bezier(.22,.75,.22,1)}
+     .catalog .audience button{transition:transform 100ms ease}
+     .catalog .audience button:active{transform:scale(.985)}
+    }
     .catalog .audience button{
       position:relative;display:flex;justify-content:space-between;align-items:center;
       gap:6px;flex-wrap:wrap;min-height:64px;color:var(--forest);background:none;
