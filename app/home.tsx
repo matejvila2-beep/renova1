@@ -7,7 +7,7 @@ import HomeNextStep from "./home-next-step";
 import {SocialLinks} from "./social-links";
 import {renovationTools} from "@/lib/renovation-tools";
 import {inspirationRoomHref} from "@/lib/inspiration-room";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 
@@ -23,6 +23,21 @@ function revealHomeSection(id:string) {
   if(!extraSections.some(section=>section===id))return;
   const panel=document.getElementById(id);
   if(panel instanceof HTMLDetailsElement)panel.open=true;
+}
+
+function moveOfferArt(event:PointerEvent<HTMLDivElement>) {
+  if(event.pointerType!=="mouse" || !window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches)return;
+  const target=event.currentTarget;
+  const box=target.getBoundingClientRect();
+  if(!box.width||!box.height)return;
+  const x=Math.max(-1,Math.min(1,2*(event.clientX-box.left)/box.width-1));
+  const y=Math.max(-1,Math.min(1,2*(event.clientY-box.top)/box.height-1));
+  target.style.setProperty("--offer-rotate-x",`${(-y*4).toFixed(2)}deg`);
+  target.style.setProperty("--offer-rotate-y",`${(x*5).toFixed(2)}deg`);
+}
+function resetOfferArt(event:PointerEvent<HTMLDivElement>) {
+  event.currentTarget.style.removeProperty("--offer-rotate-x");
+  event.currentTarget.style.removeProperty("--offer-rotate-y");
 }
 
 export default function Home() {
@@ -133,7 +148,7 @@ export default function Home() {
       <div className="wrap">
         <HomeNextStep/>
           <aside id="primjer-ponude" className="home-bathroom-proof" aria-labelledby="home-bathroom-title">
-            <div className="offer-editorial-art" aria-hidden="true">
+            <div className="offer-editorial-art" aria-hidden="true" onPointerMove={moveOfferArt} onPointerLeave={resetOfferArt} onPointerCancel={resetOfferArt}>
               <span>Troškovnik.</span>
               <svg viewBox="0 0 360 224" fill="none" focusable="false" xmlns="http://www.w3.org/2000/svg">
                 <path d="M75 186c29-6 146-8 201 1 11 2 14 6 0 9-45 8-156 10-200 3-24-4-23-9-1-13Z" fill="#192d22" opacity=".16"/>
@@ -422,6 +437,14 @@ export default function Home() {
         .offer-editorial-art>svg{
           grid-area:1/1;z-index:1;width:clamp(232px,42%,528px);max-width:84%;height:auto;
           transform:translateY(16px);
+          pointer-events:none;
+        }
+        @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+          .offer-editorial-art>svg{
+            transform:perspective(900px) translateY(16px) rotateX(var(--offer-rotate-x,0deg)) rotateY(var(--offer-rotate-y,0deg));
+            transition:transform .20s cubic-bezier(.2,.8,.25,1);
+          }
+          .offer-editorial-art:hover>svg{transition-duration:.10s}
         }
         .home-bathroom-proof h3{margin:12px 0;font:italic 400 clamp(1.9rem,3vw,2.6rem)/1.1 "Times New Roman",Georgia,serif;letter-spacing:-.04em}
         .home-bathroom-actions{display:grid;justify-items:start;gap:6px}
