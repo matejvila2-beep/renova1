@@ -11,6 +11,23 @@ const assert = require("node:assert/strict");
    else await page.addInitScript(()=>Object.defineProperty(navigator,"clipboard",{value:{writeText:()=>Promise.reject(new DOMException("Test denied","NotAllowedError"))}}));
    const base = "http://127.0.0.1:3100/pretplata";
    const sample = page.getByRole("region", { name: "Koja je ponuda za kupaonicu stvarno jeftinija?" });
+   const requests = [];
+   page.on("request", request => { if (/api\/billing|checkout/.test(request.url())) requests.push(request.url()); });
+   const direct = await page.goto(base+"?audience=client");
+   assert.ok((await direct.text()).includes("Premium po projektu — uskoro"), "Premium in initial HTML");
+   const client = page.getByRole("region", { name: "RENOVA za klijente" });
+   await client.getByRole("heading", { name: "Besplatno danas" }).waitFor();
+   await client.getByText("Provjeri ponude prije nego potpišeš.", { exact: true }).waitFor();
+   assert.match(await client.innerText(), /do dvije stvarne ponude za isti projekt/);
+   for (const [name, href] of [["Otvori besplatni kalkulator","/kalkulator"],["Radim sam","/radim-sam"],["Započni svoj projekt","/novi-projekt"]]) {
+    assert.equal(await client.getByRole("link", { name }).getAttribute("href"), href);
+   }
+   const checkPublic = async () => {
+    assert.equal(await page.locator("main").locator("form, input:not([type=checkbox]), a[href*='checkout']").count(), 0);
+    assert.doesNotMatch(await page.locator("main").innerText(), /€|\bEUR\b/i);
+    assert.ok(await page.locator("body").evaluate(el => el.scrollWidth <= window.innerWidth));
+   };
+   await checkPublic();
    await page.goto(origin+"/novi-projekt");
    await page.getByRole("link",{name:/Već imam ponudu/}).click();
    await page.waitForURL(base+"?audience=client#primjer-usporedbe");
@@ -18,18 +35,27 @@ const assert = require("node:assert/strict");
    await page.getByRole("link", { name: "Primjer usporedbe ponuda" }).click();
    assert.match(page.url(), /#primjer-usporedbe$/);
    const more = await sample.textContent();
-   for (const expected of ["3.600 € bez PDV-a", "+260 € bez PDV-a", "+140 € bez PDV-a", "+1.000 €", "5.000 € s PDV-om", "4.800 € s PDV-om", "B je 200 € jeftinija", "svi iznosi su izmišljeni"]) assert.ok(more.includes(expected), expected);
-   assert.equal(await sample.locator("form,input").count(), 0);
+   for (const expected of ["IZMIŠLJEN PRIMJER", "Ukupne cijene još nisu usporedive", "Polaganje i fugiranje", "Nije potvrđeno", "Odvoz nije naveden", "Naveden je iznos bez PDV-a", "PDV je uključen"]) assert.ok(more.includes(expected), expected);
+   const toggle = sample.getByRole("checkbox", { name: "Uključi pojašnjenje izvođača A" });
+   assert.equal(await sample.locator("input").count(), 1);
+   assert.equal(await toggle.isChecked(), false);
+   await toggle.focus();
+   await page.keyboard.press("Space");
+   await sample.getByText("Za isti opseg ponuda B je povoljnija.", { exact: true }).waitFor();
+   for (const expected of ["Doplata za pod i zidove tuša", "Doplata za utovar i odvoz", "Novi zbroj uključuje PDV"]) assert.ok((await sample.textContent()).includes(expected), expected);
+   await checkPublic();
+   await toggle.uncheck();
+   await sample.getByText("Ukupne cijene još nisu usporedive.", { exact: true }).waitFor();
    const button=sample.getByRole("button",{name:"Kopiraj pitanja"});
    assert.ok((await button.boundingBox()).height>=44);
    await button.click();
    if(width===1366){
     await sample.getByText(/Označi pitanja iznad/).waitFor();
-    assert.equal(await sample.getByText(/Jesu li u cijeni hidroizolacija/).evaluate(el=>getComputedStyle(el).userSelect),"text");
+    assert.equal(await sample.getByText(/Je li u cijenu uključena hidroizolacija/).evaluate(el=>getComputedStyle(el).userSelect),"text");
    }else{
     await sample.getByText("Pitanja su kopirana.").waitFor();
     const clipboard=await page.evaluate(()=>navigator.clipboard.readText());
-    assert.match(clipboard,/hidroizolacija i odvoz šute.*nabavljam ja.*PDV uključen/s);
+    assert.match(clipboard,/hidroizolacija poda i zidova tuša.*utovar i odvoz šute.*s PDV-om.*nabavljam ja/s);
     assert.doesNotMatch(clipboard,/€|Ponuda A/);
    }
    await page.getByRole("link", { name: "Otvori besplatni kalkulator" }).waitFor();
@@ -45,6 +71,10 @@ const assert = require("node:assert/strict");
    await page.goto(base + "?audience=contractor");
    assert.equal(await sample.count(), 0);
    assert.equal(await page.getByRole("button",{name:"Kopiraj pitanja"}).count(),0);
+   await page.getByRole("heading",{ name:"Pro za izvođače — uskoro" }).waitFor();
+   assert.equal(await page.getByRole("link",{ name:"Izradi besplatan profil" }).getAttribute("href"),"/prijava?role=contractor");
+   await checkPublic();
+   assert.deepEqual(requests, []);
    await page.close();
   }
  } finally { await browser.close(); }
