@@ -75,12 +75,12 @@ try{
  const submit=page.getByRole("button",{name:"Objavi projekt i izradi plan",exact:true});
  await submit.click();
  await expect(area).toBeFocused();
- await expect(page.getByRole("alert")).toContainText("Unesi površinu");
+ await expect(page.locator("form").getByRole("alert")).toContainText("Unesi površinu");
  await area.fill("4,50");
  await budget.fill("1.234,00");
  await submit.click();
  await expect(budget).toBeFocused();
- await expect(page.getByRole("alert")).toContainText("Unesi budžet");
+ await expect(page.locator("form").getByRole("alert")).toContainText("Unesi budžet");
  assert.equal(writes,0);
  console.log("PASS: real local client; changing city never hides a selected recipient; remove works out of filter, count/action resets, no send.");
 }finally{await browser.close();}
