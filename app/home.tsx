@@ -398,6 +398,13 @@ export default function Home() {
         @media(min-width:761px){.cinema-hero{min-height:0}.cinema-content{padding-top:clamp(70px,12vh,116px);padding-bottom:86px}}
         @media(max-width:760px){.cinema-content{padding-top:clamp(32px,6svh,56px);padding-bottom:58px}.cinema-content h1{margin-top:18px;margin-bottom:16px}.cinema-bottom{bottom:18px}.home-cta .btn{margin-top:10px}}
       
+        @media(min-width:1180px){
+          .home-modern .nav{flex-wrap:nowrap;gap:14px}
+          .home-modern .nav > :global(a.logo){display:inline-block;flex:none;white-space:nowrap}
+          .home-modern .navlinks{flex:1;min-width:0;flex-wrap:nowrap;align-items:center;gap:clamp(8px,1vw,17px)}
+          .home-modern .navlinks > :global(a){white-space:nowrap;font-size:14px}
+          .home-modern .navlinks > :global(a.mobile-menu-account){padding-inline:13px;margin-left:4px}
+        }
         .cinema-hero{background:#152c22}
         .cinema-poster,.cinema-video{opacity:.22}
         .cinema-shade{background:linear-gradient(110deg,#142c22e8 12%,#142c2278 83%)}

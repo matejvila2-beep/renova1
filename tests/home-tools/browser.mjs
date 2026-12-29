@@ -123,6 +123,16 @@ try{
   await page.goto(app);
   await expect(page.getByRole("heading",{name:/Prvo isplaniraj radove/})).toBeInViewport();
   await expect(page.getByRole("heading",{name:"Renovacija kupaonice",exact:true})).toBeInViewport();
+  if(width===1366){
+   const links=page.getByRole("navigation",{name:"Glavni izbornik"});
+   const account=links.getByRole("link",{name:"Prijavi se"});
+   const calc=links.getByRole("link",{name:"Kalkulator",exact:true});
+   const center=rect=>rect.y+rect.height/2;
+   assert.ok(Math.abs(center(await account.boundingBox())-center(await calc.boundingBox()))<=2,"Desktop account and tools share a row");
+   await account.click();
+   await expect(page).toHaveURL(app+"/prijava");
+   await page.goto(app);
+  }
   await page.screenshot({path:"artifacts/renova-compass-hero-"+width+".png",animations:"disabled"});
   const panel=page.getByRole("region",{name:"Gdje si s renovacijom?"});
   const plan=panel.getByRole("button",{name:"Tek planiram"}), offer=panel.getByRole("button",{name:"Imam ponudu"}), diy=panel.getByRole("button",{name:"Radim sam"});
