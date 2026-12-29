@@ -72,8 +72,8 @@ try{
  await expect(page.getByRole("heading",{name:"Moja ponuda za ovaj projekt"})).toBeVisible({timeout:15000});
  const quote=ok(await client.db.from("quotes").select("id,total_eur").eq("project_id",project.id).single());
  assert.equal(Number(quote.total_eur),0.58);
- async function downloadPdf(view){
-  const button=view.getByRole("button",{name:"Preuzmi PDF ponude",exact:true});
+ async function downloadPdf(view,actor){
+  const button=view.getByRole("button",{name:actor===client?"Preuzmi PDF ponude: Synthetic contractor, 0,58 €":"Preuzmi PDF ponude",exact:true});
   await expect(button).toBeVisible({timeout:15000});
   const [file]=await Promise.all([view.waitForEvent("download"),button.click()]);
   assert.equal(file.suggestedFilename(),"RENOVA-ponuda-"+quote.id.slice(0,12)+".pdf");
@@ -91,17 +91,17 @@ try{
   await view.getByRole("button",{name:"Prijavi se",exact:true}).click();
   await view.waitForURL(app.origin+target);
  }
- await downloadPdf(page);
+ await downloadPdf(page,contractor);
  const owner=await browser.newPage({...devices["iPhone 13"],defaultBrowserType:"chromium"});
  await signIn(owner,client);
- await downloadPdf(owner);
+ await downloadPdf(owner,client);
  const unrelated=await account("client");
  assert.deepEqual(ok(await unrelated.db.from("quotes").select("id").eq("id",quote.id)),[]);
  const safariEngine=await webkit.launch();
  try{
   for(const actor of [client,contractor]){
    const mobile=await safariEngine.newPage(devices["iPhone 13"]);
-   try{await signIn(mobile,actor);await downloadPdf(mobile);}finally{await mobile.close();}
+   try{await signIn(mobile,actor);await downloadPdf(mobile,actor);}finally{await mobile.close();}
   }
  }finally{await safariEngine.close();}
  console.log("PASS: invalid mobile validation never submits; a real form submission rounds to €0.58; both participants download in Chromium and WebKit; unrelated client cannot read the quote.");
