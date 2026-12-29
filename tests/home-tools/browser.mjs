@@ -51,7 +51,7 @@ try{
   assert.equal(await accordions.locator("summary").count(),3);
   assert.equal(await page.locator("details.home-disclosure[open]").count(),0);
   if(mobile)await nav.getByRole("button",{name:"Zatvori izbornik"}).click();
-  await expect(page.getByText(/Prije prvog poziva provjeri raspon cijena/)).toBeVisible();
+  await expect(page.getByText(/Provjeri raspon cijena po gradu/)).toBeVisible();
   await page.getByRole("link",{name:/Otvori kalkulator/}).click();
   await expect(page).toHaveURL(app+"/kalkulator");
   await expect(page.getByRole("heading",{name:/Kalkulator cijene/})).toBeVisible();
@@ -121,6 +121,9 @@ try{
   await context.route("**/*",route=>new URL(route.request().url()).origin===app?route.continue():route.abort());
   const page=await context.newPage();
   await page.goto(app);
+  await expect(page.getByRole("heading",{name:/Prvo isplaniraj radove/})).toBeInViewport();
+  await expect(page.getByRole("heading",{name:"Renovacija kupaonice",exact:true})).toBeInViewport();
+  await page.screenshot({path:"artifacts/renova-compass-hero-"+width+".png",animations:"disabled"});
   const panel=page.getByRole("region",{name:"Gdje si s renovacijom?"});
   const plan=panel.getByRole("button",{name:"Tek planiram"}), offer=panel.getByRole("button",{name:"Imam ponudu"}), diy=panel.getByRole("button",{name:"Radim sam"});
   await expect(plan).toHaveAttribute("aria-pressed","true");
