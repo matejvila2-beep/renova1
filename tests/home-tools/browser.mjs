@@ -136,6 +136,20 @@ try{
    await page.goto(app);
   }
   await page.screenshot({path:"artifacts/renova-compass-hero-"+width+".png",animations:"disabled"});
+  const art=page.locator(".offer-editorial-art");
+  await art.scrollIntoViewIfNeeded();
+  const box=await art.boundingBox();
+  assert.ok(box);
+  await page.mouse.move(box.x+box.width*.72,box.y+box.height*.32);
+  const tilt=()=>art.evaluate(el=>[el.style.getPropertyValue("--offer-rotate-x"),el.style.getPropertyValue("--offer-rotate-y")]);
+  if(motion==="reduce"){
+   assert.deepEqual(await tilt(),["",""]);
+  }else{
+   await expect.poll(async()=>{const [x,y]=(await tilt()).map(parseFloat);return x>0&&x<=4&&y>0&&y<=5;}).toBe(true);
+   await page.mouse.move(1,1);
+   await expect.poll(tilt).toEqual(["",""]);
+  }
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   const panel=page.getByRole("region",{name:"Gdje si s renovacijom?"});
   const plan=panel.getByRole("button",{name:"Tek planiram"}), offer=panel.getByRole("button",{name:"Imam ponudu"}), diy=panel.getByRole("button",{name:"Radim sam"});
   await expect(plan).toHaveAttribute("aria-pressed","true");
