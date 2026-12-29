@@ -80,10 +80,34 @@ export default function Kalkulator(){
  }
  return <main className="page calc-page"><div className="wrap">
   <nav className="nav calc-no-print"><Link className="logo" href="/">RENOVA<span>.</span></Link><div className="navlinks"><Link href="/">Početna</Link><Link href={projectHref}>Novi projekt</Link><Link href="/dashboard">Moje renovacije</Link></div></nav>
-  <header className="pagehead calc-intro calc-no-print"><div className="eyebrow">RENOVA · tržišni podaci · Hrvatska</div><h1 id="glavni-sadrzaj" tabIndex={-1}>Kalkulator cijene i trajanja radova.</h1><p className="muted">Složi vlastiti popis radova i dobij raspon troška prema objavljenim cijenama. Lokalni podaci prikazuju se odvojeno od nacionalnih referenci. Svaka stavka ima izvor, datum i oznaku kvalitete uzorka.</p><div className="calc-actions calc-no-print"><span className="calc-tag">Bez izmišljenih cijena</span><span className="calc-tag">Izvor uz svaku stavku</span><a className="btn light" href="#calc-duration-title" onClick={()=>{const panel=document.getElementById("calc-duration-panel");if(panel instanceof HTMLDetailsElement)panel.open=true;}}>Procijeni trajanje ↓</a><Link className="btn light" href="/vanjski-radovi">Fasada i vanjski radovi</Link></div></header>
+  <header className={`pagehead calc-intro calc-no-print ${compact.hero}`}>
+   <div className={compact.heroCopy}>
+    <div className={compact.heroKicker}>PLANIRANJE RADOVA <span aria-hidden="true">/</span> HRVATSKA</div>
+    <h1 id="glavni-sadrzaj" tabIndex={-1}>Kalkulator cijene i trajanja radova.</h1>
+    <p className={compact.heroLead}>Dodaj radove i količine, pa pogledaj okvirni trošak. Lokalni cjenici odvojeni su od nacionalnih referenci, a uz svaku stavku vidiš izvor, datum i kvalitetu uzorka.</p>
+    <div className={compact.heroActions}>
+     <a className={compact.heroPrimary} href="#calc-start">Složi procjenu <span aria-hidden="true">↓</span></a>
+     <a className={compact.heroSecondary} href="#calc-duration-title" onClick={()=>{const panel=document.getElementById("calc-duration-panel");if(panel instanceof HTMLDetailsElement)panel.open=true;}}>Procijeni trajanje <span aria-hidden="true">↓</span></a>
+     <Link className={compact.heroSecondary} href="/vanjski-radovi">Fasada i vanjski radovi <span aria-hidden="true">↗</span></Link>
+    </div>
+    <p className={compact.heroNote}>Besplatno i bez prijave. Procjena nije ponuda izvođača.</p>
+   </div>
+   <div className={compact.heroPlate} aria-hidden="true">
+    <div className={compact.plateHead}><span>RENOVA / SKICA</span><span>01</span></div>
+    <svg viewBox="0 0 360 224" fill="none" focusable="false">
+     <path d="M56 32H298M56 32v15m242-15v15M56 41l8-8m228 8 8-8M30 56v130m0-130h15m-15 130h15M23 63l14-14m-14 145 14-14" stroke="currentColor" opacity=".48"/>
+     <path d="M56 56h242v87h-87v43H56z" stroke="currentColor" strokeWidth="2"/>
+     <path d="M56 99h242M56 143h155M105 56v130m49-130v130m49-130v130m49-130v87" stroke="currentColor" opacity=".3"/>
+     <path d="M154 99h49v44h-49z" fill="#cfe49a" stroke="#cfe49a"/>
+     <path d="M164 121h29m-14-14v28M56 186l-15 15m257-58 15 15" stroke="#1c4637" opacity=".65"/>
+     <path d="M30 186h25m243-43h29" stroke="currentColor" opacity=".48"/>
+    </svg>
+    <div className={compact.plateFoot}><span>MJERE</span><span>CIJENE</span><span>VRIJEME</span></div>
+   </div>
+  </header>
   {error&&<div className="notice error" role="status">{error} <button type="button" className="light" onClick={()=>{setLoading(true);setError("");setCatalogAttempt(n=>n+1);}}>Pokušaj ponovno</button></div>}
   <div className="calc-shell">
-   <section className="calc-main"><div className="panel"><h2 style={{fontFamily:"Manrope",marginTop:0}}>1. Odaberi područje i vrstu radova</h2>
+   <section className="calc-main"><div className="panel"><h2 id="calc-start" tabIndex={-1} className={compact.heroTarget} style={{fontFamily:"Manrope",marginTop:0}}>1. Odaberi područje i vrstu radova</h2>
     <div className="calc-toolbar"><div className="field"><label htmlFor="calc-region">Grad / područje</label><select id="calc-region" value={region} onChange={e=>{setRegion(e.target.value);setSelected("");}} disabled={loading||!regions.length}>{regions.map(v=><option key={v}>{v}</option>)}</select></div><div className="field"><label htmlFor="calc-category">Kategorija radova</label><select id="calc-category" value={category} onChange={e=>{setCategory(e.target.value);setSelected("");}}>{categories.map(v=><option key={v}>{v}</option>)}</select></div></div>
     <div className="field" style={{marginTop:16}}><label htmlFor="calc-search">Pretraži radove</label><input id="calc-search" type="search" maxLength={80} placeholder="Npr. pločice, utičnica ili laminat" value={search} onChange={e=>{setSearch(e.target.value);setSelected("");}} disabled={loading||!!error}/></div>
     <label style={{display:"flex",alignItems:"center",gap:8,fontSize:14,marginTop:12}}><input type="checkbox" checked={includeOtherAreas} onChange={e=>{setIncludeOtherAreas(e.target.checked);setSelected("");}} disabled={loading||!!error}/> Uključi cjenike iz drugih gradova</label>
