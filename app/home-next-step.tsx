@@ -20,21 +20,41 @@ export default function HomeNextStep(){
    <div key={active} className="compass-answer"><h3>{step.title}</h3><p>{step.text}</p><Link className="compass-link" href={step.href}>{step.cta}<span aria-hidden="true"> ↗</span></Link></div>
   </div>
   <style jsx>{`
-   .project-compass{margin:clamp(20px,5vw,68px) 0;display:grid;grid-template-columns:minmax(0, .85fr) minmax(0, 1.15fr);background:#f4f3e8;color:#19352a;border:1px solid #c7d0bc;border-radius:4px 22px 4px 4px;overflow:hidden}
-   .compass-choices,.compass-result{padding:clamp(17px,4vw,36px);min-width:0}
-   .compass-choices h2{color:#19352a;font-family:Manrope,system-ui,sans-serif;font-size:clamp(1.3rem,3vw,2rem);line-height:1.15;margin:0 0 16px}
-   .compass-choices [role=group]{display:flex;flex-wrap:wrap;gap:8px}
-   .compass-choices button{min-height:44px;background:transparent;color:#19352a;border:1px solid #7a8b7b;box-shadow:none;padding:7px 12px;transition:background-color .24s,color .24s,border-color .24s}
-   .compass-choices button[aria-pressed=true]{background:#dceba9;color:#173a2d;border-color:#dceba9}
-   .compass-result{background:#eef1e4;color:#173a2d;min-height:184px;border-left:1px solid #c7d0bc}
-   .compass-answer{animation:compass-change .28s cubic-bezier(.22,.7,.25,1) both}
-   @keyframes compass-change{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
-   .compass-answer h3{color:inherit;font-size:clamp(1.3rem,2.8vw,2.2rem);line-height:1.12;margin:0}
-   .compass-answer p{margin:10px 0 3px;line-height:1.5}
-   .compass-answer :global(.compass-link){display:inline-flex;align-items:center;gap:7px;min-height:44px;text-decoration:underline;text-underline-offset:3px;font-weight:750;color:#173a2d}
-   .compass-choices button:focus-visible{outline:2px solid #173a2d;outline-offset:3px}.compass-answer :global(.compass-link:focus-visible){outline:2px solid #173a2d;outline-offset:3px}
-   @media(max-width:680px){.project-compass{grid-template-columns:1fr;border-radius:16px}.compass-result{min-height:206px;border-left:0;border-top:1px solid #c7d0bc}}
-   @media(prefers-reduced-motion:reduce){.compass-answer{animation:none}.compass-choices button{transition:none}}
+   .project-compass{
+     display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+     gap:clamp(28px,5vw,74px);align-items:center;color:#173f30;
+     padding-block:clamp(42px,6vw,84px);border-bottom:1px solid #bac8b9;
+   }
+   .compass-choices h2{
+     margin:0 0 26px;color:inherit;letter-spacing:-.05em;
+     font:800 clamp(1.9rem,3.45vw,2.85rem)/1.12 Manrope,Arial,sans-serif;
+   }
+   .compass-choices [role=group]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid #acbdac}
+   .compass-choices button{
+     padding:12px 5px;min-height:52px;background:none;color:#365242;box-shadow:none;
+     font-size:clamp(.84rem,1.35vw,1rem);border-radius:0;transform:none;transition:none;
+   }
+   .compass-choices button:hover{background:#edf1e5;box-shadow:none;transform:none}
+   .compass-choices button[aria-pressed=true]{background:#173f30;color:white}
+   .compass-result{padding:clamp(22px,3vw,40px);min-height:220px;display:grid;align-items:center;background:#e9efe2}
+   .compass-answer h3{
+     margin:0;color:inherit;font:italic 400 clamp(1.8rem,3vw,2.6rem)/1.07 "Times New Roman",Georgia,serif;
+     letter-spacing:-.04em;text-wrap:balance;
+   }
+   .compass-answer p{margin:14px 0 5px;color:#375042;line-height:1.55;max-width:48ch}
+   .compass-answer :global(.compass-link){display:inline-flex;align-items:center;gap:9px;min-height:44px;text-decoration:underline;text-underline-offset:4px;font-weight:700}
+   .compass-choices button:focus-visible,.compass-answer :global(.compass-link:focus-visible){outline:3px solid #185c3e;outline-offset:3px;position:relative;z-index:1}
+   @media(max-width:800px){
+     .project-compass{grid-template-columns:1fr;gap:0}
+     .compass-choices h2{margin-bottom:18px}
+     .compass-result{min-height:212px;padding:22px 16px}
+     .compass-choices button{font-size:clamp(.8rem,3.6vw,.96rem);padding-inline:3px}
+   }
+   @media(prefers-reduced-motion:no-preference){
+     .compass-choices button{transition:background-color .16s,color .16s}
+     .compass-answer{animation:compass-change .18s ease-out}
+     @keyframes compass-change{from{opacity:.5;transform:translateY(3px)}to{opacity:1;transform:none}}
+   }
   `}</style>
  </section>;
 }

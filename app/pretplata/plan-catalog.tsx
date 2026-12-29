@@ -49,18 +49,20 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
 
  const contractor = audience === "contractor";
  return (
-  <main className="page"><div className="wrap">
-   <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><Link href="/dashboard">Moj račun</Link></nav>
+  <main className="page catalog"><div className="wrap">
+   <nav className="nav"><Link className="logo" href="/"><img src="/renova-mark.svg" width="25" height="25" alt="" />RENOVA<span>.</span></Link><Link href="/dashboard">Moj račun</Link></nav>
    <header className="pricing-hero">
-    <p className="kicker">RENOVA / PAKETI</p>
-    <h1 id="glavni-sadrzaj" tabIndex={-1}>Što dobivaš s RENOVA-om?</h1>
+    <div>
+     <p className="kicker">RENOVA / PAKETI</p>
+     <h1 id="glavni-sadrzaj" tabIndex={-1}>Što dobivaš s <em>RENOVA-om?</em></h1>
+    </div>
     <p>Besplatni alati dostupni su već danas. Pro za izvođače i Premium za klijente stižu uskoro. Kupnja još nije dostupna.</p>
    </header>
    <div className="audience" role="group" aria-label="Prikaži pakete za">
-    <button type="button" aria-pressed={contractor} onClick={() => changeAudience("contractor")}>Izvodim radove</button>
-    <button type="button" aria-pressed={!contractor} onClick={() => changeAudience("client")}>Renoviram dom</button>
+    <button type="button" aria-controls="plan-options" aria-pressed={contractor} onClick={() => changeAudience("contractor")}>Izvodim radove<small aria-hidden="true">Besplatno / Pro</small></button>
+    <button type="button" aria-controls="plan-options" aria-pressed={!contractor} onClick={() => changeAudience("client")}>Renoviram dom<small aria-hidden="true">Besplatno / Premium</small></button>
    </div>
-   <section className="price-grid" aria-label={contractor ? "Paketi za izvođače" : "RENOVA za klijente"}>
+   <section id="plan-options" className="price-grid" aria-label={contractor ? "Paketi za izvođače" : "RENOVA za klijente"}>
     <article className="tier">
      <p className="kicker">DOSTUPNO SADA</p>
      <h2>Besplatno <span className="price">0 €</span></h2>
@@ -77,12 +79,12 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
      <p className="launch-note"><strong>Ograničenje još ne vrijedi.</strong> Kupnja još nije dostupna. Broj ponuda i cijena bit će navedeni prije otvaranja kupnje.</p>
      <a className="btn lime" href="#primjer-predloska">Pogledaj primjer predloška</a>
     </article>}
-    {!contractor && <article className="tier pro" aria-labelledby="plan-client-premium-title">
+    {!contractor && <article className="tier pro premium" aria-labelledby="plan-client-premium-title">
      <p className="kicker">PREMIUM ZA KLIJENTE · USKORO DOSTUPNO</p>
      <h2 id="plan-client-premium-title">Premium: detaljniji plan radova i budžeta</h2>
      <p>Za klijente koji žele razraditi detalje prije kupnje materijala ili prihvaćanja ponude.</p>
      <ul><li>Razrada troškova po fazama kupaonice, s označenim nepoznatim stavkama i izvozom</li><li>Osobni plan inspiracije za podržane prostorije: koraci, materijal i provjere mjera</li><li>Osnovni kalkulator, upiti i pregled ideja ostaju besplatni</li></ul>
-     <p><strong>Kupnja još nije dostupna.</strong> Pogledaj ogledni primjer usporedbe prije odluke.</p>
+     <p className="launch-note"><strong>Kupnja još nije dostupna.</strong> Pogledaj ogledni primjer usporedbe prije odluke.</p>
      <div className="client-plan-links"><a className="btn lime" href="#primjer-usporedbe">Primjer usporedbe ponuda</a><Link className="btn light" href="/kalkulator#calc-premium-title">Primjer plana troškova</Link><Link className="btn light" href="/inspiracija#studio-title">Primjer plana prostora</Link></div>
     </article>}
    </section>
@@ -146,45 +148,149 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
    </section>
   </div>
    <style jsx>{`
-    .pricing-hero{margin:clamp(20px,5vw,56px) 0 18px;padding:clamp(20px,5vw,54px);background:#173d2e;border-radius:22px;color:#f8fff8}
-    .pricing-hero h1{color:inherit;font-size:clamp(1.95rem,6vw,4rem);line-height:1.04;letter-spacing:-.04em;margin:.22em 0}
-    .pricing-hero p:last-child{margin-bottom:0}
-    .kicker{color:#315d42;font-size:.73rem;font-weight:800;letter-spacing:.1em;margin:0}
-    .pricing-hero .kicker,.pro .kicker{color:#dbf78b}
-    .audience{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-width:440px;margin-bottom:16px}
-    .audience button{min-height:44px;background:white;color:#214931;border:1px solid #809b88;box-shadow:none;padding:6px;white-space:normal}
-    .audience button[aria-pressed=true]{background:#214931;color:#fff}
-    .audience button:focus-visible,summary:focus-visible,.option input:focus-visible{outline:2px solid #237043;outline-offset:3px}
-    .price-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px}
-    .tier{border:1px solid #dfe8df;border-radius:20px;background:white;padding:clamp(17px,4vw,36px);display:flex;flex-direction:column;align-items:flex-start}
-    .tier h2{color:inherit;margin:8px 0 0}.tier ul,.sample ul{line-height:1.55;padding-left:1.2em}.tier li+li,.sample li+li{margin-top:5px}
-    .tier :global(.btn){min-height:44px;margin-top:auto;white-space:normal;text-align:center}
-    .pro{background:#234d39;color:white;border-color:#234d39}
-    .launch-note{padding:9px 11px;background:#1a3e2d;border:1px solid #47745b;border-radius:10px;font-size:.88rem;line-height:1.45}
-    .client-plan-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
-    .client-plan-links :global(.btn){max-width:100%;margin-top:0}
-    .comparison{margin-top:24px;padding:clamp(16px,4vw,30px);border:1px solid #dfe8df;background:#fff;border-radius:20px}
-    .comparison h2,.comparison p,.comparison h3,.comparison dl,.comparison dd{margin:0}
-    .comparison h2{color:#173d2e}.comparison p{margin:6px 0 15px;color:#425b49}
-    .comparison-row{border-top:1px solid #dfe8df;padding:12px 0;display:grid;grid-template-columns:minmax(135px,.75fr) minmax(0,2fr);gap:10px}
-    .comparison-row h3{font-size:1rem;color:#173d2e}
-    .comparison-row dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-    .comparison-row dl>div{background:#f6f7f3;border-radius:10px;padding:9px 10px}
-    .comparison-row dl>div:last-child{background:#e8f3e7}
-    .comparison-row dt{font-weight:800;font-size:.81rem;color:#274d36}
-    .comparison-row dd{margin-top:3px;line-height:1.45;font-size:.9rem;overflow-wrap:anywhere}
-    @media(max-width:640px){.comparison-row{grid-template-columns:1fr}}
-    @media(max-width:360px){.comparison-row dl{grid-template-columns:1fr;gap:6px}}
-    .price{white-space:nowrap;font-size:.8em;margin-left:.35em}
-    .demo{scroll-margin-top:24px;padding:clamp(16px,4vw,32px);background:#edf5eb;border-radius:20px;margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+    .catalog{
+      --forest:#173f30;--olive:#52683d;--line:#bcc7b4;--cream:#f6f5ea;
+      color:var(--forest);background:#fafaf5;padding:0 0 clamp(40px,7vw,96px);
+      line-height:1.5;overflow-wrap:break-word;
+    }
+    .catalog .nav{border-color:var(--line);margin:0;align-items:center}
+    .catalog .nav :global(a){display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+    .catalog .nav img{margin-right:7px}
+    .catalog .nav :global(a:last-child){font-size:.9rem;text-decoration:underline;text-underline-offset:5px}
+    .pricing-hero{
+      display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+      gap:6%;align-items:end;padding-block:clamp(34px,5vw,72px);
+    }
+    .kicker{margin:0;letter-spacing:.12em;font-size:.7rem;font-weight:700;line-height:1.5;color:var(--olive)}
+    .pricing-hero .kicker{display:flex;align-items:center;gap:12px}
+    .pricing-hero .kicker:before{
+      content:"";width:36px;height:11px;
+      background:linear-gradient(currentColor,currentColor) center/100% 1px no-repeat,
+        linear-gradient(120deg,transparent 16%,currentColor 17% 21%,transparent 22% 78%,currentColor 79% 83%,transparent 84%);
+    }
+    .pricing-hero h1{
+      margin:18px 0 0;color:inherit;font:800 clamp(2.8rem,5.7vw,4.8rem)/1.02 Manrope,Arial,sans-serif;
+      letter-spacing:-.064em;
+    }
+    .pricing-hero h1 em{display:block;font:italic 400 .96em/1.06 "Times New Roman",Georgia,serif;letter-spacing:-.045em;color:var(--olive)}
+    .pricing-hero>p{margin:0 0 .32em;max-width:39ch;font-size:clamp(1.05rem,1.6vw,1.32rem);color:#385343;text-wrap:pretty}
+    .audience,.price-grid,.demo,.comparison-row dl{
+      display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+    .audience{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+    .catalog .audience button{
+      position:relative;display:flex;justify-content:space-between;align-items:center;
+      gap:6px;flex-wrap:wrap;min-height:64px;color:var(--forest);background:none;
+      border-radius:0;padding:14px clamp(16px,3vw,38px);font:800 clamp(1rem,1.7vw,1.26rem)/1.3 Manrope,Arial,sans-serif;
+      letter-spacing:-.03em;box-shadow:none;transform:none;text-align:left;
+    }
+    .audience button small{font:500 .85rem/1.3 "DM Sans",sans-serif;letter-spacing:0}
+    .catalog .audience button:hover{background:#e7eddf}
+    .catalog .audience button[aria-pressed=true]{background:var(--forest);color:white}
+    .audience button[aria-pressed=true] small{color:#dceba9}
+    .catalog .audience button:focus-visible{z-index:1}
+    .price-grid{border-bottom:1px solid var(--line)}
+    .tier{display:flex;flex-direction:column;min-width:0;padding:clamp(22px,3vw,38px);background:#e9efe2}
+    .tier.pro{background:var(--cream);border-left:1px solid var(--line)}
+    .tier.premium{background:#f5efdf}
+    .tier .kicker{display:flex;align-items:center;gap:9px;letter-spacing:.09em;color:#344f38}
+    .tier .kicker:before{content:"";width:8px;height:8px;flex:none;border-radius:50%;background:currentColor}
+    .pro .kicker:before{background:transparent;border:1.5px solid currentColor}
+    .tier h2,.comparison h2,.demo h2,.faq h2{
+      font:800 clamp(1.9rem,3.3vw,2.85rem)/1.09 Manrope,Arial,sans-serif;letter-spacing:-.05em;
+      margin:14px 0 0;color:inherit;text-wrap:balance;
+    }
+    .tier h2{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 14px}
+    .price{font:italic 400 .83em/1.1 "Times New Roman",Georgia,serif;color:var(--olive);letter-spacing:-.03em;white-space:nowrap}
+    .tier.pro h2{display:block;font-size:clamp(1.5rem,2.4vw,2rem);line-height:1.14;letter-spacing:-.04em}
+    .tier h2+p,.comparison>p,.demo .muted,.faq p{margin:14px 0 0;color:#3f5749;max-width:65ch}
+    .tier ul,.sample ul,.offer-questions ul{margin:20px 0 22px;padding:0;list-style:none}
+    .tier li,.sample li,.offer-questions li{
+      position:relative;line-height:1.45;padding:11px 0 11px 22px;border-top:1px solid #becab6;
+    }
+    .tier li:before,.sample li:before,.offer-questions li:before{
+      position:absolute;content:"";left:1px;top:1.33em;width:10px;height:1px;background:var(--olive);
+    }
+    .launch-note{font-size:.91rem;margin:0 0 20px;padding-left:14px;border-left:2px solid #899877;color:#3b5140}
+    .client-plan-links{display:flex;align-items:start;flex-wrap:wrap;gap:8px 18px;margin-top:auto}
+    .catalog .tier :global(.btn),.catalog .offer-questions button{
+      min-height:46px;max-width:100%;white-space:normal;text-align:center;line-height:1.35;
+      padding:12px 18px;border:0;background:var(--forest);color:white;box-shadow:none;border-radius:5px;
+      transform:none;font-weight:700;font-size:.95rem;
+    }
+    .tier > :global(.btn){align-self:flex-start;margin-top:auto}
+    .catalog .tier :global(.btn:hover),.catalog .offer-questions button:hover{background:#2a5943}
+    .catalog .tier.pro :global(.btn),.catalog .client-plan-links :global(a.btn:not(:first-child)){
+      color:var(--forest);background:none;text-decoration:underline;text-underline-offset:5px;padding-inline:0;
+    }
+    .catalog .tier.pro :global(.btn:hover),.catalog .client-plan-links :global(a.btn:not(:first-child):hover){text-decoration-thickness:2px}
+    .comparison,.demo,.faq{margin-top:clamp(42px,6vw,84px)}
+    .comparison h2,.faq h2{margin:0 0 16px}
+    .comparison>p{margin:0 0 24px}
+    .comparison-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);border-top:1px solid var(--line)}
+    .comparison-row:last-child{border-bottom:1px solid var(--line)}
+    .comparison-row h3,.demo h3{margin:0;font:800 1.16rem/1.3 Manrope,Arial,sans-serif;letter-spacing:-.03em}
+    .comparison-row h3{padding:22px 12px 15px 0}
+    .comparison-row dl{margin:0}
+    .comparison-row dl>div{padding:22px}
+    .comparison-row dl>div:last-child{background:var(--cream)}
+    .comparison-row dt{color:var(--olive);font-size:.78rem;font-weight:700;letter-spacing:.04em}
+    .comparison-row dd{margin:6px 0 0;line-height:1.48}
+    .demo{
+      scroll-margin-top:20px;align-items:start;background:#e9efe2;padding:clamp(22px,3.5vw,44px);
+      gap:clamp(20px,3vw,38px);
+    }
     .offer-demo>div:first-child,.offer-takeaway,.offer-questions{grid-column:1/-1}
-    .offer-questions{user-select:text;border-top:1px solid #c8dcca;padding-top:12px}.offer-questions h3{margin:0}.offer-questions ul{margin:8px 0;padding-left:1.2em}.offer-questions button{min-height:44px}.offer-questions button:focus-visible{outline:2px solid #237043;outline-offset:3px}.offer-questions [role=status]{margin:6px 0 0}.offer-questions [role=status]:empty{margin:0}
-    .offer-takeaway{margin:0;color:#173d2e}
-    .demo h2{margin:.4em 0}.sample{background:white;border:1px solid #dfe8df;border-radius:14px;padding:14px}
-    .sample h3{margin:10px 0 0}.sample ul{margin:.5em 0 0}.option{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;cursor:pointer}
-    .option input{width:20px;height:20px;flex:none;accent-color:#234d39}
-    .faq{margin:26px 0 48px}.faq details{border-bottom:1px solid #dce5dc;padding:8px 0}.faq summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}
-    .faq details p{margin:4px 0 12px}
+    .sample{background:#fffef9;padding:clamp(18px,2vw,28px);border-top:2px solid var(--forest)}
+    .sample ul,.offer-questions ul{margin:14px 0 0}
+    .sample p{font-variant-numeric:tabular-nums;margin:8px 0 0}
+    .option{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:700;margin:0 0 14px}
+    .option input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--forest)}
+    .offer-takeaway{margin:0;font-size:1.1rem}
+    .offer-questions{user-select:text}
+    .offer-questions button{margin-top:12px}
+    .offer-questions [role=status]{margin:8px 0 0}
+    .offer-questions [role=status]:empty{margin:0}
+    .faq details{border-bottom:1px solid var(--line)}
+    .faq details:first-of-type{border-top:1px solid var(--line)}
+    .faq summary{display:flex;align-items:center;justify-content:space-between;gap:14px;list-style:none;font-weight:700;cursor:pointer;padding:18px 0;min-height:52px}
+    .faq summary::-webkit-details-marker{display:none}
+    .faq summary:after{content:"+";font:400 1.4rem/1.2 Manrope,sans-serif}
+    .faq details[open] summary:after{content:"−"}
+    .faq summary:hover{text-decoration:underline;text-underline-offset:4px}
+    .faq p{margin:0 0 20px}
+    .catalog :global(a:focus-visible),.catalog button:focus-visible,.catalog summary:focus-visible,.catalog input:focus-visible{
+      outline:3px solid #185c3e;outline-offset:3px;
+    }
+    @media(max-width:800px){
+      .pricing-hero,.price-grid,.comparison-row,.demo{grid-template-columns:minmax(0,1fr)}
+      .pricing-hero{gap:16px;padding-block:26px}
+      .pricing-hero h1{font-size:clamp(2.35rem,10vw,3.6rem);margin-top:12px}
+      .pricing-hero>p{font-size:1rem;max-width:52ch;margin:0}
+      .catalog .audience button{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;padding:13px}
+      .audience button small{font-size:.78rem}
+      .tier.pro{border-left:0;border-top:1px solid var(--line)}
+      .comparison-row h3{padding:17px 0 10px}
+      .comparison-row dl>div{padding:14px}
+      .comparison-row dl>div:first-child{padding-left:0}
+    }
+    @media(max-width:530px){
+      .catalog .audience button{font-size:.95rem;padding:12px 8px}
+      .audience button small{font-size:.72rem}
+      .tier,.demo{padding:22px 16px}
+      .tier .kicker{font-size:.65rem;letter-spacing:.06em}
+      .tier ul{margin:14px 0}
+      .tier li,.sample li,.offer-questions li{font-size:.94rem;padding-block:9px}
+      .tier li:before,.sample li:before,.offer-questions li:before{top:1.22em}
+      .client-plan-links{flex-direction:column;gap:0}
+      .comparison-row dl{grid-template-columns:1fr}
+      .comparison-row dl>div{padding:10px 0 16px}
+      .comparison-row dl>div:last-child{padding:12px 14px;margin-bottom:16px;border-left:2px solid #829474}
+      .comparison-row dd{font-size:.94rem}
+    }
+    @media(prefers-reduced-motion:reduce){
+      .catalog :global(a),.catalog button{transition:none!important}
+    }
    `}</style>
   </main>
  );

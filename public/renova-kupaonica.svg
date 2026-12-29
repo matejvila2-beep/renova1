@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 540" fill="none" stroke="#214538" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.25">
+  <defs>
+    <pattern id="cut" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M-1 1 1-1M0 5 5 0M4 6 6 4" stroke-width=".6"/>
+    </pattern>
+    <pattern id="tiles" width="37" height="40.4" patternUnits="userSpaceOnUse">
+      <path d="M37 0H0V40.4" stroke-width="1" opacity=".6"/>
+    </pattern>
+    <pattern id="sage" width="12" height="50.5" patternUnits="userSpaceOnUse">
+      <rect width="12" height="50.5" fill="#acc3a7" stroke="#f8f6e8" stroke-width=".9"/>
+      <path d="M1 1V49" stroke-width=".45" opacity=".6"/>
+    </pattern>
+    <pattern id="oak" width="6" height="72" patternUnits="userSpaceOnUse">
+      <rect width="6" height="72" fill="#dbc59c" stroke="none"/>
+      <path d="M0 0V72M2 0V72M4 0V72" stroke="#755a39" stroke-width=".6"/>
+    </pattern>
+    <pattern id="floor" width="40" height="37" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V37" stroke-width=".8" opacity=".6"/>
+    </pattern>
+    <pattern id="weave" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M1 0V5M3 0V5" stroke-width=".6" opacity=".55"/>
+    </pattern>
+    <g id="bottle">
+      <path d="M0 0V-12Q0-15 3-15V-18H6V-15Q9-15 9-12V0Q5 2 0 0Z" fill="#f3edda"/>
+      <path d="M3-18H6M1-9H8V-4H1" stroke-width=".8"/>
+    </g>
+    <g id="measure" stroke-width=".8">
+      <path d="M-10 0H250M0-22V10M240-22V10"/>
+      <path d="M-4 5 4-5M236 5 244-5" stroke-width="2"/>
+    </g>
+  </defs>
+
+  <!-- Construction lines and section edges -->
+  <g stroke-width=".65" opacity=".65">
+    <path d="M300 4V293M78 86V409M540 101V414M318 397V535M23 170 359 16M242 16 600 181M13 317 395 493M219 503 604 326"/>
+    <path stroke-dasharray="14 5 2 5" d="M21 373 306 242 598 376M49 218 300 103 572 228"/>
+    <path d="M28 117V377M15 145H74M15 347H74"/>
+    <path d="M24 149 32 141M24 351 32 343" stroke-width="2"/>
+  </g>
+  <g opacity=".82">
+    <use href="#measure" transform="matrix(1 .46 0 1 78 394)"/>
+    <use href="#measure" transform="matrix(-.925 .4255 0 1 540 402.3)"/>
+  </g>
+  <path d="M78 347 318 457.5 540 355.4V368L318 470 78 359.5Z" fill="url(#cut)"/>
+  <path d="M318 457V470M78 145 300 43 540 153.4V355.4L318 457.5 78 347Z" fill="#faf8ef" stroke-width="1.8"/>
+  <g transform="matrix(1 .46 -1 .46 300 245)">
+    <path d="M0 0H240V222H0Z" fill="url(#floor)"/>
+    <path fill="#224738" stroke="none" opacity=".12" d="M0 0H240V18H63L42 222H0Z"/>
+    <rect x="141" width="99" height="121" fill="#eff0e5"/>
+    <path d="M141 121 201 46 141 0M240 0 201 46 240 121" stroke-width=".5"/>
+    <circle cx="201" cy="46" r="6" fill="url(#cut)"/>
+    <path d="M71 69H123V184H71Z" fill="#e1dfbf"/>
+    <path d="M71 69H123V184H71Z" fill="url(#weave)"/>
+    <path d="M71 75H123M71 79H123M71 174H123M71 178H123"/>
+    <path d="M72 66H123M72 187H123" stroke-dasharray="1 3" stroke-width="5"/>
+  </g>
+
+  <!-- Left wall, mirror and floating oak vanity -->
+  <g transform="matrix(1 -.46 0 1 78 145.12)">
+    <rect width="222" height="202" fill="#f7f5ea"/>
+    <rect width="222" height="202" fill="url(#tiles)"/>
+    <path d="M0 0 -12-11H222V0M0 202H-12V-11" fill="#f0ecdd"/>
+    <path d="M0 202H-12V-11L0 0ZM0 0 -12-11H222V0" fill="url(#cut)"/>
+    <path d="M25 121H154L122 202H4Z" fill="#1e4733" opacity=".13" stroke="none"/>
+    <path d="M50 110V62a39 39 0 0 1 78 0v48Z" fill="#546656"/>
+    <path d="M54 110V62a39 39 0 0 1 78 0v48Z" fill="#e2ece4" stroke-width="2"/>
+    <path d="M58 106V62a35 35 0 0 1 70 0v44Z" stroke-width=".75"/>
+    <path d="M69 91 114 46M80 89 109 60" stroke="#fff" stroke-width="3"/>
+    <path d="M25 121V175L74 220V166Z" fill="#bc9b71"/>
+    <path d="M74 166H203V220H74Z" fill="url(#oak)"/>
+    <path d="M74 193H203M25 148 74 193M116 170H160M116 197H160" stroke-width="2.1"/>
+    <path d="M23 117H156L207 164H74Z" fill="#fffdf5"/>
+    <path d="M23 117V124L74 171H207V164H74Z" fill="#f3eedc"/>
+    <path d="M74 164V171" stroke-width=".8"/>
+    <path d="M78 127H140L166 151H104Z" fill="#fcfcf7"/>
+    <path d="M78 127V135L104 159H166V151H104Z" fill="#f5f4eb"/>
+    <path d="M104 151V159M87 130H139L158 148H107Z" stroke-width=".85"/>
+    <path d="M90 128V111Q90 106 95 110L103 118V122" stroke-width="3"/>
+    <use href="#bottle" x="143" y="126"/>
+    <path d="M147 108V104H154"/>
+    <path d="M178 83H211" stroke-width="3"/>
+    <path d="M184 84H208L212 137 185 136Z" fill="#ede5d0"/>
+    <path d="M185 129H211M186 132H211M191 85 189 121M201 86 205 109" stroke-width=".65"/>
+  </g>
+
+  <!-- Glazed shower, recessed shelf and rain head -->
+  <g transform="matrix(1 .46 0 1 300 43)">
+    <rect width="240" height="202" fill="#f5f3e8"/>
+    <rect width="240" height="202" fill="url(#tiles)"/>
+    <rect x="96" width="144" height="202" fill="url(#sage)"/>
+    <path d="M0-11H252L240 0H0ZM240 0 252-11V191L240 202Z" fill="#f0ecdd"/>
+    <path d="M0-11H252L240 0H0ZM240 0 252-11V191L240 202Z" fill="url(#cut)"/>
+    <rect x="25" y="65" width="90" height="38" fill="#769078"/>
+    <path d="M25 103 36 93H115V103Z" fill="#f8f6ec"/>
+    <path d="M36 93V65" stroke-width=".8"/>
+    <use href="#bottle" x="47" y="97"/>
+    <use href="#bottle" transform="translate(62 97) scale(1.25)"/>
+    <path d="M92 97V80H103V97Z" fill="#dcc695"/>
+    <path d="M93 83H102M97 80V76"/>
+    <path d="M184 109V30Q184 24 179 28L145 59" stroke-width="3"/>
+    <ellipse cx="145" cy="60" rx="22" ry="10" transform="skewY(-24.7) translate(0 66.7)" fill="#24483a"/>
+    <path d="M169 110H199M184 110C237 167 144 168 168 103V76" stroke-width="1.9"/>
+    <path d="M168 97V72M176 111V106M194 112V108" stroke-width="4"/>
+    <path d="M141 13V202L36 298.6V109.6Z" fill="#e5f3ee" fill-opacity=".29" stroke-width="1.6"/>
+    <path d="M141 13 36 109.6V298.6M39 107V295" stroke-width="1"/>
+    <path d="M56 178 113 68M64 178 99 111" stroke="#fff" opacity=".76" stroke-width="2"/>
+  </g>
+
+  <!-- Leafy stems in a ceramic vase -->
+  <path d="M129 249Q135 224 118 201M129 240Q146 222 145 207M128 239Q125 222 104 220" stroke-width="1"/>
+  <g fill="#739167" stroke-width=".85">
+    <path d="M121 205Q106 201 110 188Q122 191 121 205ZM126 217Q114 220 107 209Q121 207 126 217ZM125 215Q121 199 134 194Q134 208 125 215ZM141 222Q149 208 162 214Q155 223 141 222ZM145 211Q137 200 151 192Q154 205 145 211ZM136 228Q129 216 139 209Q143 220 136 228ZM114 223Q100 227 91 215Q104 211 114 223Z"/>
+  </g>
+  <path d="M123 237H136V244C149 259 136 265 129 265S110 259 123 244Z" fill="#d2b185"/>
+  <path d="M124 247Q118 254 123 260" stroke="#fff4d8"/>
+</svg>
