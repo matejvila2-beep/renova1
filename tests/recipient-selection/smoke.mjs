@@ -81,6 +81,14 @@ try{
  await submit.click();
  await expect(budget).toBeFocused();
  await expect(page.locator("form").getByRole("alert")).toContainText("Unesi budžet");
+ await page.locator("summary").filter({hasText:"Predloženi plan"}).click();
+ const calculator=page.getByRole("link",{name:"Otvori kalkulator cijena (nova kartica)",exact:true});
+ const [estimate]=await Promise.all([page.waitForEvent("popup"),calculator.click()]);
+ await expect(estimate).toHaveURL(app.origin+"/kalkulator?city=Osijek");
+ await expect(description).toHaveValue("Sintetički opis koji mora ostati nakon ponovnog učitavanja.");
+ await expect(city).toHaveValue("Osijek");
+ await expect(area).toHaveValue("4,50");
+ await estimate.close();
  assert.equal(writes,0);
  console.log("PASS: real local client; changing city never hides a selected recipient; remove works out of filter, count/action resets, no send.");
 }finally{await browser.close();}
