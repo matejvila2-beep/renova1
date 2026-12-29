@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import HomeArrow from "./home-arrow";
 import HomeNextStep from "./home-next-step";
 import {SocialLinks} from "./social-links";
 import {renovationTools} from "@/lib/renovation-tools";
@@ -74,10 +75,10 @@ export default function Home() {
               <strong>Što želiš danas?</strong>
             </div>
             {renovationTools.filter(tool=>tool.id!=="exterior").map((tool,index)=><Link key={tool.id} className={index===0?"mobile-nav-item nav-calculator":"mobile-nav-item"} href={tool.href} onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small aria-hidden="true">{tool.mark}</small><strong>{tool.menu}</strong></span></Link>)}
-            <Link className="mobile-nav-item" href="/izvodaci" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small aria-hidden="true">↗</small><strong>Izvođači</strong></span></Link>
-            <a className="mobile-nav-item" href="#za-izvodace" onClick={() => {revealHomeSection("za-izvodace");setMobileMenuOpen(false);}}><span className="mobile-nav-item-copy"><small aria-hidden="true">→</small><strong>Za izvođače</strong></span></a>
+            <Link className="mobile-nav-item" href="/izvodaci" onClick={() => setMobileMenuOpen(false)}><span className="mobile-nav-item-copy"><small aria-hidden="true"><HomeArrow /></small><strong>Izvođači</strong></span></Link>
+            <a className="mobile-nav-item" href="#za-izvodace" onClick={() => {revealHomeSection("za-izvodace");setMobileMenuOpen(false);}}><span className="mobile-nav-item-copy"><small aria-hidden="true"><HomeArrow direction="right" /></small><strong>Za izvođače</strong></span></a>
             <a className="mobile-nav-item" href="#kako" onClick={() => {revealHomeSection("kako");setMobileMenuOpen(false);}}><span className="mobile-nav-item-copy"><small aria-hidden="true">?</small><strong>Kako funkcionira</strong></span></a>
-            <Link onClick={() => setMobileMenuOpen(false)} className="btn mobile-menu-account" href={accountHref}>{accountLabel}<span aria-hidden="true">→</span></Link>
+            <Link onClick={() => setMobileMenuOpen(false)} className="btn mobile-menu-account" href={accountHref}>{accountLabel}<span aria-hidden="true"><HomeArrow direction="right" /></span></Link>
           </div>
         </nav>
       </div>
@@ -91,17 +92,14 @@ export default function Home() {
             <div className="hero-entry" aria-label="Odaberi kako želiš krenuti">
               <Link className="hero-entry-card hero-entry-primary" href="/kalkulator">
                 <span><small>BEZ PRIJAVE</small><strong>Otvori kalkulator</strong></span>
-                <span aria-hidden="true">↗</span>
+                <span aria-hidden="true"><HomeArrow size={20} /></span>
               </Link>
-              <Link className="hero-entry-card hero-entry-secondary" href="/novi-projekt">
-                <span><small>ZA KLIJENTE</small><strong>Započni renovaciju</strong></span>
-                <span aria-hidden="true">↗</span>
-              </Link>
-            </div>
-            <div className="hero-entry-budget">
-              <Link href="/pilot/osijek-kupaonica/usporedba">Usporedi ponude <span aria-hidden="true">↗</span></Link>
-              <Link href="/radim-sam">Radim sam <span aria-hidden="true">↗</span></Link>
-              <a href="#za-izvodace" onClick={()=>revealHomeSection("za-izvodace")}>Za izvođače <span aria-hidden="true">↓</span></a>
+              <div className="hero-entry-budget">
+                <Link href="/novi-projekt" aria-label="Za klijente: Započni renovaciju">Započni renovaciju <HomeArrow /></Link>
+                <Link href="/pilot/osijek-kupaonica/usporedba">Usporedi ponude <HomeArrow /></Link>
+                <Link href="/radim-sam">Radim sam <HomeArrow /></Link>
+                <a href="#za-izvodace" onClick={()=>revealHomeSection("za-izvodace")}>Za izvođače <HomeArrow direction="down" /></a>
+              </div>
             </div>
           </div>
           <aside className="editorial-plan" aria-labelledby="renova-example-title">
@@ -116,22 +114,22 @@ export default function Home() {
                 </h2>
               </summary>
               <ol>
-                <li><b>01</b><span><strong>Opseg radova</strong><small>Što ostaje, a što se mijenja</small></span></li>
-                <li><b>02</b><span><strong>Procjena budžeta</strong><small>Raspon i izvor cijene po stavci</small></span></li>
-                <li><b>03</b><span><strong>Ponuda izvođača</strong><small>Što je uključeno, a što nedostaje</small></span></li>
+                <li><b>01</b><span><strong>Opseg radova</strong><small>Zamjena pločica i hidroizolacija tuša</small></span></li>
+                <li><b>02</b><span><strong>Procjena budžeta</strong><small>Površina poda i zidova, raspon i izvor cijene po m²</small></span></li>
+                <li><b>03</b><span><strong>Ponuda izvođača</strong><small>Provjeri uključuje li cijena materijal, odvoz šute i PDV.</small></span></li>
               </ol>
             </details>
           </aside>
         </div>
-        <div className="wrap cinema-bottom"><span>OD PRVE MJERE DO ZAVRŠETKA</span><span>POMAKNI PREMA DOLJE <b aria-hidden="true">↓</b></span></div>
+        <div className="wrap cinema-bottom"><span>OD PRVE MJERE DO ZAVRŠETKA</span><span>POMAKNI PREMA DOLJE <b aria-hidden="true"><HomeArrow direction="down" /></b></span></div>
       </section>
 
       <div className="wrap">
         <HomeNextStep/>
         <section id="alati" className="home-story home-tools" tabIndex={-1} aria-labelledby="home-tools-title">
-          <div className="home-tools-heading"><div><span className="eyebrow">ALATI ZA RENOVACIJU</span><h2 id="home-tools-title">Odaberi što ti treba.</h2></div><a href="#kako" onClick={()=>revealHomeSection("kako")}>Vidi korake renovacije <span aria-hidden="true">↓</span></a></div>
+          <div className="home-tools-heading"><div><span className="eyebrow">ALATI ZA RENOVACIJU</span><h2 id="home-tools-title">Odaberi što ti treba.</h2></div><a href="#kako" onClick={()=>revealHomeSection("kako")}>Vidi korake renovacije <span aria-hidden="true"><HomeArrow direction="down" /></span></a></div>
           <ul className="home-tools-grid">
-            {renovationTools.map(tool=><li key={tool.id} data-tool={tool.id}><Link className="tool-link" href={tool.href}><span className="tool-mark" aria-hidden="true">{tool.mark}</span><span className="tool-detail"><strong>{tool.label}</strong><span>{tool.note}</span><small>{tool.badge}</small></span><span className="tool-arrow" aria-hidden="true">↗</span></Link></li>)}
+            {renovationTools.map((tool,index)=><li key={tool.id} data-tool={tool.id}><Link className="tool-link" href={tool.href}><span className="tool-mark" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span><span className="tool-detail"><strong>{tool.label}</strong><span>{tool.note}</span><small>{tool.badge}</small></span><span className="tool-arrow" aria-hidden="true"><HomeArrow /></span></Link></li>)}
           </ul>
         </section>
         <section className="home-extras" aria-labelledby="home-extras-title">
@@ -141,12 +139,12 @@ export default function Home() {
             <div className="journey-section home-disclosure-body">
           <p className="journey-intro">Kreni od prvog koraka ili se vrati tamo gdje si stao. Projekt možeš pripremiti prije nego što išta pošalješ.</p>
           <ol className="journey-grid chronological-grid">
-            <li className="journey-card"><span className="journey-no">KORAK 01</span><h3>Pripremi projekt</h3><p>Odaberi prostor, upiši što želiš promijeniti i postavi okvirni budžet.</p><Link className="journey-arrow" href="/novi-projekt">Započni svoj projekt ↗</Link></li>
-            <li className="journey-card"><span className="journey-no">KORAK 02</span><h3>Pošalji upit</h3><p>Pregledaj izvođače po području rada i pošalji pripremljeni opis kad budeš spreman.</p><Link className="journey-arrow" href="/izvodaci">Pronađi izvođača ↗</Link></li>
-            <li className="journey-card"><span className="journey-no">KORAK 03</span><h3>Usporedi i odluči</h3><p>Usporedi ponude po opsegu, cijeni i rokovima. Provjeri što nije uključeno prije odabira.</p><Link className="journey-arrow" href={signedIn?"/dashboard":"/prijava?role=client&next=%2Fdashboard"}>Otvori ponude u projektu ↗</Link></li>
-            <li className="journey-card"><span className="journey-no">KORAK 04</span><h3>Prati radove</h3><p>Vrati se u projekt za dogovorene faze, poruke i pregled onoga što je završeno.</p><Link className="journey-arrow" href={signedIn?"/dashboard":"/prijava?role=client&next=%2Fdashboard"}>Otvori svoj projekt ↗</Link></li>
+            <li className="journey-card"><span className="journey-no">KORAK 01</span><h3>Pripremi projekt</h3><p>Odaberi prostor, upiši što želiš promijeniti i postavi okvirni budžet.</p><Link className="journey-arrow" href="/novi-projekt">Započni svoj projekt <HomeArrow /></Link></li>
+            <li className="journey-card"><span className="journey-no">KORAK 02</span><h3>Pošalji upit</h3><p>Pregledaj izvođače po području rada i pošalji pripremljeni opis kad budeš spreman.</p><Link className="journey-arrow" href="/izvodaci">Pronađi izvođača <HomeArrow /></Link></li>
+            <li className="journey-card"><span className="journey-no">KORAK 03</span><h3>Usporedi i odluči</h3><p>Usporedi ponude po opsegu, cijeni i rokovima. Provjeri što nije uključeno prije odabira.</p><Link className="journey-arrow" href={signedIn?"/dashboard":"/prijava?role=client&next=%2Fdashboard"}>Otvori ponude u projektu <HomeArrow /></Link></li>
+            <li className="journey-card"><span className="journey-no">KORAK 04</span><h3>Prati radove</h3><p>Vrati se u projekt za dogovorene faze, poruke i pregled onoga što je završeno.</p><Link className="journey-arrow" href={signedIn?"/dashboard":"/prijava?role=client&next=%2Fdashboard"}>Otvori svoj projekt <HomeArrow /></Link></li>
           </ol>
-          <div className="journey-side" aria-label="Pomoć pri pripremi projekta"><strong>Još si u prvom koraku?</strong><a href="#inspiracija" onClick={()=>revealHomeSection("inspiracija")}>Pronađi inspiraciju ↓</a><Link href="/kalkulator">Procijeni troškove ↗</Link></div>
+          <div className="journey-side" aria-label="Pomoć pri pripremi projekta"><strong>Još si u prvom koraku?</strong><a href="#inspiracija" onClick={()=>revealHomeSection("inspiracija")}>Pronađi inspiraciju <HomeArrow direction="down" /></a><Link href="/kalkulator">Procijeni troškove <HomeArrow /></Link></div>
 
             </div>
           </details>
@@ -156,7 +154,7 @@ export default function Home() {
           <div className="space-tabs" role="group" aria-label="Odaberi prostor">
             {spaces.map((space, index) => (
               <button key={space.number} type="button" aria-pressed={activeSpace === index} className={activeSpace === index ? "space-tab active" : "space-tab"} onClick={() => setActiveSpace(index)}>
-                <span>{space.number}</span>{space.label}<b>↗</b>
+                <span>{space.number}</span>{space.label}
               </button>
             ))}
           </div>
@@ -169,7 +167,7 @@ export default function Home() {
               <span className="eyebrow">TVOJA SLJEDEĆA IDEJA</span>
               <h3>{["Mjesto za trenutke koji traju.", "Prostor u kojem sve počinje.", "Mali rituali, veliki užitak.", "Dom koji raste s tobom."][activeSpace]}</h3>
               <p>Istraži ideje, složi okvirni budžet i pretvori inspiraciju u konkretan plan.</p>
-              <Link className="text-link" href={spaces[activeSpace].href}>Pogledaj ideje za ovaj prostor <span aria-hidden="true">↗</span></Link>
+              <Link className="text-link" href={spaces[activeSpace].href}>Pogledaj ideje za ovaj prostor <HomeArrow /></Link>
             </div>
           </div>
             </div>
@@ -180,10 +178,10 @@ export default function Home() {
           <div className="contractor-invite-copy">
             <p>Prije izrade ponude vidi što klijent traži, gdje je posao i koji je željeni rok. Ako ti posao odgovara, sastavi ponudu i jasno navedi što ulazi u cijenu.</p>
             <div className="contractor-invite-actions">
-              <Link className="btn" href={signedIn ? "/dashboard" : "/prijava?role=contractor"}>{signedIn ? "Otvori pregled" : "Izradi besplatan profil"} ↗</Link>
-              <Link className="contractor-invite-link" href="/izvodaci">Pogledaj RENOVA izvođače →</Link>
+              <Link className="btn" href={signedIn ? "/dashboard" : "/prijava?role=contractor"}>{signedIn ? "Otvori pregled" : "Izradi besplatan profil"} <HomeArrow /></Link>
+              <Link className="contractor-invite-link" href="/izvodaci">Pogledaj RENOVA izvođače <HomeArrow direction="right" /></Link>
             </div>
-            <p className="contractor-invite-link">Osnovni upiti i ponude ostaju besplatni. <Link href="/pretplata" style={{textDecoration:"underline",textUnderlineOffset:3}}>Paketi i primjer Pro predloška ↗</Link></p>
+            <p className="contractor-invite-link">Osnovni upiti i ponude ostaju besplatni. <Link href="/pretplata" style={{textDecoration:"underline",textUnderlineOffset:3}}>Paketi i primjer Pro predloška <HomeArrow /></Link></p>
           </div>
           <ol className="contractor-invite-points chronological-contractor">
             <li><span aria-hidden="true">01</span><strong>Dovrši profil</strong><small>Dodaj usluge, gradove i fotografije izvedenih radova.</small></li>
@@ -202,21 +200,21 @@ export default function Home() {
               <p>Pogledaj na primjeru kupaonice kako provjeriti obuhvat, PDV i odvoz prije nego što odlučiš. Primjer nije stvarna ponuda.</p>
             </div>
             <div className="home-bathroom-actions">
-              <Link className="btn" href="/pilot/osijek-kupaonica/usporedba">Isprobaj usporedbu ponuda ↗</Link>
-              <Link className="text-link" href="/pilot/osijek-kupaonica">Pripremi opis radova ↗</Link>
+              <Link className="btn" href="/pilot/osijek-kupaonica/usporedba">Isprobaj usporedbu ponuda <HomeArrow /></Link>
+              <Link className="text-link" href="/pilot/osijek-kupaonica">Pripremi opis radova <HomeArrow /></Link>
             </div>
           </aside>
 
         <section className="home-cta" aria-labelledby="home-basic-title">
           <div><span className="eyebrow">BEZ OBVEZE</span><h2 id="home-basic-title">Kreni bez pretplate.</h2><p>Pokretanje projekta, profil izvođača, upiti i osnovne ponude ne traže plaćeni paket.</p></div>
-          <Link className="btn lime" href={signedIn ? "/dashboard" : "/novi-projekt"}>{signedIn ? "Otvori moj pregled" : "Započni renovaciju"} ↗</Link>
+          <Link className="btn lime" href={signedIn ? "/dashboard" : "/novi-projekt"}>{signedIn ? "Otvori moj pregled" : "Započni renovaciju"} <HomeArrow /></Link>
         </section>
-        <footer className="home-footer"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><span>Bolji prostor počinje dobrom idejom.</span><div className="home-footer-links"><Link href="/o-nama">O nama ↗</Link><SocialLinks /></div></footer>
+        <footer className="home-footer"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><span>Bolji prostor počinje dobrom idejom.</span><div className="home-footer-links"><Link href="/o-nama">O nama <HomeArrow /></Link><SocialLinks arrow={<HomeArrow size={14} />} /></div></footer>
       </div>
 
       <style jsx>{`
         .home-modern{overflow:hidden}.mobile-menu-toggle{display:none}
-        .space-tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #dfe6dc;border-bottom:1px solid #dfe6dc}.space-tab{border-radius:0;background:transparent;color:#607067;box-shadow:none;border-right:1px solid #dfe6dc;justify-content:flex-start;gap:11px;padding:17px 15px;font-size:13px}.space-tab:last-child{border:0}.space-tab span{font-size:10px;color:#9aa69c}.space-tab b{margin-left:auto;color:#8da16a}.space-tab.active{background:#eaf0e4;color:#244b37}
+        .space-tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #dfe6dc;border-bottom:1px solid #dfe6dc}.space-tab{border-radius:0;background:transparent;color:#607067;box-shadow:none;border-right:1px solid #dfe6dc;justify-content:flex-start;gap:11px;padding:17px 15px;font-size:13px}.space-tab:last-child{border:0}.space-tab span{font-size:10px;color:#9aa69c}.space-tab.active{background:#eaf0e4;color:#244b37}
         .space-feature{display:grid;grid-template-columns:1.3fr .7fr;gap:clamp(30px,5vw,70px);align-items:center;padding-top:30px}.space-visual{height:420px;position:relative;overflow:hidden;border-radius:24px;background:#d9e2d5}.space-visual-image{position:absolute;inset:0;background-image:url('https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400');background-position:center;background-size:cover}.space-visual-image[data-space="1"]{background-image:url('https://images.pexels.com/photos/2724749/pexels-photo-2724749.jpeg?auto=compress&cs=tinysrgb&w=1400')}.space-visual-image[data-space="2"]{background-image:url('https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=1400&q=85')}.space-visual-image[data-space="3"]{background-image:url('https://images.pexels.com/photos/1642125/pexels-photo-1642125.jpeg?auto=compress&cs=tinysrgb&w=1400')}.space-visual:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,rgba(9,24,17,.65))}.space-visual-caption{position:absolute;z-index:1;bottom:26px;left:28px;color:white;display:grid;gap:8px}.space-visual-caption span{font-size:10px;letter-spacing:2px;font-weight:800;color:#d9f36b}.space-visual-caption strong{font:700 27px Manrope}.space-copy{max-width:380px}.space-copy h3{font:800 clamp(28px,3.2vw,40px)/1.1 Manrope;letter-spacing:-1.6px;margin:17px 0}.space-copy p{color:#405847;line-height:1.6}
         @media(max-width:760px){.mobile-menu-toggle{display:flex;width:44px;height:44px;min-height:44px;padding:10px;flex-direction:column;justify-content:center;gap:5px;border:1px solid #dfe6dc;border-radius:12px;background:#fff;box-shadow:none}.mobile-menu-toggle span{display:block;width:19px;height:2px;background:#234b3b;border-radius:2px}.home-modern .nav{position:relative;z-index:10}.home-modern .navlinks{display:none;position:absolute;top:calc(100% - 2px);left:0;right:0;width:100%;padding:12px;background:#fff;border:1px solid #e1e8df;border-radius:16px;box-shadow:0 18px 40px rgba(24,52,39,.14);flex-direction:column;align-items:stretch;gap:4px;overflow:visible}.home-modern .navlinks.menu-open{display:flex}.home-modern .navlinks a{padding:11px 12px;border-radius:9px}.home-modern .navlinks a:hover{background:#f1f5ed}.home-modern .navlinks .btn{margin-top:5px;justify-content:center}}
 
@@ -306,29 +304,21 @@ export default function Home() {
           font-size:.94rem;font-weight:700;text-decoration:underline;text-underline-offset:4px;
         }
         .home-tools-grid{
-          display:grid;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;
-          padding:0;margin:0;border-block:1px solid var(--rule);
+          display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(32px,5vw,70px);
+          list-style:none;padding:0;margin:0;
         }
-        .home-tools-grid li{display:grid;min-width:0}
-        .home-tools-grid li:nth-child(n+4){border-top:1px solid var(--rule)}
-        .home-tools-grid li:not(:nth-child(3n+1)){border-left:1px solid var(--rule)}
+        .home-tools-grid li{display:grid;min-width:0;border-top:1px solid var(--rule)}
         .home-tools-grid :global(a.tool-link){
-          display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;
-          gap:22px 8px;padding:clamp(18px,2.4vw,32px);color:var(--forest);
+          display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+          gap:clamp(12px,1.8vw,26px);padding:26px 0;color:var(--forest);
         }
-        .tool-mark,.tool-arrow{font-size:1.4rem;line-height:1.2;color:var(--olive)}
-        .tool-arrow{grid-area:1/2}
-        .tool-detail{display:flex;flex-direction:column;grid-column:1/-1;gap:8px}
+        .tool-mark{font:italic 1.35rem/1.3 Georgia,serif;color:var(--olive)}
+        .tool-arrow{padding-top:5px;color:var(--olive)}
+        .tool-detail{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
         .tool-detail>strong{font:800 clamp(1.21rem,1.8vw,1.5rem)/1.2 Manrope,Arial,sans-serif;letter-spacing:-.035em}
-        .tool-detail>span{font-size:.96rem;line-height:1.5;color:#405847}
-        .tool-detail>small{margin-top:auto;padding-top:12px;font-size:.8rem;font-weight:700;color:var(--olive)}
-        .home-tools-grid :global(a.tool-link:hover){background:#eaf0e3}
-        .home-tools-grid li[data-tool="calculator"] :global(a.tool-link){background:var(--forest);color:#fff}
-        .home-tools-grid li[data-tool="calculator"] :global(a.tool-link:hover){background:#27563e}
-        .home-tools-grid li[data-tool="calculator"] .tool-detail>span{color:#f3f5ea}
-        .home-tools-grid li[data-tool="calculator"] .tool-mark,
-        .home-tools-grid li[data-tool="calculator"] .tool-arrow,
-        .home-tools-grid li[data-tool="calculator"] .tool-detail>small{color:#dceba9}
+        .tool-detail>span{font-size:.96rem;line-height:1.5;color:#405847;max-width:43ch}
+        .tool-detail>small{font-size:.82rem;font-weight:600;color:var(--olive)}
+        .home-tools-grid :global(a.tool-link:hover) strong{text-decoration:underline;text-underline-offset:4px}
         .home-tools-grid :global(a.tool-link:focus-visible){position:relative;z-index:1}
 
         .home-extras{margin-block:var(--space)}
@@ -373,7 +363,7 @@ export default function Home() {
         .home-extras .space-tab,.home-extras .space-tab:hover{
           min-height:48px;color:var(--forest);transform:none;box-shadow:none;transition:none;font-size:.94rem;
         }
-        .home-extras .space-tab span,.home-extras .space-tab b{color:inherit}
+        .home-extras .space-tab span{color:inherit}
         .home-extras .space-tab:hover{background:#e9efe2}
         .home-extras .space-tab.active{background:var(--forest);color:#fff}
         .home-disclosure .space-visual{height:clamp(210px,30vw,368px);border-radius:4px}
@@ -382,38 +372,27 @@ export default function Home() {
           display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:center;
           gap:24px clamp(24px,5vw,64px);padding:clamp(26px,4vw,54px);
         }
-        .home-bathroom-proof{background:#f6f5ea;border-top:1px solid var(--rule)}
+        .home-bathroom-proof{padding:0 0 var(--space)}
         .home-bathroom-proof h3{margin:12px 0;font:italic 400 clamp(1.9rem,3vw,2.6rem)/1.1 "Times New Roman",Georgia,serif;letter-spacing:-.04em}
         .home-bathroom-actions{display:grid;justify-items:start;gap:6px}
         .home-extras :global(a.btn),.home-bathroom-proof :global(a.btn),.home-cta :global(a.btn){
           background:var(--forest);color:#fff;box-shadow:none;transform:none;min-height:48px;
-          padding:14px 20px;border-radius:5px;line-height:1.35;text-align:center;
+          padding:14px 20px;border-radius:5px;line-height:1.35;text-align:center;gap:12px;
         }
         .home-extras :global(a.btn:hover),.home-bathroom-proof :global(a.btn:hover){background:#295640}
         .home-cta{position:relative;background:#173f30;color:white;padding-bottom:clamp(42px,5vw,64px)}
-        .home-cta:after{
-          content:"";position:absolute;inset:auto 4% 0;height:12px;opacity:.45;
-          background:repeating-linear-gradient(90deg,#dceba9 0 1px,transparent 1px 60px),
-            repeating-linear-gradient(90deg,#dceba9 0 1px,transparent 1px 12px) bottom/100% 5px no-repeat;
-        }
         .home-cta .eyebrow{color:#dceba9}
         .home-cta p{margin-top:14px;color:#f1f4e8}
         .home-cta :global(a.btn.lime){background:#dceba9;color:var(--forest)}
         .home-cta :global(a.btn.lime:hover){background:#ecf8c1}
         .home-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-block:32px;font-size:.93rem}
         .home-footer-links{display:flex;align-items:center;flex-wrap:wrap;gap:0 16px}
-        .home-footer-links :global(a){font-weight:700;min-height:44px;display:inline-flex;align-items:center}
+        .home-footer-links :global(a){gap:6px;font-weight:700;min-height:44px;display:inline-flex;align-items:center}
         .home-story:focus-visible,.home-story :global(a:focus-visible),.home-story button:focus-visible,
         .home-disclosure summary:focus-visible,.home-bathroom-proof :global(a:focus-visible),.home-footer :global(a:focus-visible){
           outline:3px solid #185c3e;outline-offset:3px;
         }
         .home-cta :global(a:focus-visible){outline:3px solid white;outline-offset:4px}
-        @media(min-width:641px) and (max-width:960px){
-          .home-tools-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-          .home-tools-grid li:not(:nth-child(3n+1)){border-left:none}
-          .home-tools-grid li:nth-child(2n){border-left:1px solid var(--rule)}
-          .home-tools-grid li:nth-child(n+3){border-top:1px solid var(--rule)}
-        }
         @media(max-width:1000px){
           .chronological-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
           .space-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -430,24 +409,19 @@ export default function Home() {
         }
         @media(max-width:640px){
           .home-tools-grid,.chronological-grid{grid-template-columns:minmax(0,1fr)}
-          .home-tools-grid li:not(:nth-child(3n+1)){border-left:none}
-          .home-tools-grid li+li{border-top:1px solid var(--rule)}
-          .home-tools-grid :global(a.tool-link){grid-template-columns:23px minmax(0,1fr) auto;grid-template-rows:auto;gap:12px;padding:20px 4px}
-          .home-tools-grid li[data-tool="calculator"] :global(a.tool-link){padding-inline:12px}
-          .tool-mark,.tool-arrow{font-size:1.16rem}
-          .tool-arrow{grid-area:auto}
-          .tool-detail{grid-column:auto;gap:5px}
-          .tool-detail>small{padding-top:2px}
+          .home-tools-grid :global(a.tool-link){padding:21px 0}
+          .tool-mark{font-size:1.12rem}
+          .tool-detail{gap:6px}
           .tool-detail>span{font-size:.93rem}
           .journey-side strong{width:100%}
           .home-extras .space-tab{font-size:.85rem;padding:12px 8px;gap:6px}
-          .space-tab b{display:none}
           .space-visual-caption{left:14px;bottom:14px}
           .space-visual-caption strong{font-size:1.35rem}
-          .home-bathroom-proof,.home-cta{padding-inline:18px;gap:18px}
+          .home-cta{padding-inline:18px;gap:18px}
+          .home-bathroom-proof{gap:14px}
         }
         @media(prefers-reduced-motion:no-preference){
-          .home-tools-grid :global(a.tool-link),.home-disclosure-icon,.home-extras .space-tab{transition:background-color .16s,color .16s}
+          .home-disclosure-icon,.home-extras .space-tab{transition:background-color .16s,color .16s}
           .tool-arrow{transition:transform .16s ease}
           .home-tools-grid :global(a.tool-link:hover) .tool-arrow{transform:translate(2px,-2px)}
         }
@@ -515,7 +489,7 @@ export default function Home() {
           color:#3e5549;max-width:44ch;margin:0;
           font-size:clamp(1rem,1.4vw,1.18rem);line-height:1.55;text-wrap:pretty;
         }
-        .hero-entry{display:flex;align-items:center;flex-wrap:wrap;gap:12px clamp(16px,2.4vw,32px);margin-top:30px}
+        .hero-entry{display:flex;align-items:center;flex-wrap:wrap;gap:0 clamp(16px,2.4vw,32px);margin-top:30px}
         .hero-entry > :global(a.hero-entry-card){
           display:inline-flex;align-items:center;justify-content:space-between;gap:16px;
           color:inherit;font-weight:700;min-height:60px;
@@ -528,17 +502,21 @@ export default function Home() {
         .hero-entry strong{font-size:clamp(.93rem,1.25vw,1.06rem);line-height:1.25}
         .hero-entry > :global(a) > span:last-child{font-size:1.38rem;line-height:1}
         .hero-entry > :global(a.hero-entry-primary) small,.hero-entry > :global(a.hero-entry-primary) > span:last-child{color:#dceba9}
-        .hero-entry-budget{display:flex;flex-wrap:wrap;gap:0 clamp(12px,1.7vw,23px);margin-top:10px}
-        .hero-entry-budget > :global(a){
-          display:inline-flex;align-items:center;gap:5px;min-height:44px;
-          font-size:.875rem;font-weight:600;color:#354f40;
+        .hero-entry-budget{
+          display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(18px,3vw,42px);
+          flex:0 0 100%;width:100%;margin-top:24px;max-width:34rem;
         }
-        .hero-entry-budget span{color:#52683d}
+        .hero-entry-budget > :global(a){
+          display:flex;align-items:center;justify-content:space-between;gap:8px;
+          min-height:52px;padding:10px 0;border-top:1px solid #b8c3af;
+          color:#224635;font:700 1rem/1.35 Manrope,Arial,sans-serif;letter-spacing:-.025em;
+        }
+        .hero-entry-budget :global(svg){color:#52683d}
         .hero-entry > :global(a.hero-entry-primary:hover){background:#28563f}
-        .hero-entry > :global(a.hero-entry-secondary:hover) strong,.hero-entry-budget > :global(a:hover),
-        .editorial-plan summary:hover strong{text-decoration:underline;text-underline-offset:4px}
+        .hero-entry-budget > :global(a:hover),.editorial-plan summary:hover strong{text-decoration:underline;text-underline-offset:4px}
         .cinema-hero :global(a:focus-visible),.editorial-plan summary:focus-visible,
         .home-modern .nav :global(:focus-visible){outline:3px solid #245e43;outline-offset:4px}
+        .editorial-plan{align-self:center}
         .plan-cover{margin:0;font:inherit;color:inherit;letter-spacing:inherit}
         .plan-drawing{display:block;width:100%;height:auto;margin:0 auto 12px}
         .editorial-plan summary{display:block;list-style:none;cursor:pointer}
@@ -574,8 +552,7 @@ export default function Home() {
         @media(max-width:1000px){
           .hero-entry > :global(a.hero-entry-card){gap:10px}
           .hero-entry > :global(a.hero-entry-primary){padding-inline:15px}
-          .hero-entry-budget{gap:0 12px}
-          .hero-entry-budget > :global(a){font-size:.8rem}
+          .hero-entry-budget > :global(a){font-size:.91rem}
         }
         @media(max-width:800px){
           .editorial-grid{grid-template-columns:1fr;max-width:580px;padding-block:32px 24px;row-gap:16px}
@@ -583,23 +560,23 @@ export default function Home() {
           .editorial-copy h1{font-size:clamp(2.4rem,12.7vw,4.5rem);margin:18px 0}
           .editorial-copy p{font-size:1rem}
           .hero-entry{margin-top:22px}
-          .hero-entry-budget{margin-top:6px}
-          .editorial-plan .plan-cover{display:grid;grid-template-columns:39% minmax(0,1fr);align-items:center;gap:4%;border-top:1px solid #c3ccb7;padding-top:15px}
-          .plan-drawing{margin:0}
-          .plan-caption{border:none;margin:0}
+          .hero-entry-budget{margin-top:20px}
+          .hero-entry-budget > :global(a){font-size:1rem;min-height:48px}
+          .editorial-plan .plan-cover{display:flex;flex-direction:column-reverse}
+          .plan-drawing{width:min(100%,380px);margin:10px auto 0}
+          .plan-caption{margin:0;padding-block:19px;border-bottom:0}
+          .editorial-plan summary strong{font:italic 400 clamp(1.62rem,7vw,2.1rem)/1.14 "Times New Roman",Georgia,serif;letter-spacing:-.035em}
           .editorial-plan ol{margin:12px 0 0;border-top:1px solid #b5c1ad}
-          .editorial-plan summary strong{font-size:1rem}
           .cinema-bottom{display:none}
         }
         @media(max-width:520px){
           .hero-entry{display:grid;grid-template-columns:1fr}
           .hero-entry > :global(a.hero-entry-card){padding:12px 17px}
-          .hero-entry > :global(a.hero-entry-secondary){padding:6px 0;min-height:44px;justify-content:flex-start;gap:12px}
-          .hero-entry > :global(a.hero-entry-secondary) > span:first-child{display:flex;align-items:center;gap:10px}
-          .hero-entry > :global(a.hero-entry-secondary) small{margin:0}
           .hero-entry strong{font-size:1rem}
-          .hero-entry-budget{justify-content:space-between;gap:0 8px;margin-top:0}
-          .hero-entry-budget > :global(a){font-size:clamp(.75rem,3.35vw,.85rem);gap:3px}
+          .hero-entry-budget{grid-template-columns:1fr;margin-top:14px}
+          .hero-entry-budget > :global(a:first-child){border-top:0}
+          .editorial-grid{row-gap:0}
+          .plan-caption{padding:24px 0 4px}
         }
 
       `}</style>

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import HomeArrow from "./home-arrow";
 import {useState} from "react";
 
 const steps=[
@@ -17,7 +18,7 @@ export default function HomeNextStep(){
    <div role="group" aria-label="Faza renovacije">{steps.map((item,index)=><button type="button" key={item.label} aria-controls="compass-result" aria-pressed={active===index} onClick={()=>setActive(index)}>{item.label}</button>)}</div>
   </div>
   <div id="compass-result" className="compass-result" aria-live="polite">
-   <div key={active} className="compass-answer"><h3>{step.title}</h3><p>{step.text}</p><Link className="compass-link" href={step.href}>{step.cta}<span aria-hidden="true"> ↗</span></Link></div>
+   <div key={active} className="compass-answer"><h3>{step.title}</h3><p>{step.text}</p><Link className="compass-link" href={step.href}>{step.cta}<HomeArrow /></Link></div>
   </div>
   <style jsx>{`
    .project-compass{
@@ -29,14 +30,14 @@ export default function HomeNextStep(){
      margin:0 0 26px;color:inherit;letter-spacing:-.05em;
      font:800 clamp(1.9rem,3.45vw,2.85rem)/1.12 Manrope,Arial,sans-serif;
    }
-   .compass-choices [role=group]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid #acbdac}
+   .compass-choices [role=group]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid #acbdac}
    .compass-choices button{
      padding:12px 5px;min-height:52px;background:none;color:#365242;box-shadow:none;
      font-size:clamp(.84rem,1.35vw,1rem);border-radius:0;transform:none;transition:none;
    }
    .compass-choices button:hover{background:#edf1e5;box-shadow:none;transform:none}
-   .compass-choices button[aria-pressed=true]{background:#173f30;color:white}
-   .compass-result{padding:clamp(22px,3vw,40px);min-height:220px;display:grid;align-items:center;background:#e9efe2}
+   .compass-choices button[aria-pressed=true]{color:#173f30;box-shadow:inset 0 -3px #173f30}
+   .compass-result{padding:clamp(22px,3vw,40px);min-height:220px;display:grid;align-items:center;border-left:1px solid #bac8b9}
    .compass-answer h3{
      margin:0;color:inherit;font:italic 400 clamp(1.8rem,3vw,2.6rem)/1.07 "Times New Roman",Georgia,serif;
      letter-spacing:-.04em;text-wrap:balance;
@@ -47,7 +48,7 @@ export default function HomeNextStep(){
    @media(max-width:800px){
      .project-compass{grid-template-columns:1fr;gap:0}
      .compass-choices h2{margin-bottom:18px}
-     .compass-result{min-height:212px;padding:22px 16px}
+     .compass-result{min-height:0;padding:26px 0 0;border:0}
      .compass-choices button{font-size:clamp(.8rem,3.6vw,.96rem);padding-inline:3px}
    }
    @media(prefers-reduced-motion:no-preference){

@@ -9,13 +9,13 @@ const socials = [
   {label: "Facebook", href: "https://www.facebook.com/1478390255366347"},
 ] as const;
 
-export function SocialLinks() {
+export function SocialLinks({ arrow = "↗" }: { arrow?: React.ReactNode } = {}) {
   return (
     <nav aria-label="RENOVA na društvenim mrežama" className={styles.links}>
       {socials.map(({label, href}) => (
         <a key={label} href={href} target="_blank" rel="noopener noreferrer"
           aria-label={`RENOVA na mreži ${label} (otvara se u novoj kartici)`}>
-          {label} <span aria-hidden="true">↗</span>
+          {label} <span aria-hidden="true">{arrow}</span>
         </a>
       ))}
     </nav>
