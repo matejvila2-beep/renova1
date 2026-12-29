@@ -133,6 +133,29 @@ export default function Home() {
       <div className="wrap">
         <HomeNextStep/>
           <aside className="home-bathroom-proof" aria-labelledby="home-bathroom-title">
+            <div className="offer-editorial-art" aria-hidden="true">
+              <span>Troškovnik.</span>
+              <svg viewBox="0 0 360 224" fill="none" focusable="false" xmlns="http://www.w3.org/2000/svg">
+                <path d="M75 186c29-6 146-8 201 1 11 2 14 6 0 9-45 8-156 10-200 3-24-4-23-9-1-13Z" fill="#192d22" opacity=".16"/>
+                <g transform="translate(95 26) rotate(-12 68 84)">
+                  <rect x="3" y="5" width="137" height="166" fill="#213a2b" opacity=".18"/>
+                  <rect width="137" height="166" rx="2" fill="#2a4736"/>
+                  <path d="M16 17h105M16 148h105M16 27h66M16 111h105M16 123h105M16 135h74" stroke="#92aa89" stroke-width="1"/>
+                  <path d="M28 52h71v41H28zM50 52v41M50 75h49M74 75v18M36 58h9v16h-9zM78 80h14v8H78z" stroke="#edf0d8" stroke-width="1.1"/>
+                  <path d="M23 51h-5v42h5M28 99v5h71v-5M60 102h10" stroke="#adc2a1"/>
+                </g>
+                <g transform="translate(156 29) rotate(10 68 84)">
+                  <rect x="3" y="5" width="137" height="166" fill="#1e3024" opacity=".18"/>
+                  <rect width="137" height="166" rx="2" fill="#fbf8eb" stroke="#879282"/>
+                  <path d="M16 18h105M16 147h105M16 72h105M16 91h105M16 110h105M16 129h105" stroke="#afb8a6"/>
+                  <path d="M16 35h46m-46 9h66" stroke="#2b4838" stroke-width="2.4"/>
+                  <path d="M16 62h40m-40 19h53m-53 19h45m-45 19h50m19 18h26" stroke="#586b54" stroke-width="1.4"/>
+                  <path d="M98 61l4 4 8-9m-12 25 4 4 8-9m-12 44 4 4 8-9" stroke="#2a5940" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="104" cy="99" r="7" stroke="#9e5539" stroke-width="1.4"/>
+                  <path d="M104 95v4m0 3v.4" stroke="#9e5539" stroke-width="1.4" stroke-linecap="round"/>
+                </g>
+              </svg>
+            </div>
             <div>
               <span className="eyebrow">IZMIŠLJENI PRIMJER · KUPAONICA</span>
               <h3 id="home-bathroom-title">Tko montira sanitarije?</h3>
@@ -385,7 +408,21 @@ export default function Home() {
           display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:center;
           gap:24px clamp(24px,5vw,64px);padding:clamp(26px,4vw,54px);
         }
-        .home-bathroom-proof{padding:32px 0;border-bottom:1px solid var(--rule)}
+        .home-bathroom-proof{padding:32px 0 48px;border-bottom:1px solid var(--rule)}
+        .offer-editorial-art{
+          grid-column:1/-1;position:relative;display:grid;place-items:center;isolation:isolate;
+          min-width:0;min-height:clamp(208px,37vw,488px);overflow:hidden;container-type:inline-size;
+          background:#e9ecdb;border-block:1px solid #d6ddc9;
+        }
+        .offer-editorial-art>span{
+          grid-area:1/1;white-space:nowrap;line-height:.88;letter-spacing:-.09em;
+          font:italic 400 clamp(44px,14.4cqw,180px)/.88 Georgia,serif;
+          letter-spacing:-.09em;color:#527158;user-select:none;transform:translateY(-8px);
+        }
+        .offer-editorial-art>svg{
+          grid-area:1/1;z-index:1;width:clamp(232px,42%,528px);max-width:84%;height:auto;
+          transform:translateY(16px);
+        }
         .home-bathroom-proof h3{margin:12px 0;font:italic 400 clamp(1.9rem,3vw,2.6rem)/1.1 "Times New Roman",Georgia,serif;letter-spacing:-.04em}
         .home-bathroom-actions{display:grid;justify-items:start;gap:6px}
         .home-extras :global(a.btn),.home-bathroom-proof :global(a.btn),.home-cta :global(a.btn){
