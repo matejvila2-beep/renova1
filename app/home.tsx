@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import HomeArrow from "./home-arrow";
 import HomeNextStep from "./home-next-step";
 import {SocialLinks} from "./social-links";
@@ -84,42 +85,47 @@ export default function Home() {
       </div>
 
       <section className="cinema-hero" aria-labelledby="glavni-sadrzaj">
-        <div className="wrap editorial-grid">
-          <div className="editorial-copy">
-            <div className="cinema-kicker"><span aria-hidden="true" /> PLAN RENOVACIJE</div>
-            <h1 id="glavni-sadrzaj" tabIndex={-1}>Prvo isplaniraj radove.<br /><em>Onda zovi majstora.</em></h1>
-            <p>Provjeri raspon cijena po gradu i složi što ulazi u radove. Korisno i ako već imaš svog majstora.</p>
-            <div className="hero-entry" aria-label="Odaberi kako želiš krenuti">
-              <Link className="hero-entry-card hero-entry-primary" href="/kalkulator">
-                <span><small>BEZ PRIJAVE</small><strong>Otvori kalkulator</strong></span>
-                <span aria-hidden="true"><HomeArrow size={20} /></span>
-              </Link>
-              <div className="hero-entry-budget">
-                <Link href="/novi-projekt" aria-label="Za klijente: Započni renovaciju">Započni renovaciju <HomeArrow /></Link>
-                <Link href="/pilot/osijek-kupaonica/usporedba">Usporedi ponude <HomeArrow /></Link>
-                <Link href="/radim-sam">Radim sam <HomeArrow /></Link>
-                <a href="#za-izvodace" onClick={()=>revealHomeSection("za-izvodace")}>Za izvođače <HomeArrow direction="down" /></a>
+        <div className="hero-entry">
+          <div className="hero-scene">
+            <Image src="/renova-kupaonica-hero.png" alt="" fill preload sizes="100vw" className="hero-photo" />
+            <div className="wrap">
+              <div className="editorial-copy">
+                <div className="cinema-kicker"><span aria-hidden="true" /> PLAN RENOVACIJE</div>
+                <h1 id="glavni-sadrzaj" tabIndex={-1}>Prvo isplaniraj radove.<br /><em>Onda zovi majstora.</em></h1>
+                <p>Provjeri raspon cijena po gradu i složi što ulazi u radove. Korisno i ako već imaš svog majstora.</p>
+                <Link className="hero-entry-card hero-entry-primary" href="/kalkulator">
+                  <span><small>BEZ PRIJAVE</small><strong>Otvori kalkulator</strong></span>
+                  <span aria-hidden="true"><HomeArrow size={20} /></span>
+                </Link>
               </div>
             </div>
           </div>
-          <aside className="editorial-plan" aria-labelledby="renova-example-title">
-            <details>
-              <summary aria-labelledby="renova-example-label renova-example-title">
-                <h2 className="plan-cover" aria-labelledby="renova-example-title">
-                  <img className="plan-drawing" src="/renova-kupaonica.svg" width="620" height="540" alt="" />
-                  <span className="plan-caption">
-                    <span><small id="renova-example-label">OGLEDNI PLAN</small><strong id="renova-example-title">Renovacija kupaonice</strong></span>
-                    <span className="plan-toggle" aria-hidden="true" />
-                  </span>
-                </h2>
-              </summary>
-              <ol>
-                <li><b>01</b><span><strong>Opseg radova</strong><small>Zamjena pločica i hidroizolacija tuša</small></span></li>
-                <li><b>02</b><span><strong>Procjena budžeta</strong><small>Površina poda i zidova, raspon i izvor cijene po m²</small></span></li>
-                <li><b>03</b><span><strong>Ponuda izvođača</strong><small>Provjeri uključuje li cijena materijal, odvoz šute i PDV.</small></span></li>
-              </ol>
-            </details>
-          </aside>
+          <div className="wrap editorial-grid">
+            <div className="hero-entry-budget" aria-label="Odaberi kako želiš krenuti">
+              <Link href="/novi-projekt" aria-label="Za klijente: Započni renovaciju">Započni renovaciju <HomeArrow /></Link>
+              <Link href="/pilot/osijek-kupaonica/usporedba">Usporedi ponude <HomeArrow /></Link>
+              <Link href="/radim-sam">Radim sam <HomeArrow /></Link>
+              <a href="#za-izvodace" onClick={()=>revealHomeSection("za-izvodace")}>Za izvođače <HomeArrow direction="down" /></a>
+            </div>
+            <aside className="editorial-plan" aria-labelledby="renova-example-title">
+              <details>
+                <summary aria-labelledby="renova-example-label renova-example-title">
+                  <h2 className="plan-cover" aria-labelledby="renova-example-title">
+                    <img className="plan-drawing" src="/renova-kupaonica.svg" width="620" height="540" alt="" />
+                    <span className="plan-caption">
+                      <span><small id="renova-example-label">OGLEDNI PLAN</small><strong id="renova-example-title">Renovacija kupaonice</strong></span>
+                      <span className="plan-toggle" aria-hidden="true" />
+                    </span>
+                  </h2>
+                </summary>
+                <ol>
+                  <li><b>01</b><span><strong>Opseg radova</strong><small>Zamjena pločica i hidroizolacija tuša</small></span></li>
+                  <li><b>02</b><span><strong>Procjena budžeta</strong><small>Površina poda i zidova, raspon i izvor cijene po m²</small></span></li>
+                  <li><b>03</b><span><strong>Ponuda izvođača</strong><small>Provjeri uključuje li cijena materijal, odvoz šute i PDV.</small></span></li>
+                </ol>
+              </details>
+            </aside>
+          </div>
         </div>
         <div className="wrap cinema-bottom"><span>OD PRVE MJERE DO ZAVRŠETKA</span><span>POMAKNI PREMA DOLJE <b aria-hidden="true"><HomeArrow direction="down" /></b></span></div>
       </section>
@@ -449,136 +455,142 @@ export default function Home() {
           .home-modern .navlinks > :global(a.mobile-menu-account){padding-inline:13px;margin-left:4px}
         }
         .cinema-hero{
-          color:#183e30;
-          background:#f6f5ea;
-          border-block:1px solid #d5dacb;
+          --ink:#173f30;--leaf:#405d3a;--line:#bbc5b0;--linen:#f6f5ea;
+          color:var(--ink);background:var(--linen);border-bottom:1px solid var(--line);
         }
-        .editorial-grid{
-          display:grid;
-          grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);
-          column-gap:4%;
-          padding-block:clamp(38px,5vw,76px) clamp(30px,4vw,58px);
+        .hero-scene{position:relative;isolation:isolate;background:var(--linen)}
+        .hero-scene :global(.hero-photo){object-fit:cover;object-position:50% 52%;z-index:-2}
+        .hero-scene::before{
+          content:"";position:absolute;inset:0;z-index:-1;
+          background:linear-gradient(90deg,rgba(248,246,233,.94),rgba(248,246,233,.8) 45%,transparent 58%);
         }
-        .editorial-copy{padding-top:clamp(0px,1vw,16px)}
-        .cinema-kicker,.cinema-bottom,.hero-entry small,.editorial-plan summary small{
-          font:700 .69rem/1.35 "DM Sans",sans-serif;
-          letter-spacing:.14em;
+        .hero-scene .wrap{
+          display:grid;align-items:center;
+          min-height:clamp(544px,46vw,736px);padding-block:64px;
         }
-        .cinema-kicker{display:flex;align-items:center;gap:12px}
-        .cinema-kicker span{position:relative;width:38px;height:1px;background:currentColor}
+        .editorial-copy{max-width:48%}
+        .cinema-kicker,.cinema-bottom,.editorial-copy small,.editorial-plan summary small{
+          font:700 .69rem/16px "DM Sans",sans-serif;letter-spacing:.14em;
+        }
+        .cinema-kicker{display:flex;align-items:center;gap:16px}
+        .cinema-kicker span{position:relative;width:40px;height:1px;background:currentColor}
         .cinema-kicker span:before,.cinema-kicker span:after{
           content:"";position:absolute;top:-5px;height:11px;width:2px;background:currentColor;transform:skew(-32deg)
         }
         .cinema-kicker span:before{left:5px}
         .cinema-kicker span:after{right:5px}
         .editorial-copy h1{
-          margin:clamp(20px,2vw,32px) 0 22px;
-          color:inherit;
-          font:800 clamp(3rem,6.35vw,5.25rem)/1.02 Manrope,Arial,sans-serif;
-          letter-spacing:-.068em;
-          overflow-wrap:break-word;
+          margin:24px 0;color:inherit;font:800 clamp(3rem,5.85vw,5rem)/1.02 Manrope,Arial,sans-serif;
+          letter-spacing:-.064em;overflow-wrap:break-word;
         }
         .editorial-copy h1 em{
-          display:inline-block;
-          margin-top:.12em;
-          font:italic 400 .765em/1.06 "Times New Roman",Georgia,serif;
-          letter-spacing:-.047em;
-          color:#52683d;
+          display:inline-block;margin-top:8px;color:var(--leaf);
+          font:italic 400 .78em/1.06 "Times New Roman",Georgia,serif;letter-spacing:-.046em;
         }
         .editorial-copy p{
-          color:#3e5549;max-width:44ch;margin:0;
-          font-size:clamp(1rem,1.4vw,1.18rem);line-height:1.55;text-wrap:pretty;
+          color:#294739;max-width:40ch;margin:0;font-size:1.125rem;line-height:1.55;text-wrap:pretty;
         }
-        .hero-entry{display:flex;align-items:center;flex-wrap:wrap;gap:0 clamp(16px,2.4vw,32px);margin-top:30px}
-        .hero-entry > :global(a.hero-entry-card){
-          display:inline-flex;align-items:center;justify-content:space-between;gap:16px;
-          color:inherit;font-weight:700;min-height:60px;
+        .editorial-copy :global(a.hero-entry-primary){
+          display:inline-flex;align-items:center;justify-content:space-between;gap:48px;
+          min-height:64px;margin-top:32px;background:var(--ink);color:white;
+          padding:8px 24px;border-radius:6px;
         }
-        .hero-entry > :global(a.hero-entry-primary){
-          background:#173f30;color:#fff;padding:14px 22px;border-radius:6px;gap:clamp(20px,3vw,44px);
+        .editorial-copy small,.editorial-copy strong{display:block}
+        .editorial-copy small{font-size:.625rem;letter-spacing:.12em}
+        .editorial-copy strong{font:800 1.0625rem/24px Manrope,Arial,sans-serif;letter-spacing:-.02em}
+        .editorial-copy :global(a) > span:last-child{display:inline-flex}
+        .editorial-copy small,.editorial-copy :global(a) > span:last-child{color:#dceba9}
+        .editorial-copy :global(a.hero-entry-primary:hover){background:#28563f}
+        .editorial-grid{
+          display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start;
+          gap:64px;padding-block:32px;
         }
-        .hero-entry small,.hero-entry strong{display:block}
-        .hero-entry small{font-size:.61rem;letter-spacing:.11em;margin-bottom:3px;color:#51654e}
-        .hero-entry strong{font-size:clamp(.93rem,1.25vw,1.06rem);line-height:1.25}
-        .hero-entry > :global(a) > span:last-child{font-size:1.38rem;line-height:1}
-        .hero-entry > :global(a.hero-entry-primary) small,.hero-entry > :global(a.hero-entry-primary) > span:last-child{color:#dceba9}
-        .hero-entry-budget{
-          display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(18px,3vw,42px);
-          flex:0 0 100%;width:100%;margin-top:24px;max-width:34rem;
-        }
+        .hero-entry-budget{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
         .hero-entry-budget > :global(a){
           display:flex;align-items:center;justify-content:space-between;gap:8px;
-          min-height:52px;padding:10px 0;border-top:1px solid #b8c3af;
+          min-height:56px;padding:8px 0;border-bottom:1px solid var(--line);
           color:#224635;font:700 1rem/1.35 Manrope,Arial,sans-serif;letter-spacing:-.025em;
         }
-        .hero-entry-budget :global(svg){color:#52683d}
-        .hero-entry > :global(a.hero-entry-primary:hover){background:#28563f}
+        .hero-entry-budget :global(svg){color:var(--leaf)}
         .hero-entry-budget > :global(a:hover),.editorial-plan summary:hover strong{text-decoration:underline;text-underline-offset:4px}
         .cinema-hero :global(a:focus-visible),.editorial-plan summary:focus-visible,
         .home-modern .nav :global(:focus-visible){outline:3px solid #245e43;outline-offset:4px}
-        .editorial-plan{align-self:center}
-        .plan-cover{margin:0;font:inherit;color:inherit;letter-spacing:inherit}
-        .plan-drawing{display:block;width:100%;height:auto;margin:0 auto 12px}
-        .editorial-plan summary{display:block;list-style:none;cursor:pointer}
-        .plan-caption{
-          display:flex;align-items:center;justify-content:space-between;gap:10px;
-          padding:13px 0;margin-inline:5%;border-block:1px solid #b5c1ad;
+        .plan-cover{
+          display:flex;align-items:center;gap:24px;min-height:112px;
+          margin:0;font:inherit;color:inherit;letter-spacing:inherit;
         }
+        .plan-drawing{display:block;width:128px;height:auto}
+        .editorial-plan summary{display:block;list-style:none;cursor:pointer}
+        .plan-caption{flex:1;display:flex;align-items:center;justify-content:space-between;gap:16px}
         .editorial-plan summary::-webkit-details-marker{display:none}
-        .editorial-plan summary small{color:#52683d;font-size:.62rem;display:block;margin-bottom:3px}
-        .editorial-plan summary strong{font:700 1.1rem/1.3 Manrope,Arial,sans-serif;letter-spacing:-.03em}
-        .plan-toggle{display:grid;place-items:center;flex:0 0 32px;height:32px;border:1px solid #84967a;border-radius:50%}
-        .plan-toggle:before,.plan-toggle:after{content:"";grid-area:1/1;width:13px;height:1.5px;background:currentColor}
+        .editorial-plan summary small{color:var(--leaf);display:block}
+        .editorial-plan summary strong{font:italic 400 clamp(1.45rem,2.2vw,2rem)/1.1 "Times New Roman",Georgia,serif;letter-spacing:-.035em}
+        .plan-toggle{display:grid;place-items:center;flex:0 0 48px;height:48px;border:1px solid #84967a;border-radius:50%}
+        .plan-toggle:before,.plan-toggle:after{content:"";grid-area:1/1;width:16px;height:1.5px;background:currentColor}
         .plan-toggle:after{transform:rotate(90deg)}
         .editorial-plan details[open] .plan-toggle:after{display:none}
-        .editorial-plan ol{list-style:none;padding:0;margin:0 5%}
-        .editorial-plan li{border-top:1px solid #cdd3c1;display:flex;gap:14px;padding:12px 0}
-        .editorial-plan li:first-child{border:0}
-        .editorial-plan li b{font-size:.78rem;color:#52683d;padding-top:3px}
-        .editorial-plan li small{display:block;margin-top:3px;line-height:1.4}
+        .editorial-plan ol{list-style:none;padding:0;margin:16px 0 0}
+        .editorial-plan li{border-top:1px solid var(--line);display:flex;gap:16px;padding:16px 0}
+        .editorial-plan li b{font-size:.875rem;color:var(--leaf)}
+        .editorial-plan li small{display:block;margin-top:4px;line-height:1.4}
         .cinema-bottom{
-          display:flex;align-items:center;justify-content:space-between;border-top:1px solid #ccd3bf;
-          color:#52634f;font-size:.62rem;padding-block:16px;
+          display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);
+          color:var(--leaf);font-size:.625rem;padding-block:16px;
         }
         .cinema-bottom b{font-size:1rem;margin-left:8px}
-        @media(prefers-reduced-motion:no-preference){
-          .hero-entry > :global(a.hero-entry-primary){transition:background-color .18s ease}
-          .hero-entry > :global(a) > span:last-child{transition:transform .18s ease}
-          .hero-entry > :global(a:hover) > span:last-child{transform:translate(2px,-2px)}
-        }
-        @media(prefers-reduced-motion:reduce){
-          .home-modern .nav :global(a),.home-modern .nav button{transition:none!important;transform:none!important}
-        }
         @media(max-width:1000px){
-          .hero-entry > :global(a.hero-entry-card){gap:10px}
-          .hero-entry > :global(a.hero-entry-primary){padding-inline:15px}
-          .hero-entry-budget > :global(a){font-size:.91rem}
+          .editorial-grid{gap:32px}
+          .hero-entry-budget{column-gap:16px}
+          .hero-entry-budget > :global(a){font-size:.9rem}
+          .plan-drawing{width:96px}
+          .plan-cover,.plan-caption{gap:16px}
+          .editorial-copy p{font-size:1rem}
         }
         @media(max-width:800px){
-          .editorial-grid{grid-template-columns:1fr;max-width:580px;padding-block:32px 24px;row-gap:16px}
-          .editorial-copy{padding-top:0}
-          .editorial-copy h1{font-size:clamp(2.4rem,12.7vw,4.5rem);margin:18px 0}
-          .editorial-copy p{font-size:1rem}
-          .hero-entry{margin-top:22px}
-          .hero-entry-budget{margin-top:20px}
-          .hero-entry-budget > :global(a){font-size:1rem;min-height:48px}
-          .editorial-plan .plan-cover{display:flex;flex-direction:column-reverse}
-          .plan-drawing{width:min(100%,380px);margin:10px auto 0}
-          .plan-caption{margin:0;padding-block:19px;border-bottom:0}
-          .editorial-plan summary strong{font:italic 400 clamp(1.62rem,7vw,2.1rem)/1.14 "Times New Roman",Georgia,serif;letter-spacing:-.035em}
-          .editorial-plan ol{margin:12px 0 0;border-top:1px solid #b5c1ad}
+          .hero-scene{background:#123124;color:#fffef5}
+          .hero-scene :global(.hero-photo){object-position:82% 50%}
+          .hero-scene::before{
+            background:linear-gradient(90deg,rgba(8,31,23,.88) 0%,rgba(8,31,23,.69) 52%,rgba(8,31,23,.12));
+          }
+          .hero-scene .wrap{min-height:512px;padding-block:48px}
+          .editorial-copy{max-width:66%}
+          .editorial-copy h1{font-size:clamp(2.5rem,8vw,3.75rem)}
+          .editorial-copy h1 em,.cinema-kicker{color:#f3eed0}
+          .editorial-copy p{color:white;line-height:1.5}
+          .editorial-copy :global(a.hero-entry-primary){background:var(--linen);color:var(--ink)}
+          .editorial-copy :global(a.hero-entry-primary:hover){background:#e6efcf}
+          .editorial-copy small,.editorial-copy :global(a) > span:last-child{color:var(--leaf)}
+          .editorial-copy :global(a.hero-entry-primary:focus-visible){outline-color:white}
+          .editorial-grid{grid-template-columns:1fr;gap:16px;padding-block:16px 24px}
+          .hero-entry-budget > :global(a){min-height:48px;font-size:1rem}
+          .plan-drawing{width:112px}
           .cinema-bottom{display:none}
         }
-        @media(max-width:520px){
-          .hero-entry{display:grid;grid-template-columns:1fr}
-          .hero-entry > :global(a.hero-entry-card){padding:12px 17px}
-          .hero-entry strong{font-size:1rem}
-          .hero-entry-budget{grid-template-columns:1fr;margin-top:14px}
-          .hero-entry-budget > :global(a:first-child){border-top:0}
-          .editorial-grid{row-gap:0}
-          .plan-caption{padding:24px 0 4px}
+        @media(max-width:560px){
+          .hero-scene .wrap{align-items:start;min-height:0;padding-block:40px 144px}
+          .hero-scene :global(.hero-photo){object-position:87% center}
+          .hero-scene::before{
+            background:linear-gradient(180deg,rgba(8,29,20,.84),rgba(8,29,20,.71) 60%,rgba(8,29,20,.08) 92%);
+          }
+          .editorial-copy{max-width:none}
+          .editorial-copy h1{font-size:clamp(2.375rem,12.3vw,3.75rem);margin:16px 0 24px}
+          .editorial-copy :global(a.hero-entry-primary){margin-top:24px;min-height:64px;padding-inline:16px;gap:32px}
+          .editorial-copy strong{font-size:1rem}
+          .hero-entry-budget{grid-template-columns:1fr}
+          .plan-cover{min-height:96px}
+          .plan-drawing{width:28%}
+          .plan-caption{gap:8px}
+          .editorial-plan summary small{font-size:.625rem;letter-spacing:.08em}
         }
-
+        @media(prefers-reduced-motion:no-preference){
+          .editorial-copy :global(a.hero-entry-primary){transition:background-color .16s}
+          .editorial-copy :global(a) > span:last-child,.hero-entry-budget :global(svg){transition:transform .16s ease-out}
+          .editorial-copy :global(a:hover) > span:last-child,.hero-entry-budget :global(a:hover svg){transform:translate(2px,-2px)}
+          .hero-entry-budget :global(a[href^="#"]:hover svg){transform:translateY(2px)}
+        }
+        @media(prefers-reduced-motion:reduce){
+          .home-modern .nav :global(a),.home-modern .nav button,.cinema-hero :global(a){transition:none!important;transform:none!important}
+        }
       `}</style>
     </main>
   );
