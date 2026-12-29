@@ -51,6 +51,8 @@ const base=process.env.MARKETING_TEST_BASE||"http://127.0.0.1:3100";
   await page.getByText("PRIPREMA I PRAĆENJE PONUDA",{exact:true}).waitFor();
   await page.locator(".tier.pro").getByText("Profesionalna ponuda u PDF-u, spremna za slanje klijentu",{exact:true}).waitFor();
   assert.equal(await page.locator(".tier:not(.pro)").getByText(/Profesionalna ponuda u PDF-u/).count(),0);
+  await page.locator(".tier.pro").getByText("PDF dokumentacija cijele renovacije: radovi, faze, troškovi, izmjene i primopredaja",{exact:true}).waitFor();
+  assert.equal(await page.locator(".tier:not(.pro)").getByText(/PDF dokumentacija cijele renovacije/).count(),0);
   await page.getByText("Kupnja još nije dostupna.",{exact:true}).waitFor();
   await page.getByRole("heading",{name:"Besplatno danas",exact:true}).waitFor();
   assert.equal(await page.getByRole("link",{name:"Izradi besplatan profil"}).getAttribute("href"),"/prijava?role=contractor");
