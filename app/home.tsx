@@ -94,12 +94,12 @@ export default function Home() {
                 <span><small>BEZ PRIJAVE</small><strong>Otvori kalkulator</strong></span>
                 <span aria-hidden="true"><HomeArrow size={20} /></span>
               </Link>
-            </div>
-            <div className="hero-entry-budget">
-              <Link href="/novi-projekt">Započni renovaciju <HomeArrow /></Link>
-              <Link href="/pilot/osijek-kupaonica/usporedba">Usporedi ponude <HomeArrow /></Link>
-              <Link href="/radim-sam">Radim sam <HomeArrow /></Link>
-              <a href="#za-izvodace" onClick={()=>revealHomeSection("za-izvodace")}>Za izvođače <HomeArrow direction="down" /></a>
+              <div className="hero-entry-budget">
+                <Link href="/novi-projekt" aria-label="Za klijente: Započni renovaciju">Započni renovaciju <HomeArrow /></Link>
+                <Link href="/pilot/osijek-kupaonica/usporedba">Usporedi ponude <HomeArrow /></Link>
+                <Link href="/radim-sam">Radim sam <HomeArrow /></Link>
+                <a href="#za-izvodace" onClick={()=>revealHomeSection("za-izvodace")}>Za izvođače <HomeArrow direction="down" /></a>
+              </div>
             </div>
           </div>
           <aside className="editorial-plan" aria-labelledby="renova-example-title">
@@ -489,7 +489,7 @@ export default function Home() {
           color:#3e5549;max-width:44ch;margin:0;
           font-size:clamp(1rem,1.4vw,1.18rem);line-height:1.55;text-wrap:pretty;
         }
-        .hero-entry{display:flex;align-items:center;flex-wrap:wrap;gap:12px clamp(16px,2.4vw,32px);margin-top:30px}
+        .hero-entry{display:flex;align-items:center;flex-wrap:wrap;gap:0 clamp(16px,2.4vw,32px);margin-top:30px}
         .hero-entry > :global(a.hero-entry-card){
           display:inline-flex;align-items:center;justify-content:space-between;gap:16px;
           color:inherit;font-weight:700;min-height:60px;
@@ -504,7 +504,7 @@ export default function Home() {
         .hero-entry > :global(a.hero-entry-primary) small,.hero-entry > :global(a.hero-entry-primary) > span:last-child{color:#dceba9}
         .hero-entry-budget{
           display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(18px,3vw,42px);
-          margin-top:24px;max-width:34rem;
+          flex:0 0 100%;width:100%;margin-top:24px;max-width:34rem;
         }
         .hero-entry-budget > :global(a){
           display:flex;align-items:center;justify-content:space-between;gap:8px;
