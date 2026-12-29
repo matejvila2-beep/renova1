@@ -60,7 +60,7 @@ try{
  await expect(remove).toHaveCount(0);
  await expect(page.getByRole("button",{name:"Objavi projekt i izradi plan",exact:true})).toBeVisible();
  let directoryAttempts=0;
- await page.route(url=>url.origin===api.origin&&url.pathname.endsWith("/contractor_profiles"),route=>++directoryAttempts===1?route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({message:"Synthetic temporary outage"})}):route.continue());
+ await page.route(url=>url.origin===api.origin&&url.pathname.endsWith("/contractor_profiles"),route=>++directoryAttempts===1?route.fulfill({status:400,headers:{"access-control-allow-origin":app.origin},contentType:"application/json",body:JSON.stringify({message:"Synthetic directory error surfaced to UI"})}):route.continue());
  await page.goto(app.origin+"/novi-projekt?city=Osijek");
  await expect(page.getByText(/^Popis izvođača trenutačno nije dostupan/)).toBeVisible({timeout:15000});
  const description=page.locator("#project-description");
