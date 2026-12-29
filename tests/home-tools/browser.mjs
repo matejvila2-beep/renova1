@@ -136,8 +136,20 @@ try{
   await diy.click();
   await expect(panel.getByRole("link",{name:/Kreni putem/})).toHaveAttribute("href","/radim-sam");
   await plan.click();
-  await panel.getByRole("link",{name:/Otvori kalkulator/}).click();
+  await panel.getByRole("link",{name:/Procijeni budžet/}).click();
   await expect(page).toHaveURL(app+"/kalkulator");
+  await page.goto(app);
+  await offer.click();
+  await panel.getByRole("link",{name:/Vidi primjer usporedbe/}).click();
+  await expect(page.getByRole("heading",{name:"Koja je ponuda za kupaonicu stvarno jeftinija?"})).toBeVisible();
+  await page.goto(app);
+  await diy.click();
+  await panel.getByRole("link",{name:/Kreni putem/}).click();
+  await expect(page.getByRole("heading",{name:"Radim sam",exact:true})).toBeVisible();
+  await page.goto(app);
+  await page.locator(".hero-entry").getByRole("link",{name:/Započni renovaciju/}).click();
+  await page.getByRole("link",{name:"Pripremi upit izvođačima"}).click();
+  await expect(page).toHaveURL(app+"/novi-projekt#upit-izvodacima");
   await context.close();
  }
 }finally{await browser.close();}

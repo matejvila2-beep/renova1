@@ -3,7 +3,7 @@ import Link from "next/link";
 import {useState} from "react";
 
 const steps=[
- {label:"Tek planiram",title:"Prvo provjeri okvirni budžet.",text:"Odaberi grad i radove. Uz procjenu vidiš izvor cijene prije nego nazoveš izvođača.",cta:"Otvori kalkulator",href:"/kalkulator"},
+ {label:"Tek planiram",title:"Prvo provjeri okvirni budžet.",text:"Odaberi grad i radove. Uz procjenu vidiš izvor cijene prije nego nazoveš izvođača.",cta:"Procijeni budžet",href:"/kalkulator"},
  {label:"Imam ponudu",title:"Provjeri što je stvarno uključeno.",text:"Na besplatnom izmišljenom primjeru usporedi isti opseg, dodatne radove i PDV. Ne moraš učitati svoju ponudu.",cta:"Vidi primjer usporedbe",href:"/pretplata?audience=client#primjer-usporedbe"},
  {label:"Radim sam",title:"Posloži posao svojim tempom.",text:"Odaberi prostor, pripremi redoslijed i vodi radove bez slanja upita izvođačima.",cta:"Kreni putem Radim sam",href:"/radim-sam"},
 ] as const;
