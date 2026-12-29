@@ -1,34 +1,59 @@
 "use client";
 
 import Link from "next/link";
+import ProExample from "./pro-example";
 import { useEffect, useState } from "react";
 
-const contractorQuestions = ["Jesu li u cijeni hidroizolacija i odvoz šute?", "Što nabavljam ja, a što je uključeno u ponudu?", "Koji je konačan iznos za plaćanje i je li PDV uključen?"] as const;
+const contractorQuestions = [
+ "Je li u cijenu uključena hidroizolacija poda i zidova tuša?",
+ "Uključuje li ponuda utovar i odvoz šute?",
+ "Možete li navesti konačnu cijenu s PDV-om za sve te radove, ako pločice nabavljam ja?",
+] as const;
 
 type Audience = "client" | "contractor";
 
 const freeFeatures = {
- contractor: ["Javni profil s uslugama i područjem rada", "Pregled upita i ručno sastavljanje ponuda", "Poruke i praćenje dogovorenih poslova"],
- client: ["Kalkulator okvirnog budžeta i trajanja", "Inspiracija, filtri i favoriti na ovom uređaju", "Priprema projekta, upiti, ponude i praćenje radova"],
-};
-
-const comparison = {
  contractor: [
-  ["Poslane ponude mjesečno", "Plan: do 3 poslane ponude besplatno.", "Plan: više od 3 poslane ponude mjesečno."],
-  ["Priprema ponude", "Ručna izrada ponude.", "Spremljeni predlošci su dodatak za poslove koji se ponavljaju."],
-  ["Profil i upiti", "Javni profil i pregled upita.", "Isto. Pro ne kupuje bolji položaj u imeniku ni zajamčene upite."],
+  "Javni profil s uslugama i područjem rada",
+  "Pregled upita, ručna izrada i slanje ponuda",
+  "Poruke s klijentima i praćenje dogovorenih poslova",
  ],
  client: [
-  ["Troškovi", "Okvirni raspon cijene i trajanja radova.", "Za kupaonicu: budžet po fazama, nepoznati troškovi označeni i plan za izvoz."],
-  ["Plan za prostor", "Ideje, filtri i favoriti.", "Za podržane prostorije: koraci, popis materijala i mjere koje treba provjeriti."],
-  ["Projekt i ponude", "Možeš pripremiti projekt, poslati upit i pregledati ponude.", "Isto. Za osnovni projekt i upite nije potrebna kupnja."],
+  "Osnovni kalkulator troškova i trajanja radova s izvorima cijena",
+  "Osnovni upit i pregled primljenih ponuda",
  ],
-} as const;
+};
+
+const offerItems = [
+ {
+  work: "Polaganje i fugiranje",
+  a: "Uključeno. Pločice nabavlja klijent.",
+  b: "Uključeno. Pločice nabavlja klijent.",
+ },
+ {
+  work: "Hidroizolacija",
+  a: "Nije potvrđeno pokriva li cijena pod i zidove tuša.",
+  clarified: "Doplata za pod i zidove tuša uključena je u novi zbroj.",
+  b: "Pod i zidovi tuša uključeni su u cijenu.",
+ },
+ {
+  work: "Odvoz šute",
+  a: "Odvoz nije naveden. Treba provjeriti i utovar.",
+  clarified: "Doplata za utovar i odvoz uključena je u novi zbroj.",
+  b: "Utovar i odvoz uključeni su u cijenu.",
+ },
+ {
+  work: "PDV",
+  a: "Naveden je iznos bez PDV-a.",
+  clarified: "Novi zbroj uključuje PDV.",
+  b: "PDV je uključen u ukupnu cijenu.",
+ },
+];
 
 export default function PlanCatalog({initialAudience}:{initialAudience:Audience}) {
  const [audience, setAudience] = useState<Audience>(initialAudience);
  const [copyStatus, setCopyStatus] = useState("");
- const [materials, setMaterials] = useState(false);
+ const [clarified, setClarified] = useState(false);
 
  useEffect(() => {
   const sync = () => setAudience(new URLSearchParams(location.search).get("audience") === "client" ? "client" : "contractor");
@@ -54,57 +79,98 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
    <header className="pricing-hero">
     <div>
      <p className="kicker">RENOVA / PAKETI</p>
-     <h1 id="glavni-sadrzaj" tabIndex={-1}>Što dobivaš s <em>RENOVA-om?</em></h1>
+     <h1 id="glavni-sadrzaj" tabIndex={-1}>{contractor ? <>Ponuda bez <em>prepisivanja.</em></> : <>Provjeri ponude <em>prije potpisa.</em></>}</h1>
     </div>
-    <p>Besplatni alati dostupni su već danas. Pro za izvođače i Premium za klijente stižu uskoro. Kupnja još nije dostupna.</p>
+    <p>{contractor ? "Pro je u pripremi. Isprobaj kako bi iz jednog predloška nastala nova verzija ponude." : "Osnovni kalkulator ostaje besplatan. Premium je u pripremi."} Kupnja još nije dostupna.</p>
    </header>
-   <div className="audience" role="group" aria-label="Prikaži pakete za">
+   <div className="audience" data-audience={audience} role="group" aria-label="Prikaži pakete za">
     <button type="button" aria-controls="plan-options" aria-pressed={contractor} onClick={() => changeAudience("contractor")}>Izvodim radove<small aria-hidden="true">Besplatno / Pro</small></button>
     <button type="button" aria-controls="plan-options" aria-pressed={!contractor} onClick={() => changeAudience("client")}>Renoviram dom<small aria-hidden="true">Besplatno / Premium</small></button>
    </div>
+   {contractor && <ProExample />}
    <section id="plan-options" className="price-grid" aria-label={contractor ? "Paketi za izvođače" : "RENOVA za klijente"}>
     <article className="tier">
-     <p className="kicker">DOSTUPNO SADA</p>
-     <h2>Besplatno <span className="price">0 €</span></h2>
-     <p>{contractor ? "Izradi profil, odgovori na upite i ručno sastavi ponudu. Bez kartice." : "Isplaniraj zahvat i prati dogovore na jednom mjestu."}</p>
+     <p className="kicker">{contractor ? "PROFIL I PONUDE" : "OKVIRNA PROCJENA I UPITI"}</p>
+     <h2>Besplatno danas</h2>
+     <p>{contractor ? "Predstavi svoje usluge, odgovori na upit i dogovori posao s klijentom." : "Provjeri okvirnu cijenu i izvore ili pripremi osnovni upit za radove."}</p>
      <ul>{freeFeatures[audience].map(feature => <li key={feature}>{feature}</li>)}</ul>
-     {contractor?<Link className="btn light" href="/prijava?role=contractor">Izradi besplatan profil</Link>:
-      <div className="client-plan-links"><Link className="btn light" href="/novi-projekt">Započni svoj projekt</Link><Link className="btn light" href="/kalkulator">Otvori besplatni kalkulator</Link></div>}
+     {contractor ? <Link className="btn light" href="/prijava?role=contractor">Izradi besplatan profil</Link> :
+      <div className="client-plan-links">
+       <Link className="btn light" href="/novi-projekt">Započni svoj projekt</Link>
+       <Link className="btn light" href="/kalkulator">Otvori besplatni kalkulator</Link>
+       <Link className="btn light" href="/radim-sam">Radim sam</Link>
+      </div>}
     </article>
-    {contractor && <article className="tier pro">
-     <p className="kicker">PRO ZA IZVOĐAČE · USKORO DOSTUPNO</p>
-     <h2>Pro: za izvođače koji šalju više ponuda</h2>
-     <p>Plan je da do 3 ponude mjesečno možeš poslati besplatno. Ako redovito šalješ više, Pro će nuditi veći mjesečni limit.</p>
-     <ul><li>Više poslanih ponuda mjesečno nego u besplatnom paketu</li><li>Spremljeni predlošci kao dodatak, da ne prepisuješ iste stavke</li><li>Ti provjeravaš i šalješ ponudu. Ništa se ne šalje samo.</li></ul>
-     <p className="launch-note"><strong>Ograničenje još ne vrijedi.</strong> Kupnja još nije dostupna. Broj ponuda i cijena bit će navedeni prije otvaranja kupnje.</p>
+    {contractor ? <article className="tier pro">
+     <p className="kicker">PRIPREMA I PRAĆENJE PONUDA</p>
+     <h2>Pro za izvođače — uskoro</h2>
+     <p>U planiranom Pro paketu moći ćeš ponovno koristiti svoje stavke i klijentu pokazati što je promijenjeno nakon dogovora.</p>
+     <ul>
+      <li>Spremljeni predlošci i vlastite stavke za ponude</li>
+      <li>Verzije ponude i izvoz za klijenta</li>
+      <li>Profesionalna ponuda u PDF-u, spremna za slanje klijentu</li>
+      <li>PDF dokumentacija cijele renovacije: radovi, faze, troškovi, izmjene i primopredaja</li>
+      <li>Evidencija promjena i dodatnih radova</li>
+     </ul>
+     <p className="launch-note"><strong>Kupnja još nije dostupna.</strong> Za pregled upita, poruke i slanje osnovne ponude nije potreban Pro.</p>
      <a className="btn lime" href="#primjer-predloska">Pogledaj primjer predloška</a>
-    </article>}
-    {!contractor && <article className="tier pro premium" aria-labelledby="plan-client-premium-title">
-     <p className="kicker">PREMIUM ZA KLIJENTE · USKORO DOSTUPNO</p>
-     <h2 id="plan-client-premium-title">Premium: detaljniji plan radova i budžeta</h2>
-     <p>Za klijente koji žele razraditi detalje prije kupnje materijala ili prihvaćanja ponude.</p>
-     <ul><li>Razrada troškova po fazama kupaonice, s označenim nepoznatim stavkama i izvozom</li><li>Osobni plan inspiracije za podržane prostorije: koraci, materijal i provjere mjera</li><li>Osnovni kalkulator, upiti i pregled ideja ostaju besplatni</li></ul>
-     <p className="launch-note"><strong>Kupnja još nije dostupna.</strong> Pogledaj ogledni primjer usporedbe prije odluke.</p>
-     <div className="client-plan-links"><a className="btn lime" href="#primjer-usporedbe">Primjer usporedbe ponuda</a><Link className="btn light" href="/kalkulator#calc-premium-title">Primjer plana troškova</Link><Link className="btn light" href="/inspiracija#studio-title">Primjer plana prostora</Link></div>
+    </article> : <article className="tier pro premium" aria-labelledby="plan-client-premium-title">
+     <p className="kicker">PREPORUKA ZA TVOJ PROSTOR</p>
+     <h2 id="plan-client-premium-title">Premium po projektu — uskoro</h2>
+     <p><strong className="decision">Provjeri ponude prije nego potpišeš.</strong> U planiranom Premiumu slažemo osobnu preporuku prema prostoru, mjerama i budžetu. Ako već imaš ponude, provjeravamo do dvije stvarne ponude za isti projekt, bez obzira gdje si ih dobio.</p>
+     <ul>
+      <li>Redoslijed i popis radova za tvoj prostor</li>
+      <li>Dvije ideje za uređenje, s razlogom za odabir</li>
+      <li>Provjera opsega i PDV-a te pitanja za izvođača</li>
+      <li>Profesionalni PDF troškovnik, osobni plan i nalaz usporedbe ponuda</li>
+     </ul>
+     <p className="launch-note"><strong>Kupnja još nije dostupna.</strong> Besplatni ogledni plan nije preporuka za tvoj prostor. Personalizirani plan i provjera tvojih ponuda još nisu dostupni.</p>
+     <div className="client-plan-links">
+      <a className="btn lime" href="#primjer-osobnog-plana">Pogledaj ogledni plan</a>
+      <a className="btn light" href="#primjer-usporedbe">Primjer usporedbe ponuda</a>
+      <Link className="btn light" href="/kalkulator#calc-premium-title">Primjer plana troškova</Link>
+      <Link className="btn light" href="/inspiracija#studio-title">Primjer plana prostora</Link>
+     </div>
     </article>}
    </section>
+   {!contractor && <section id="primjer-osobnog-plana" className="personal-example" aria-labelledby="personal-example-title">
+    <div><p className="kicker">IZMIŠLJEN PRIMJER · PREMIUM USKORO</p><h2 id="personal-example-title">Prvo riješi raspored. Onda biraj pločice.</h2><p>Kupaonica od 4,5 m², zamjena kade tušem, postojeći odvod zasad ostaje. Ovo je primjer preporuke, ne tehnički nacrt.</p></div>
+    <ol>
+     <li><strong>01 · Provjeri mjere i odvod</strong><p>Izmjeri širinu prolaza i otvaranje vrata. Majstor na licu mjesta potvrđuje položaj odvoda i može li se postići potreban pad.</p></li>
+     <li><strong>02 · Usporedi dva rješenja</strong><p>Ako ima mjesta za dovoljno dugu zaštitu od prskanja, razmotri walk-in sa svijetlim pločicama. Ako nema, kompaktniji zatvoreni tuš smanjuje prskanje i ostavlja suši prolaz.</p></li>
+     <li><strong>03 · Traži ponude za isti opseg</strong><p>U isti popis stavi demontažu, odvoz, pripremu, hidroizolaciju, keramiku i montažu. Svaki izvođač neka označi što uključuje i navede konačni iznos.</p></li>
+    </ol>
+   </section>}
    {!contractor && <section id="primjer-usporedbe" className="demo offer-demo" aria-labelledby="example-compare-title">
     <div>
      <p className="kicker">IZMIŠLJEN PRIMJER · PREMIUM USKORO</p>
      <h2 id="example-compare-title">Koja je ponuda za kupaonicu stvarno jeftinija?</h2>
-     <p className="muted">Obje ponude i svi iznosi su izmišljeni. Nisu ponude izvođača ni procjena tržišne cijene. Primjer pokazuje što vrijedi provjeriti; ne obrađuje tvoje ponude.</p>
+     <p className="muted">Obje ponude odnose se na istu kupaonicu, površinu i format pločica. Ponuda A na prvi pogled ima nižu cijenu. Provjeri što ulazi u zbroj.</p>
     </div>
-    <div className="sample">
-     <h3>Ponuda A · 3.600 € bez PDV-a</h3>
-     <ul><li>Hidroizolacija: +260 € bez PDV-a</li><li>Odvoz šute: +140 € bez PDV-a</li><li>PDV u ovom primjeru (25 % na 4.000 €): +1.000 €</li></ul>
-     <p><strong>Isti opseg: 5.000 € s PDV-om</strong></p>
+    <div className="findings">
+     <label className="option">
+      <input type="checkbox" checked={clarified} onChange={event => setClarified(event.target.checked)} aria-controls="offer-items offer-result" />
+      Uključi pojašnjenje izvođača A
+     </label>
+     <p className="offer-takeaway" id="offer-result" role="status" aria-atomic="true">
+      {clarified ? <>
+       <strong>Za isti opseg ponuda B je povoljnija.</strong> U ovom izmišljenom primjeru izvođač A dodao je hidroizolaciju, odvoz i PDV. Tek sada oba zbroja pokrivaju iste radove.
+      </> : <>
+       <strong>Ukupne cijene još nisu usporedive.</strong> Možeš usporediti polaganje i fugiranje. Za konačnu odluku zatraži potvrdu hidroizolacije, odvoza i ukupne cijene s PDV-om.
+      </>}
+     </p>
+     <div id="offer-items">
+      {offerItems.map(({work, a, b, clarified: updated}) => (
+       <article className="comparison-row" key={work}>
+        <h3>{work}<span>{!updated || clarified ? "Usporedivo" : "Provjeri prije usporedbe"}</span></h3>
+        <dl>
+         <div><dt>Ponuda A{clarified && updated ? " · pojašnjenje" : ""}</dt><dd>{clarified && updated ? updated : a}</dd></div>
+         <div><dt>Ponuda B</dt><dd>{b}</dd></div>
+        </dl>
+       </article>
+      ))}
+     </div>
     </div>
-    <div className="sample">
-     <h3>Ponuda B · 4.800 € s PDV-om</h3>
-     <ul><li>Hidroizolacija i odvoz šute već uključeni</li><li>Nema dodataka za isti opseg</li></ul>
-     <p><strong>Isti opseg: 4.800 € s PDV-om</strong></p>
-    </div>
-    <p className="offer-takeaway"><strong>Za isti opseg B je 200 € jeftinija.</strong> Prije odluke traži da obje ponude jasno navedu što nedostaje i konačan iznos za plaćanje.</p>
     <div className="offer-questions">
      <h3>Što pitati izvođača</h3>
      <ul>{contractorQuestions.map(question => <li key={question}>{question}</li>)}</ul>
@@ -112,38 +178,16 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
      <p role="status">{copyStatus}</p>
     </div>
    </section>}
-   <section className="comparison" aria-labelledby="plan-comparison">
-    <h2 id="plan-comparison">Što će dodati plaćeni paketi?</h2>
-    <p>{contractor ? "Plan za buduće pakete. Slanje ponuda trenutačno se ne mijenja." : "Premium je zamišljen za trenutak kad trebaš detalje prije kupnje materijala ili dogovora o radovima."}</p>
-    {comparison[audience].map(([label, free, paid]) => (
-     <article className="comparison-row" key={label}>
-      <h3>{label}</h3>
-      <dl>
-       <div><dt>{contractor ? "Besplatno · plan" : "Besplatno · sada"}</dt><dd>{free}</dd></div>
-       <div><dt>{contractor ? "Pro" : "Premium"} · uskoro</dt><dd>{paid}</dd></div>
-      </dl>
-     </article>
-    ))}
-   </section>
-   {contractor && <section id="primjer-predloska" className="demo" aria-labelledby="example-title">
-    <div><p className="kicker">INTERAKTIVNI PRIMJER · NE SPREMA SE</p><h2 id="example-title">Jedan predložak, dvije varijante ponude</h2><p className="muted">Na primjeru vidi što se mijenja kad klijent nabavlja pločice ili kad ih nudiš ti. Ovo nije stvarna ponuda ni procjena cijene.</p></div>
-    <div className="sample">
-     <label className="option"><input type="checkbox" checked={materials} onChange={event => setMaterials(event.target.checked)} /> Uključi i nabavu pločica</label>
-     <div aria-live="polite">
-      <h3>Keramika u kupaonici · primjer</h3>
-      <ul><li>Priprema podloge i postavljanje pločica</li><li>Fugiranje i završno čišćenje</li><li>{materials ? "Nabava pločica prema dogovorenom modelu" : "Pločice nabavlja klijent"}</li></ul>
-     </div>
-    </div>
-   </section>}
    <section className="faq" aria-labelledby="plan-faq">
     <h2 id="plan-faq">Česta pitanja</h2>
     <details><summary>Treba li mi pretplata za upit ili običnu ponudu?</summary><p>Ne. Klijenti mogu poslati upit, a izvođači sastaviti i poslati ponudu ručno bez pretplate.</p></details>
-    {contractor && <>
-     <details><summary>Vrijedi li granica od 3 ponude već sada?</summary><p>Ne. To je plan za besplatni paket nakon lansiranja Pro paketa. Trenutačno nismo uključili novu mjesečnu granicu.</p></details>
-     <details><summary>Dobivam li više upita ako uzmem Pro?</summary><p>Ne. Planirani Pro omogućuje slanje više ponuda, ali ne jamči više upita, bolji položaj u imeniku ni dodijeljeni posao.</p></details>
-     <details><summary>Kada mogu kupiti Pro?</summary><p>Paket još nije u prodaji. Cijena, obnova i način otkazivanja bit će vidljivi prije plaćanja.</p></details>
+    {contractor ? <>
+     <details><summary>Što se mijenja za izvođača bez Pro paketa?</summary><p>I dalje možeš besplatno urediti javni profil, pregledati upite, razmjenjivati poruke te ručno sastaviti i poslati ponudu. Predviđene dodatne mogućnosti odnose se na pripremu ponuda, profesionalni PDF izvoz i evidenciju radova. Planirani projektni PDF obuhvaća dogovorene podatke i dokumentaciju primopredaje, bez privatnih poruka i internih bilješki.</p></details>
+     <details><summary>Mogu li već spremiti svoj predložak?</summary><p>Još ne. U oglednom predlošku možeš promijeniti tko nabavlja pločice i vidjeti kako se mijenja opis radova. Primjer se ne sprema.</p></details>
+    </> : <>
+     <details><summary>Moram li kupiti Premium za pokretanje projekta?</summary><p>Ne. Osnovni kalkulator, slanje upita, poruke i pregled primljenih ponuda ostaju dostupni. Običan ispis iz preglednika sada radi bez Premiuma. Izrada zasebnog profesionalnog PDF izvještaja planirana je za Premium; još nije dostupna.</p></details>
+     <details><summary>Mogu li provjeriti ponudu dobivenu izvan RENOVE?</summary><p>To je dio planiranog Premiuma za jedan projekt. Trenutačno je dostupan samo ogledni primjer s izmišljenim ponudama.</p></details>
     </>}
-    {!contractor&&<details><summary>Moram li kupiti Premium za pokretanje projekta?</summary><p>Ne. Osnovno planiranje, slanje upita i pregled ponuda možeš koristiti bez plaćanja. Premium još nije u prodaji.</p></details>}
     <details><summary>Jesu li radovi uključeni u cijenu RENOVA-e?</summary><p>Ne. Opseg, cijenu i uvjete radova dogovaraš izravno s drugom stranom.</p></details>
    </section>
   </div>
@@ -177,7 +221,20 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
     .audience,.price-grid,.demo,.comparison-row dl{
       display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
     }
-    .audience{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+    .audience{position:relative;isolation:isolate;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+    .audience:after{content:"";position:absolute;z-index:2;pointer-events:none;inset:auto auto 0 0;width:50%;height:3px;background:#a0b76b;transform:translateX(0)}
+    .audience[data-audience=client]:after{transform:translateX(100%)}
+    .personal-example{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,4vw,48px);margin-top:24px;padding:clamp(18px,3vw,34px);border:1px solid var(--line);background:#f5efdf;scroll-margin-top:16px}
+    .personal-example h2{margin:8px 0;font:800 clamp(1.38rem,3vw,2.1rem)/1.12 Manrope,Arial,sans-serif;letter-spacing:-.04em}
+    .personal-example ol{list-style:none;padding:0;margin:0}
+    .personal-example li{border-top:1px solid var(--line);padding:10px 0}
+    .personal-example li p{margin:3px 0;color:#3f5749;font-size:.94rem}
+    @media(max-width:800px){.personal-example{grid-template-columns:minmax(0,1fr)}}
+    @media(prefers-reduced-motion:no-preference){
+     .audience:after{transition:transform 180ms cubic-bezier(.22,.75,.22,1)}
+     .catalog .audience button{transition:transform 100ms ease}
+     .catalog .audience button:active{transform:scale(.985)}
+    }
     .catalog .audience button{
       position:relative;display:flex;justify-content:space-between;align-items:center;
       gap:6px;flex-wrap:wrap;min-height:64px;color:var(--forest);background:none;
@@ -196,21 +253,20 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
     .tier .kicker{display:flex;align-items:center;gap:9px;letter-spacing:.09em;color:#344f38}
     .tier .kicker:before{content:"";width:8px;height:8px;flex:none;border-radius:50%;background:currentColor}
     .pro .kicker:before{background:transparent;border:1.5px solid currentColor}
-    .tier h2,.comparison h2,.demo h2,.faq h2{
+    .tier h2,.demo h2,.faq h2{
       font:800 clamp(1.9rem,3.3vw,2.85rem)/1.09 Manrope,Arial,sans-serif;letter-spacing:-.05em;
       margin:14px 0 0;color:inherit;text-wrap:balance;
     }
-    .tier h2{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 14px}
-    .price{font:italic 400 .83em/1.1 "Times New Roman",Georgia,serif;color:var(--olive);letter-spacing:-.03em;white-space:nowrap}
-    .tier.pro h2{display:block;font-size:clamp(1.5rem,2.4vw,2rem);line-height:1.14;letter-spacing:-.04em}
-    .tier h2+p,.comparison>p,.demo .muted,.faq p{margin:14px 0 0;color:#3f5749;max-width:65ch}
-    .tier ul,.sample ul,.offer-questions ul{margin:20px 0 22px;padding:0;list-style:none}
-    .tier li,.sample li,.offer-questions li{
+    .tier h2{font-size:clamp(1.6rem,2.7vw,2.18rem);line-height:1.14;letter-spacing:-.04em}
+    .tier h2+p,.demo .muted,.faq p{margin:14px 0 0;color:#3f5749;max-width:65ch}
+    .tier ul,.offer-questions ul{margin:20px 0 22px;padding:0;list-style:none}
+    .tier li,.offer-questions li{
       position:relative;line-height:1.45;padding:11px 0 11px 22px;border-top:1px solid #becab6;
     }
-    .tier li:before,.sample li:before,.offer-questions li:before{
+    .tier li:before,.offer-questions li:before{
       position:absolute;content:"";left:1px;top:1.33em;width:10px;height:1px;background:var(--olive);
     }
+    .decision{display:block;color:var(--forest);font-size:1.14rem;line-height:1.3;margin-bottom:8px}
     .launch-note{font-size:.91rem;margin:0 0 20px;padding-left:14px;border-left:2px solid #899877;color:#3b5140}
     .client-plan-links{display:flex;align-items:start;flex-wrap:wrap;gap:8px 18px;margin-top:auto}
     .catalog .tier :global(.btn),.catalog .offer-questions button{
@@ -224,30 +280,31 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
       color:var(--forest);background:none;text-decoration:underline;text-underline-offset:5px;padding-inline:0;
     }
     .catalog .tier.pro :global(.btn:hover),.catalog .client-plan-links :global(a.btn:not(:first-child):hover){text-decoration-thickness:2px}
-    .comparison,.demo,.faq{margin-top:clamp(42px,6vw,84px)}
-    .comparison h2,.faq h2{margin:0 0 16px}
-    .comparison>p{margin:0 0 24px}
+    .demo,.faq{margin-top:clamp(42px,6vw,84px)}
+    .faq h2{margin:0 0 16px}
+    .findings{min-width:0}
+    .findings .option{margin:0;padding:6px 0 16px}
+    .findings h3 span{display:block;margin-top:6px;font:700 .82rem/1.45 "DM Sans",sans-serif;letter-spacing:0;color:#41583a}
     .comparison-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);border-top:1px solid var(--line)}
     .comparison-row:last-child{border-bottom:1px solid var(--line)}
     .comparison-row h3,.demo h3{margin:0;font:800 1.16rem/1.3 Manrope,Arial,sans-serif;letter-spacing:-.03em}
     .comparison-row h3{padding:22px 12px 15px 0}
     .comparison-row dl{margin:0}
     .comparison-row dl>div{padding:22px}
-    .comparison-row dl>div:last-child{background:var(--cream)}
+    .comparison-row dl>div:last-child{background:#f7f7ee}
     .comparison-row dt{color:var(--olive);font-size:.78rem;font-weight:700;letter-spacing:.04em}
     .comparison-row dd{margin:6px 0 0;line-height:1.48}
     .demo{
       scroll-margin-top:20px;align-items:start;background:#e9efe2;padding:clamp(22px,3.5vw,44px);
       gap:clamp(20px,3vw,38px);
     }
-    .offer-demo>div:first-child,.offer-takeaway,.offer-questions{grid-column:1/-1}
-    .sample{background:#fffef9;padding:clamp(18px,2vw,28px);border-top:2px solid var(--forest)}
-    .sample ul,.offer-questions ul{margin:14px 0 0}
-    .sample p{font-variant-numeric:tabular-nums;margin:8px 0 0}
+    .offer-demo{grid-template-columns:minmax(0,1fr)}
+    .offer-questions ul{margin:14px 0 0}
     .option{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:700;margin:0 0 14px}
     .option input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--forest)}
-    .offer-takeaway{margin:0;font-size:1.1rem}
-    .offer-questions{user-select:text}
+    .offer-takeaway{margin:0 0 18px;padding:18px 20px;background:#fffef9;border-left:3px solid var(--forest);line-height:1.5}
+    .offer-takeaway strong{display:block;margin-bottom:5px;font:800 1.16rem/1.3 Manrope,Arial,sans-serif;letter-spacing:-.025em}
+    .offer-questions,.offer-questions li{user-select:text}
     .offer-questions button{margin-top:12px}
     .offer-questions [role=status]{margin:8px 0 0}
     .offer-questions [role=status]:empty{margin:0}
@@ -271,6 +328,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
       .audience button small{font-size:.78rem}
       .tier.pro{border-left:0;border-top:1px solid var(--line)}
       .comparison-row h3{padding:17px 0 10px}
+      .findings h3 span{margin-top:2px}
       .comparison-row dl>div{padding:14px}
       .comparison-row dl>div:first-child{padding-left:0}
     }
@@ -280,12 +338,12 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
       .tier,.demo{padding:22px 16px}
       .tier .kicker{font-size:.65rem;letter-spacing:.06em}
       .tier ul{margin:14px 0}
-      .tier li,.sample li,.offer-questions li{font-size:.94rem;padding-block:9px}
-      .tier li:before,.sample li:before,.offer-questions li:before{top:1.22em}
+      .tier li,.offer-questions li{font-size:.94rem;padding-block:9px}
+      .tier li:before,.offer-questions li:before{top:1.22em}
       .client-plan-links{flex-direction:column;gap:0}
       .comparison-row dl{grid-template-columns:1fr}
       .comparison-row dl>div{padding:10px 0 16px}
-      .comparison-row dl>div:last-child{padding:12px 14px;margin-bottom:16px;border-left:2px solid #829474}
+      .comparison-row dl>div:last-child{padding:10px 12px;margin-bottom:16px;border-left:2px solid #829474}
       .comparison-row dd{font-size:.94rem}
     }
     @media(prefers-reduced-motion:reduce){

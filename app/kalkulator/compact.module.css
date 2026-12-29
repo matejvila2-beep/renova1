@@ -26,3 +26,24 @@
   .provider .jump{justify-self:start}
   .provider dl>div{padding-inline:4px}
 }
+
+@media screen {
+  .intro:global(.pagehead) { padding:clamp(24px,4vw,48px) 0 24px; margin:0; color:#173f30 }
+  .intro:global(.pagehead) h1 {
+    max-width:20ch;
+    margin:16px 0;
+    font:800 clamp(2.2rem,4.4vw,4rem)/1.07 Manrope,Arial,sans-serif;
+    letter-spacing:-.055em;
+    text-wrap:balance;
+  }
+  .intro:global(.pagehead) > p { max-width:61ch; line-height:1.55; margin:0; color:#385344 }
+  .intro :global(.calc-actions) { gap:8px 24px; margin-top:16px }
+  .intro :global(a.btn.light) {
+    padding:8px 0; min-height:44px; background:none; border:0; box-shadow:none;
+    color:#173f30; text-decoration:underline; text-underline-offset:4px;
+    justify-content:flex-start; text-align:left; transform:none;
+  }
+  .summary:global(.calc-total) { padding:clamp(16px,2.4vw,32px); background:#173f30; color:white; border-radius:4px }
+  .summary :global(.calc-price) { color:#f6f5ea; font-variant-numeric:tabular-nums }
+  .summary :global(.calc-muted) { color:#e4eddd }
+}

@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import HomeArrow from "../home-arrow";
+import styles from "./start.module.css";
 import {knownCalculatorCity} from "@/lib/calculator-cities";
 import CompactDetails from "../projekt/compact-details";
 import { readPilotDescription } from "@/lib/osijek-pilot-transfer";
@@ -269,36 +271,64 @@ export default function NoviProjekt(){
   finally{setBusy(false);}
  }
  const visibleContractors=contractors.filter(c=>!city.trim()||c.service_areas?.some(a=>cityKey(a)===cityKey(city)));
- return <main className="page"><div className="wrap"><nav className="nav"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><Link href="/dashboard">← Moje renovacije</Link></nav><header className="pagehead">{pilotIntent&&<p className="notice">Prenesen je opis iz pilota: <strong>Kupaonica u Osijeku</strong>. Provjeri podatke prije slanja.</p>}{inspirationTitle&&<p className="notice">Odabrana inspiracija: <strong>{inspirationTitle}</strong></p>}{selectedContractors.length>0&&<div className="notice" role="status">Upit šalješ na {selectedContractors.length} odabranih izvođača. Svaki će dobiti obavijest i moći poslati svoju ponudu.</div>}<div className="eyebrow">Pokreni projekt</div><h1>Što želiš renovirati?</h1><p className="muted">Odaberi želiš li radove voditi samo za sebe ili tražiti ponude izvođača.</p></header>{!calculatorTransfer&&(pilotIntent||selectedContractors.length>0)?<section className="panel" aria-labelledby="direct-inquiry-title" style={{marginBottom:16,borderLeft:"4px solid #34764d"}}>
+ return <main className={`page ${styles.project}`}><div className="wrap"><nav className="nav"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><Link href="/dashboard" className={styles.back}><HomeArrow direction="right" /> Moje renovacije</Link></nav>
+  <div className={!calculatorTransfer&&!pilotIntent&&!selectedContractors.length ? styles.intro : styles.direct}>
+  <header className={`pagehead ${styles.heading}`}>{pilotIntent&&<p className="notice">Prenesen je opis iz pilota: <strong>Kupaonica u Osijeku</strong>. Provjeri podatke prije slanja.</p>}{inspirationTitle&&<p className="notice">Odabrana inspiracija: <strong>{inspirationTitle}</strong></p>}{selectedContractors.length>0&&<div className="notice" role="status">Upit šalješ na {selectedContractors.length} odabranih izvođača. Svaki će dobiti obavijest i moći poslati svoju ponudu.</div>}<div className={styles.kicker}>Pokreni projekt</div>
+<h1>Što želiš <em>renovirati?</em></h1><p className={styles.lead}>Odaberi želiš li radove voditi samo za sebe ili tražiti ponude izvođača.</p>
+   <svg className={styles.detail} viewBox="0 0 168 132" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true" focusable="false">
+    <path d="M13 25h117v93H13Z" stroke="none" fill="#e8ebda"/>
+    <path d="M13 118V25h61v7H20v79h103V32h-8v-7h15v93Z" fill="currentColor" fillRule="evenodd"/>
+    <path d="M74 32v41h3V32Zm3 41a41 41 0 0 0 38-41M8 10h127M13 4v15m117 0V4m-121 10 8-8m109 8 8-8M148 20v103m-8-98h15m-15 93h15m-11-89 8-8m-8 101 8-8" />
+    <path d="M34 45h27v53H34Zm0 26.5h27M88 95h21V79H88Z" opacity=".55"/>
+   </svg>
+  </header>{!calculatorTransfer&&(pilotIntent||selectedContractors.length>0)?<section className="panel" aria-labelledby="direct-inquiry-title" style={{marginBottom:16,borderLeft:"4px solid #34764d"}}>
    <h2 id="direct-inquiry-title" style={{marginTop:0}}>Nastavi s pripremom upita</h2>
    <p className="muted">Provjeri prenesene podatke i primatelje prije objave. Otvaranje obrasca ili prijava ne šalju upit.</p>
    <a className="btn light" href="#upit-izvodacima" style={{minHeight:44}}>Pregledaj upit</a>
-  </section>:!calculatorTransfer&&<section className="panel" aria-labelledby="project-choice-title" style={{marginBottom:16,borderLeft:"4px solid #34764d"}}>
-   <h2 id="project-choice-title" style={{marginTop:0}}>Što je moj sljedeći korak?</h2>
-   <ul style={{listStyle:"none",padding:0,margin:0,display:"grid",gap:6}}>
-    <li><Link href={guideCalculatorHref} style={{minHeight:44,display:"inline-flex",alignItems:"center",fontWeight:700}}>Tek planiram → Izračunaj okvirni trošak</Link></li>
-    <li><Link href="/pretplata?audience=client#primjer-usporedbe" style={{minHeight:44,display:"inline-flex",alignItems:"center",fontWeight:700}}>Već imam ponudu → Vidi primjer usporedbe</Link><p className="muted" style={{margin:"0 0 4px"}}>Besplatan izmišljeni primjer. Ne učitavaš niti analiziraš svoju ponudu.</p></li>
-    <li><span className="muted" style={{marginRight:8}}>Radim sam:</span><Link href={copyArea?"/moji-planovi?surface="+encodeURIComponent(copyArea):"/moji-planovi"} style={{minHeight:44,display:"inline-flex",alignItems:"center",fontWeight:700}}>Započni privatni projekt</Link><p className="muted" style={{margin:0}}>Privatni plan ne objavljuje projekt i ništa ne šalje izvođačima.</p></li>
+  </section>:!calculatorTransfer&&<section className={styles.choices} aria-labelledby="project-choice-title">
+   <h2 id="project-choice-title">Što je moj sljedeći korak?</h2>
+   <a className={styles.inquiry} href="#upit-izvodacima">Pripremi upit izvođačima <HomeArrow direction="down" size={19}/></a>
+   <ul>
+    <li>
+     <Link href={guideCalculatorHref}>
+      <span><strong>Tek planiram</strong> <span>Izračunaj okvirni trošak</span></span>
+      <HomeArrow />
+     </Link>
+    </li>
+    <li>
+     <Link href="/pretplata?audience=client#primjer-usporedbe" aria-describedby="comparison-note">
+      <span><strong>Već imam ponudu</strong> <span>Vidi primjer usporedbe</span></span>
+      <HomeArrow />
+     </Link>
+     <p id="comparison-note">Besplatan izmišljeni primjer. Ne učitavaš niti analiziraš svoju ponudu.</p>
+    </li>
+    <li>
+     <Link href={copyArea?"/moji-planovi?surface="+encodeURIComponent(copyArea):"/moji-planovi"} aria-labelledby="private-action" aria-describedby="private-kind private-note">
+      <span><strong id="private-kind">Radim sam</strong> <span id="private-action">Započni privatni projekt</span></span>
+      <HomeArrow />
+     </Link>
+     <p id="private-note">Privatni plan ne objavljuje projekt i ništa ne šalje izvođačima.</p>
+    </li>
    </ul>
-   <details style={{marginTop:8}}>
-    <summary style={{minHeight:44,padding:"10px 0",fontWeight:700,cursor:"pointer"}}>Radovi su pri kraju: što provjeriti?</summary>
-    <ol style={{paddingLeft:"1.25rem",margin:"0 0 8px",display:"grid",gap:6}}>
+   <details>
+    <summary>Radovi su pri kraju: što provjeriti?</summary>
+    <ol>
      <li>Usporedi izvedeno s dogovorenim opsegom radova.</li>
      <li>Zapiši što je ostalo otvoreno i dogovorite tko to rješava i do kada.</li>
      <li>S izvođačem prođi vidljive završne detalje i zamoli ga da pokaže osnovnu uporabu opreme.</li>
      <li>Pitaj koja dokumentacija, upute za uporabu i jamstva vrijede za izvedene radove i ugrađenu opremu.</li>
     </ol>
    </details>
-   <a className="btn light" href="#upit-izvodacima" style={{minHeight:44,marginTop:12}}>Pripremi upit izvođačima</a>
   </section>}
+  </div>
   {calculatorTransfer&&!calculatorApplied&&<CalculatorTransferReview transfer={calculatorTransfer} title="Pregled radova za upit" description={authState==="guest"?"Popis ostaje u ovoj kartici. Nakon prijave možeš ga dodati u opis. Ništa se ne šalje izvođačima.":"Radove i količine možeš dodati u postojeći opis. Uredi ih prije objave. Cijene se ne prenose."}>
    {authState==="ready"&&<button type="button" disabled={busy} onClick={addCalculatorDescription}>Dodaj radove u opis upita</button>}
   </CalculatorTransferReview>}
   {calculatorStatus&&<p className="notice" role="status">{calculatorStatus}{!calculatorTransfer&&<> <Link href="/kalkulator">Otvori kalkulator</Link></>}</p>}
-  <div className="panel" id="upit-izvodacima" tabIndex={-1} aria-label="Obrazac za upit izvođačima" style={{scrollMarginTop:16}}>{authState==="checking"?<p role="status">Provjeravam prijavu…</p>:authState==="guest"?<section className="project-start" aria-labelledby="project-start-title">
-   <div className="project-start-main">
-    <span className="start-kicker">TVOJ PROJEKT · PRVI KORAK</span>
-    <h2 id="project-start-title">Od prve ideje<br/>do konkretnog plana.</h2>
+  <div className={authState==="guest"?styles.guest:"panel"} id="upit-izvodacima" tabIndex={-1} aria-label="Obrazac za upit izvođačima" style={{scrollMarginTop:16}}>{authState==="checking"?<p role="status">Provjeravam prijavu…</p>:authState==="guest"?<section className={`project-start ${styles.starter}`} aria-labelledby="project-start-title">
+   <div className={`project-start-main ${styles.fields}`}>
+    <span className={styles.kicker}>TVOJ PROJEKT · PRVI KORAK</span>
+    <h2 id="project-start-title">Od prve ideje<br/><em>do konkretnog plana.</em></h2>
     <p>{inspirationTitle?"Ponesi odabranu ideju u projekt i prilagodi je svom prostoru.":"Opiši prostor, pripremi okvirni plan i odluči kome želiš poslati upit."}</p>
     {!pilotIntent&&<div className="start-city"><label htmlFor="starter-city">U kojem je gradu projekt?</label><input id="starter-city" type="text" autoComplete="address-level2" placeholder="Npr. Osijek" maxLength={100} value={city} onChange={e=>chooseStarterCity(e.target.value)}/></div>}
     {!pilotIntent&&<fieldset className="start-rooms"><legend>Što renoviraš?</legend><div>{["Kupaonica","Kuhinja","Stan","Kuća"].map(room=><button type="button" key={room} aria-pressed={type===room} onClick={()=>chooseStarterRoom(room)}>{room}</button>)}</div></fieldset>}
@@ -306,7 +336,7 @@ export default function NoviProjekt(){
      <fieldset className="start-rooms"><legend>Odaberi do tri stavke</legend><div>{(starterScopes[type]||starterScopes.Stan).map(([id,label])=><button type="button" key={id} aria-pressed={starterScope.includes(id)} disabled={!starterScope.includes(id)&&starterScope.length>=3} onClick={()=>updateStarterBrief(starterScope.includes(id)?starterScope.filter(x=>x!==id):[...starterScope,id],area)}>{label}</button>)}</div></fieldset>
      <div className="start-city"><label htmlFor="starter-brief-area">Okvirna površina (m²)</label><input id="starter-brief-area" inputMode="decimal" maxLength={7} placeholder="Npr. 18" value={area} onChange={e=>updateStarterBrief(starterScope,e.target.value)} aria-invalid={area&&!validStarterArea(area)?true:undefined} aria-describedby="starter-area-help"/><small id="starter-area-help">{area&&!validStarterArea(area)?"Za ovaj korak upiši od 1 do 1000 m² ili ostavi prazno.":"Možeš je unijeti i kasnije."}</small></div>
     </details>}
-    <Link className="btn lime start-primary" href={loginHref}>Prijavi se ili izradi račun <span aria-hidden="true">↗</span></Link>
+    <Link className="btn lime start-primary" href={loginHref}>Prijavi se ili izradi račun <HomeArrow /></Link>
     <small>Vratit ćeš se na ovaj korak s već odabranim podacima.</small>
     <Link className="start-existing-login" href={loginHref+"&mode=login"}>Već imaš račun? Prijavi se</Link>
     {!pilotIntent&&(copyCityLabel||copyArea||copyScopes.length>0)&&<div className="starter-copy">
@@ -316,7 +346,7 @@ export default function NoviProjekt(){
      {visibleBriefCopy?.status==="manual"&&<label>Kratki opis za ručno kopiranje<textarea readOnly rows={4} value={starterCopyText} onFocus={e=>e.currentTarget.select()}/></label>}
     </div>}
    </div>
-   <div className="project-start-steps">
+   <div className={`project-start-steps ${styles.steps}`}>
     <h3>Što slijedi?</h3>
     <ol>
      <li><span aria-hidden="true">01</span><div><strong>Opiši prostor</strong><p>Upiši grad pa odaberi vrstu prostora i opseg radova.</p></div></li>
@@ -324,33 +354,6 @@ export default function NoviProjekt(){
      <li><span aria-hidden="true">03</span><div><strong>Pošalji upit kad si spreman</strong><p>Odabir izvođača nije obavezan pri izradi projekta.</p></div></li>
     </ol>
    </div>
-   <style jsx>{`
-    .project-start{display:grid;grid-template-columns:1.13fr 1fr;gap:clamp(18px,4vw,36px);align-items:stretch}
-    .project-start-main{border-radius:20px;padding:clamp(18px,4vw,40px);background:#173d2e;color:#fff;min-width:0}
-    .start-kicker{display:block;color:#dbf78b;font-size:.7rem;letter-spacing:.13em;font-weight:800;line-height:1.5}
-    .project-start-main h2{color:#fff;font-size:clamp(1.7rem,3.8vw,3rem);line-height:1.06;letter-spacing:-.04em;margin:.55em 0 .45em}
-    .project-start-main p{color:#e1ede5;max-width:39ch;line-height:1.55;margin:0 0 1.25em}
-    .project-start-main small{display:block;color:#e1ede5;margin-top:12px;line-height:1.5}
-    .start-city{display:grid;gap:6px;margin:0 0 16px}.start-city label{font-weight:700;font-size:.85rem}.start-city input{width:100%;min-height:44px;background:white;color:#173d2e;border:1px solid #799685;border-radius:12px;padding:8px 12px;font-size:16px}.start-city input:focus-visible{outline:2px solid #dbf78b;outline-offset:2px}
-    .starter-copy{margin-top:14px;padding-top:12px;border-top:1px solid #799685}.starter-copy button{min-height:44px}.starter-copy small{margin-top:8px}.starter-copy [role=status]:not(:empty){margin-top:8px;font-size:.875rem}.starter-copy label{display:grid;gap:6px;margin-top:8px;font-size:.875rem}.starter-copy textarea{width:100%;border-radius:8px;padding:8px;font-size:16px}
-    .starter-brief{margin:0 0 16px;padding:0 10px;border:1px solid #799685;border-radius:12px}.starter-brief summary{padding:10px 0;min-height:44px;cursor:pointer;font-size:.85rem;font-weight:700}.starter-brief summary span{font-weight:400}.starter-brief button:disabled{opacity:.55}.starter-brief .start-city small{margin-top:0}
-    .start-rooms{border:0;padding:0;margin:0 0 16px;min-width:0}
-    .start-rooms legend{padding:0 0 6px;font-weight:700;font-size:.85rem}
-    .start-rooms>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-    .start-rooms button{min-height:44px;background:#24513d;border:1px solid #799685;border-radius:12px;box-shadow:none;padding:6px;color:#fff;white-space:normal;overflow-wrap:anywhere}
-    .start-rooms button[aria-pressed=true]{background:#e2efd9;color:#173d2e;border-color:#e2efd9}
-    .start-rooms button:focus-visible{outline:2px solid #dbf78b;outline-offset:2px}
-    .project-start-main :global(.start-existing-login){display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:3px;color:#e1ede5;font-size:.875rem}
-    .project-start-main :global(.start-primary){display:inline-flex;justify-content:center;align-items:center;gap:10px;min-height:48px;white-space:normal;text-align:center;max-width:100%;background:#dbf78b;color:#173d2e}
-    .project-start-steps{padding:clamp(12px,3vw,26px);background:#f4f7f1;border-radius:20px;min-width:0}
-    .project-start-steps h3{margin:0 0 12px;color:#173d2e;font-size:1.15rem}
-    .project-start-steps ol{list-style:none;padding:0;margin:0;display:grid;gap:8px}
-    .project-start-steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;padding:10px;border-radius:12px;background:#fff}
-    .project-start-steps li>span{display:grid;place-items:center;align-self:start;min-height:34px;border-radius:9px;background:#e6f0dc;color:#264e3a;font-size:.75rem;font-weight:800}
-    .project-start-steps li strong{color:#173d2e;display:block;margin:0 0 4px}
-    .project-start-steps li p{color:#516457;margin:0;line-height:1.4;font-size:.88rem}
-    @media(max-width:720px){.project-start{grid-template-columns:minmax(0,1fr);gap:12px}.project-start-main :global(.start-primary){width:100%}}
-   `}</style>
   </section>:authState==="error"?<><p role="alert">Ne mogu provjeriti prijavu. Pokušaj ponovno.</p><button type="button" className="light" onClick={()=>window.location.reload()}>Pokušaj ponovno</button></>:<form className="form" onChange={()=>{draftRevision.current++;setDraftEdited(true);}} onSubmit={submit}>
    {draftOwner&&<section id="nacrt-upita" aria-labelledby="project-local-draft-title" className="panel" style={{padding:14,scrollMarginTop:16}}>
     <h2 id="project-local-draft-title" tabIndex={-1} style={{margin:"0 0 6px",fontSize:18}}>Nacrt u ovoj kartici</h2>

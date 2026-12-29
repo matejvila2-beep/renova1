@@ -59,6 +59,7 @@ try{
   await page.locator(".hero-entry-budget").getByRole("link",{name:/Za izvođače/}).click();
   const contractorPanel=page.locator("details#za-izvodace");
   await expect(contractorPanel.getByText(/Prije izrade ponude vidi što klijent traži/)).toBeVisible();
+  await expect(contractorPanel.getByRole("link",{name:"Isprobaj Pro predložak"})).toHaveAttribute("href","/pretplata#primjer-predloska");
   await contractorPanel.getByRole("link",{name:/Izradi besplatan profil/}).click();
   await expect(page).toHaveURL(app+"/prijava?role=contractor");
   await page.goto(app);
@@ -130,10 +131,25 @@ try{
    const center=rect=>rect.y+rect.height/2;
    assert.ok(Math.abs(center(await account.boundingBox())-center(await calc.boundingBox()))<=2,"Desktop account and tools share a row");
    await account.click();
-   await expect(page).toHaveURL(app+"/prijava");
+   await expect(page).toHaveURL(app+"/prijava?mode=login");
+   await expect(page.getByRole("button",{name:"Prijavi se",exact:true})).toBeVisible();
    await page.goto(app);
   }
   await page.screenshot({path:"artifacts/renova-compass-hero-"+width+".png",animations:"disabled"});
+  const art=page.locator(".offer-editorial-art");
+  await art.scrollIntoViewIfNeeded();
+  const box=await art.boundingBox();
+  assert.ok(box);
+  await page.mouse.move(box.x+box.width*.72,box.y+box.height*.32);
+  const tilt=()=>art.evaluate(el=>[el.style.getPropertyValue("--offer-rotate-x"),el.style.getPropertyValue("--offer-rotate-y")]);
+  if(motion==="reduce"){
+   assert.deepEqual(await tilt(),["",""]);
+  }else{
+   await expect.poll(async()=>{const [x,y]=(await tilt()).map(parseFloat);return x>0&&x<=4&&y>0&&y<=5;}).toBe(true);
+   await page.mouse.move(1,1);
+   await expect.poll(tilt).toEqual(["",""]);
+  }
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   const panel=page.getByRole("region",{name:"Gdje si s renovacijom?"});
   const plan=panel.getByRole("button",{name:"Tek planiram"}), offer=panel.getByRole("button",{name:"Imam ponudu"}), diy=panel.getByRole("button",{name:"Radim sam"});
   await expect(plan).toHaveAttribute("aria-pressed","true");

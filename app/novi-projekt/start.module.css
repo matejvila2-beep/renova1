@@ -1,0 +1,249 @@
+.project:global(.page) {
+  --ink-project: #173f30;
+  --moss: #52683d;
+  --rule: #bcc6b4;
+  --paper: #f7f6ed;
+  --display: Manrope, Arial, sans-serif;
+  --serif: "Times New Roman", Georgia, serif;
+  background: var(--paper);
+  padding-top: 0;
+}
+.project .back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 700;
+  font-size: .93rem;
+  color: var(--ink-project);
+}
+.back svg { transform: rotate(180deg) }
+.intro, .starter {
+  display: grid;
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+  align-items: start;
+  gap: clamp(40px, 7vw, 112px);
+  color: var(--ink-project);
+  padding-block: clamp(42px, 5vw, 76px);
+}
+.direct { padding-block: 30px }
+.direct .detail { display: none }
+.direct .heading { margin-bottom: 24px }
+.direct .heading h1 { font-size: clamp(2rem, 5vw, 3.2rem) }
+.direct .heading em { display: inline }
+.heading {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  color: var(--ink-project);
+}
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--moss);
+  text-transform: uppercase;
+  font: 700 .69rem/1.4 "DM Sans", sans-serif;
+  letter-spacing: .14em;
+}
+.kicker::before {
+  content: "";
+  width: 36px;
+  height: 11px;
+  background: linear-gradient(currentColor,currentColor) center/100% 1px no-repeat,
+    linear-gradient(120deg, transparent 16%, currentColor 17% 21%, transparent 22% 78%, currentColor 79% 83%, transparent 84%);
+}
+.heading h1, .fields h2 {
+  margin: 24px 0 20px;
+  color: inherit;
+  font: 800 clamp(3.2rem, 6.1vw, 5rem)/1.02 var(--display);
+  letter-spacing: -.065em;
+}
+.heading em, .fields em {
+  display: block;
+  color: var(--moss);
+  font: italic 400 .93em/1.04 var(--serif);
+  letter-spacing: -.045em;
+}
+.heading .lead, .fields > p {
+  max-width: 38ch;
+  font-size: clamp(1rem, 1.5vw, 1.125rem);
+  line-height: 1.55;
+  color: #385344;
+  margin: 0;
+  text-wrap: pretty;
+}
+.detail {
+  display: block;
+  margin: 34px 0 0 -10px;
+  width: 148px;
+  color: #657c5f;
+}
+.choices h2, .steps h3 {
+  margin: 0 0 20px;
+  font: 800 clamp(1.34rem, 2.3vw, 1.92rem)/1.2 var(--display);
+  letter-spacing: -.04em;
+  color: inherit;
+}
+.choices a, .choices summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 48px;
+  font: 700 1rem/1.4 var(--display);
+  letter-spacing: -.02em;
+  color: inherit;
+}
+.choices a.inquiry, .fields :global(a.start-primary) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 12px;
+  min-height: 56px;
+  padding: 15px 18px;
+  border-radius: 5px;
+  background: var(--ink-project);
+  color: white;
+  box-shadow: none;
+  transform: none;
+  text-align: left;
+  white-space: normal;
+}
+.inquiry svg, .fields :global(a.start-primary) svg { color: #dceba9 }
+.choices a.inquiry:hover, .fields :global(a.start-primary:hover) { background: #29583f }
+.choices ul, .steps ol { margin: 12px 0 0; padding: 0; list-style: none }
+.choices li, .choices details { border-bottom: 1px solid var(--rule) }
+.choices ul li { padding: 13px 0 }
+.choices li a > span { display: grid; gap: 3px }
+.choices strong { font-size: 1.07rem; letter-spacing: -.03em; font-weight: 800 }
+.choices li a span span { font: 500 .96rem/1.35 "DM Sans", sans-serif; letter-spacing: 0 }
+.choices li svg { color: var(--moss) }
+.choices li p {
+  margin: 6px 28px 0 0;
+  font-size: .89rem;
+  line-height: 1.42;
+  color: #425d4d;
+}
+.choices summary { cursor: pointer; list-style: none; min-height: 60px; padding: 10px 0 }
+.choices summary::-webkit-details-marker { display: none }
+.choices summary::after {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: linear-gradient(currentColor,currentColor) center/100% 1.5px no-repeat,
+    linear-gradient(currentColor,currentColor) center/1.5px 100% no-repeat;
+}
+.choices details[open] summary::after { background-size: 100% 1.5px, 0 0 }
+.choices ol { padding-left: 1.4em; margin: 0 0 18px; line-height: 1.5 }
+.choices ol li { margin: 8px 0; border: none }
+.choices li a:hover strong, .back:hover, .choices summary:hover { text-decoration: underline; text-underline-offset: 4px }
+.guest { border-top: 1px solid var(--rule) }
+.starter { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr) }
+.fields h2 { font-size: clamp(2.2rem, 3.7vw, 3.25rem); margin: 17px 0 14px }
+.fields > p { margin-bottom: 22px; max-width: 46ch; font-size: 1rem }
+.fields em { display: inline }
+.fields small, .fields :global(.start-existing-login) {
+  display: block;
+  font-size: .9rem;
+  line-height: 1.5;
+  margin-top: 10px;
+  color: #385344;
+}
+.fields :global(.start-existing-login) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 0;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.fields label, .fields legend { display: block; font-size: .95rem; font-weight: 700; padding: 0; margin-bottom: 8px }
+.fields input, .fields textarea {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  font-size: 16px;
+  background: #fff;
+  color: var(--ink-project);
+  border: 1px solid #778e79;
+  border-radius: 5px;
+  padding: 10px 12px;
+}
+.fields input[aria-invalid=true] { border-color: #983527 }
+.fields fieldset { padding: 0; margin: 20px 0; border: 0; min-width: 0 }
+.fields fieldset > div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
+.fields fieldset button, .fields :global(.starter-copy) button {
+  min-height: 48px;
+  padding: 9px 6px;
+  border: 1px solid #81957f;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-project);
+  box-shadow: none;
+  transform: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.fields fieldset button[aria-pressed=true] {
+  background: #e2ead8;
+  border-color: var(--ink-project);
+  box-shadow: inset 0 0 0 1px var(--ink-project);
+}
+.fields fieldset button[aria-pressed=true]::before {
+  content: "";
+  width: 10px;
+  height: 6px;
+  border-left: 2px solid;
+  border-bottom: 2px solid;
+  transform: rotate(-45deg);
+  flex: none;
+}
+.fields button:disabled { opacity: .6 }
+.fields details, .fields :global(.starter-copy) { border-top: 1px solid var(--rule); padding-block: 8px 16px }
+.fields summary { padding: 13px 0; min-height: 48px; font-weight: 700; cursor: pointer }
+.fields summary span { font-weight: 400 }
+.fields :global(.starter-copy) { margin-top: 15px; padding-top: 20px }
+.fields :global(.starter-copy) button { padding-inline: 14px }
+.fields :global(.starter-copy) label, .fields [role=status]:not(:empty) { margin-top: 10px }
+.steps { border-top: 1px solid var(--rule); padding-top: 22px }
+.steps li { display: grid; grid-template-columns: 38px 1fr; gap: 14px; border-bottom: 1px solid var(--rule); padding: 20px 0 }
+.steps li > span { font: italic 1.7rem/1 var(--serif); color: var(--moss) }
+.steps strong { font: 800 1.1rem/1.3 var(--display); letter-spacing: -.025em }
+.steps p { font-size: .96rem; line-height: 1.45; color: #385344; margin: 4px 0 0 }
+.project :is(.back, .choices *, .starter *):focus-visible, .guest:focus-visible {
+  outline: 3px solid #205a3a;
+  outline-offset: 3px;
+}
+@media (max-width: 800px) {
+  .intro, .starter { grid-template-columns: minmax(0,1fr); gap: 28px; padding-block: 32px }
+  .intro, .guest, .direct { max-width: 560px; margin-inline: auto }
+  .heading h1 { font-size: clamp(2.5rem, 12vw, 4rem); margin: 18px 0 14px }
+  .detail { position: absolute; margin: 0; top: 35px; left: auto; right: -3px; width: 27% }
+  .heading:has(:global(.notice)) .detail { display: none }
+  .choices h2 { font-size: 1.26rem; margin-bottom: 14px }
+  .choices ul { margin-top: 4px }
+  .choices ul li { padding: 12px 0 }
+  .choices summary { font-size: .94rem }
+  .steps { padding-top: 24px }
+  .steps h3 { margin-bottom: 0 }
+}
+@media (max-width: 380px) {
+  .project .back { font-size: .82rem; gap: 4px }
+  .detail { width: 23% }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .choices svg, .fields fieldset button, .choices .inquiry, .fields :global(.start-primary) {
+    transition: background-color .16s, border-color .16s, color .16s, transform .16s;
+  }
+  .choices li a:hover svg { transform: translate(2px,-2px) }
+  .choices a.inquiry:hover svg { transform: translateY(2px) }
+  .choices details[open] ol, .fields details[open] > :not(summary) { animation: reveal .16s ease-out }
+  @keyframes reveal { from { opacity: .5; transform: translateY(-3px) } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .project .choices *, .project .starter * { animation: none; transition: none }
+}
