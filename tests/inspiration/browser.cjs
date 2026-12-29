@@ -24,6 +24,30 @@ const uuid="01234567-89ab-4cde-8012-3456789abcde";
    assert.equal(requests,0,"Public sample must not fetch the test-only plan API");
    assert.equal(await page.getByRole("button",{name:"Složi plan"}).count(),0);
    console.log("Public sample and usable gallery with zero test API requests.");
+   // A reduced-motion preference must not change the controls, focus or room destination.
+   for (const reducedMotion of ["no-preference", "reduce"]) {
+    const home = await browser.newPage({viewport:{width:375,height:850}, reducedMotion, isMobile:true, hasTouch:true});
+    try {
+     await home.route("https://images.unsplash.com/**", route=>route.abort());
+     await home.goto(base+"/");
+     const ideas = home.locator("details#inspiracija");
+     const summary = ideas.locator("summary");
+     await summary.tap();
+     assert.equal(await ideas.evaluate(el=>el.open),true);
+     const bath = ideas.getByRole("button",{name:/Kupaonica/});
+     await bath.focus();
+     await bath.press("Enter");
+     await ideas.locator(".space-visual-image[data-space='2']").waitFor();
+     assert.equal(await bath.getAttribute("aria-pressed"),"true");
+     assert.equal(await bath.evaluate(el=>document.activeElement===el),true);
+     assert.equal(await ideas.getByRole("link",{name:"Pogledaj ideje za ovaj prostor",exact:true}).getAttribute("href"),"/inspiracija?prostor=kupaonica");
+     const animation = await ideas.locator(".space-visual-image").evaluate(el=>getComputedStyle(el).animationName);
+     assert.equal(animation.includes("renova-space-in"),reducedMotion==="no-preference");
+     assert.equal(await home.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
+     await summary.tap();
+     assert.equal(await ideas.evaluate(el=>el.open),false);
+    } finally {await home.close();}
+   }
    await page.goto(base+"/");
    const roomIdeas=page.locator("details#inspiracija");
    await roomIdeas.locator("summary").click();
