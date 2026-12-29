@@ -11,7 +11,8 @@ const sample = [
  const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{});
  try {
   for (const width of [375,412,1366]) {
-   const page=await browser.newPage({viewport:{width,height:850}});
+   const reducedMotion=width===412?"reduce":"no-preference";
+   const page=await browser.newPage({viewport:{width,height:850},reducedMotion});
    await page.route("**/rest/v1/price_benchmarks?*", route=>route.fulfill({json:sample,headers:{"access-control-allow-origin":"*"}}));
    await page.goto(base+"/kalkulator");
    await page.getByLabel("Pretraži radove").fill("plocice");
@@ -26,6 +27,17 @@ const sample = [
    await page.getByText("Niža procjena",{exact:true}).waitFor();
    assert.match(await page.locator(".calc-total").innerText(),/45,00/);
    assert.match(await page.locator(".calc-total").innerText(),/90,00/);
+   const amounts=page.locator(".calc-total [data-estimate-amount]");
+   assert.equal(await amounts.count(),2);
+   const animated=()=>amounts.evaluateAll(els=>els.map(el=>getComputedStyle(el).animationName.includes("estimate-value-in")));
+   assert.deepEqual(await animated(),[reducedMotion==="no-preference",reducedMotion==="no-preference"]);
+   const editable=page.locator("#calc-estimate .calc-estimate-row input").first();
+   await editable.fill("5");
+   assert.match(await page.locator(".calc-total").innerText(),/50,00/);
+   assert.match(await page.locator(".calc-total").innerText(),/100,00/);
+   assert.equal(await editable.evaluate(el=>document.activeElement===el),true);
+   assert.deepEqual(await animated(),[reducedMotion==="no-preference",reducedMotion==="no-preference"]);
+   await editable.fill("4,5");
    assert.equal(await page.getByRole("region",{name:"Vizualni pregled troškova"}).isVisible(),false);
    await page.getByText("Raspodjela troškova",{exact:true}).click();
    await page.getByRole("region",{name:"Vizualni pregled troškova"}).waitFor();
@@ -39,6 +51,7 @@ const sample = [
    await page.getByLabel("Uključi cjenike iz drugih gradova").check();
    await page.getByText("Objavljena cijena",{exact:true}).waitFor();
    await page.emulateMedia({media:"print"});
+   assert.deepEqual(await animated(),[false]);
    const proof=page.locator(".calc-print-evidence");
    assert.equal(await proof.count(),2);
    await page.getByRole("heading",{name:"RENOVA · Informativna procjena renovacije"}).waitFor();
