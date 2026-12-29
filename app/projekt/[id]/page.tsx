@@ -423,6 +423,7 @@ export default function Projekt(){
       groups[category]=(groups[category]||0)+Number(item.line_total_eur||0);
       return groups;
      },{} as Record<string,number>);
+     const quoteContext=`${q.company_name||"Izvođač"}, ${formatEUR(Number(q.total_eur))}`;
      return <div className="item" key={q.id}>
       <div style={{flex:1,minWidth:0}}>
        <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",alignItems:"center"}}><h3>{q.company_name||"Izvođač"}</h3><span className="pill">{q.status==="sent"?"Na čekanju":q.status==="accepted"?"Prihvaćena":q.status==="rejected"?"Odbijena":q.status}</span></div>
@@ -435,9 +436,9 @@ export default function Projekt(){
         <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginTop:8}}><span className="muted">Zbroj razrađenih stavki</span><strong>{formatEUR(itemizedTotal)}</strong></div>
         {difference>0.02&&<p className="notice error" style={{marginTop:8}}>Pažnja: zbroj stavki razlikuje se od ukupne cijene ponude za {formatEUR(difference)}. Zatraži pojašnjenje prije prihvaćanja.</p>}
        </div>:<p className="notice" style={{margin:"12px 0"}}>Ponuda nema strukturiranu razradu stavki. Ukupan iznos je prikazan, ali opseg radova i materijala nije moguće detaljno usporediti.</p>}
-       <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center",marginTop:10}}><button type="button" className="light" disabled={pdfBusy!==null} onClick={()=>exportQuotePdf(q)}>{pdfBusy===q.id?"Pripremam PDF…":"Preuzmi PDF ponude"}</button>{comparableQuotes.length>1&&Number(q.total_eur)===Number(lowestQuote?.total_eur)&&(q.status==="sent"||q.status==="accepted")&&<span className="pill">Najniži iznos</span>}</div>
+       <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center",marginTop:10}}><button type="button" className="light" disabled={pdfBusy!==null} aria-label={`${pdfBusy===q.id?"Pripremam PDF…":"Preuzmi PDF ponude"}: ${quoteContext}`} onClick={()=>exportQuotePdf(q)}>{pdfBusy===q.id?"Pripremam PDF…":"Preuzmi PDF ponude"}</button>{comparableQuotes.length>1&&Number(q.total_eur)===Number(lowestQuote?.total_eur)&&(q.status==="sent"||q.status==="accepted")&&<span className="pill">Najniži iznos</span>}</div>
       </div>
-      {q.status==="sent"&&project.status==="open"&&<div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" disabled={!!quoteDecision} onClick={()=>decide(q.id,"accepted")}>{quoteDecision===q.id?"Spremam…":"Prihvati"}</button><button type="button" className="light" disabled={!!quoteDecision} onClick={()=>decide(q.id,"rejected")}>Odbij</button></div>}
+      {q.status==="sent"&&project.status==="open"&&<div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" disabled={!!quoteDecision} aria-label={`${quoteDecision===q.id?"Spremam…":"Prihvati"}: ${quoteContext}`} onClick={()=>decide(q.id,"accepted")}>{quoteDecision===q.id?"Spremam…":"Prihvati"}</button><button type="button" className="light" disabled={!!quoteDecision} aria-label={`Odbij: ${quoteContext}`} onClick={()=>decide(q.id,"rejected")}>Odbij</button></div>}
      </div>;
     })}{quotes.length===0&&<p className="muted">Još nema ponuda spremljenih kroz RENOVU. Ponudu koju već imaš možeš dodati ispod.</p>}</div>
     <ExternalQuotePanel projectId={id} clientId={profile.id} budgetEur={project.budget_eur==null?null:Number(project.budget_eur)} city={project.city||""}/>
