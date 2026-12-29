@@ -59,6 +59,16 @@ try{
  await remove.click();
  await expect(remove).toHaveCount(0);
  await expect(page.getByRole("button",{name:"Objavi projekt i izradi plan",exact:true})).toBeVisible();
+ let directoryAttempts=0;
+ await page.route(url=>url.origin===api.origin&&url.pathname.endsWith("/contractor_profiles"),route=>++directoryAttempts===1?route.fulfill({status:400,headers:{"access-control-allow-origin":app.origin},contentType:"application/json",body:JSON.stringify({message:"Synthetic directory error surfaced to UI"})}):route.continue());
+ await page.goto(app.origin+"/novi-projekt?city=Osijek");
+ await expect(page.getByText(/^Popis izvođača trenutačno nije dostupan/)).toBeVisible({timeout:15000});
+ const description=page.locator("#project-description");
+ await description.fill("Sintetički opis koji mora ostati nakon ponovnog učitavanja.");
+ await page.getByRole("button",{name:"Ponovno učitaj izvođače",exact:true}).click();
+ await expect(directory).toBeVisible({timeout:15000});
+ await expect(description).toHaveValue("Sintetički opis koji mora ostati nakon ponovnog učitavanja.");
+ assert.equal(directoryAttempts,2);
  assert.equal(writes,0);
  console.log("PASS: real local client; changing city never hides a selected recipient; remove works out of filter, count/action resets, no send.");
 }finally{await browser.close();}
