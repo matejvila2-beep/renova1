@@ -7,6 +7,7 @@ import {estimateSessionKey,maxEstimateLines,matchSavedEstimate,parseSavedEstimat
 import {buildOsijekScopeHandoff} from "@/lib/osijek-scope-handoff";
 import {buildPlannerHandoff,plannerHandoffHref,plannerHandoffKey} from "@/lib/calculator-planner-handoff";
 import {appendInquiryTransfer,storeCalculatorTransfer,type CalculatorDestination} from "@/lib/calculator-project-handoff";
+import ContractorPriceExamples from "./contractor-price-examples";
 import DurationPreview from "./duration-preview";
 import compact from "./compact.module.css";
 type Benchmark={id:string;category:string;item_name:string;unit:string;region:string;price_min_eur:number;price_max_eur:number;scope:string;includes:string[];excludes:string[];source_name:string;source_url:string;source_type:string;observed_on:string;valid_until:string|null;confidence:string;sample_count:number;price_is_floor:boolean};
@@ -131,6 +132,7 @@ export default function Kalkulator(){
     </div>
    </div></aside>
   </div>
+   <ContractorPriceExamples/>
    <DurationPreview/>
    <details className={compact.disclosure+" "+compact.standalone+" calc-no-print"}><summary>Kako čitati procjenu</summary><div className="list"><div className="item"><div><strong>Raspon, ne obećanje cijene</strong><p className="muted">Ukupni iznos je zbroj donjih i gornjih granica iz objavljenih izvora. Konačnu cijenu potvrđuje izvođač nakon pregleda prostora.</p></div></div><div className="item"><div><strong>Regionalna i nacionalna cijena nisu isto</strong><p className="muted">Lokalni podaci imaju jasno označeno područje. Nacionalni podaci služe samo kao usporedba.</p></div></div><div className="item"><div><strong>Uzorak je važan</strong><p className="muted">Jedan javni izvor nije isto što i deset prihvaćenih ponuda. Zato prikazujemo broj uzoraka i razinu pouzdanosti.</p></div></div></div></details>
   <section className="panel calc-no-print" aria-labelledby="calc-next-title" style={{marginTop:22}}>
