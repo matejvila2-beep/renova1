@@ -73,7 +73,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
     </article>
     {contractor && <article className="tier pro">
      <p className="kicker">PRO ZA IZVOĐAČE · USKORO DOSTUPNO</p>
-     <h2><span>Pro:</span> za izvođače koji šalju više ponuda</h2>
+     <h2>Pro: za izvođače koji šalju više ponuda</h2>
      <p>Plan je da do 3 ponude mjesečno možeš poslati besplatno. Ako redovito šalješ više, Pro će nuditi veći mjesečni limit.</p>
      <ul><li>Više poslanih ponuda mjesečno nego u besplatnom paketu</li><li>Spremljeni predlošci kao dodatak, da ne prepisuješ iste stavke</li><li>Ti provjeravaš i šalješ ponudu. Ništa se ne šalje samo.</li></ul>
      <p className="launch-note"><strong>Ograničenje još ne vrijedi.</strong> Kupnja još nije dostupna. Broj ponuda i cijena bit će navedeni prije otvaranja kupnje.</p>
@@ -81,7 +81,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
     </article>}
     {!contractor && <article className="tier pro premium" aria-labelledby="plan-client-premium-title">
      <p className="kicker">PREMIUM ZA KLIJENTE · USKORO DOSTUPNO</p>
-     <h2 id="plan-client-premium-title"><span>Premium:</span> detaljniji plan radova i budžeta</h2>
+     <h2 id="plan-client-premium-title">Premium: detaljniji plan radova i budžeta</h2>
      <p>Za klijente koji žele razraditi detalje prije kupnje materijala ili prihvaćanja ponude.</p>
      <ul><li>Razrada troškova po fazama kupaonice, s označenim nepoznatim stavkama i izvozom</li><li>Osobni plan inspiracije za podržane prostorije: koraci, materijal i provjere mjera</li><li>Osnovni kalkulator, upiti i pregled ideja ostaju besplatni</li></ul>
      <p className="launch-note"><strong>Kupnja još nije dostupna.</strong> Pogledaj ogledni primjer usporedbe prije odluke.</p>
@@ -202,8 +202,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
     }
     .tier h2{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 14px}
     .price{font:italic 400 .83em/1.1 "Times New Roman",Georgia,serif;color:var(--olive);letter-spacing:-.03em;white-space:nowrap}
-    .tier.pro h2{display:block;font-size:clamp(1.08rem,1.65vw,1.36rem);line-height:1.28;letter-spacing:-.03em}
-    .tier.pro h2 span{font-size:clamp(1.9rem,3.3vw,2.85rem);line-height:1.09;letter-spacing:-.05em}
+    .tier.pro h2{display:block;font-size:clamp(1.5rem,2.4vw,2rem);line-height:1.14;letter-spacing:-.04em}
     .tier h2+p,.comparison>p,.demo .muted,.faq p{margin:14px 0 0;color:#3f5749;max-width:65ch}
     .tier ul,.sample ul,.offer-questions ul{margin:20px 0 22px;padding:0;list-style:none}
     .tier li,.sample li,.offer-questions li{
@@ -271,7 +270,6 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
       .catalog .audience button{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;padding:13px}
       .audience button small{font-size:.78rem}
       .tier.pro{border-left:0;border-top:1px solid var(--line)}
-      .tier.pro h2 span{font-size:1.6rem}
       .comparison-row h3{padding:17px 0 10px}
       .comparison-row dl>div{padding:14px}
       .comparison-row dl>div:first-child{padding-left:0}

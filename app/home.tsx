@@ -106,12 +106,14 @@ export default function Home() {
           </div>
           <aside className="editorial-plan" aria-labelledby="renova-example-title">
             <details>
-              <summary>
-                <img className="plan-drawing" src="/renova-kupaonica.svg" width="620" height="540" alt="" />
-                <span className="plan-caption">
-                  <span><small>OGLEDNI PLAN</small><strong id="renova-example-title">Renovacija kupaonice</strong></span>
-                  <span className="plan-toggle" aria-hidden="true" />
-                </span>
+              <summary aria-labelledby="renova-example-label renova-example-title">
+                <h2 className="plan-cover" aria-labelledby="renova-example-title">
+                  <img className="plan-drawing" src="/renova-kupaonica.svg" width="620" height="540" alt="" />
+                  <span className="plan-caption">
+                    <span><small id="renova-example-label">OGLEDNI PLAN</small><strong id="renova-example-title">Renovacija kupaonice</strong></span>
+                    <span className="plan-toggle" aria-hidden="true" />
+                  </span>
+                </h2>
               </summary>
               <ol>
                 <li><b>01</b><span><strong>Opseg radova</strong><small>Što ostaje, a što se mijenja</small></span></li>
@@ -537,6 +539,7 @@ export default function Home() {
         .editorial-plan summary:hover strong{text-decoration:underline;text-underline-offset:4px}
         .cinema-hero :global(a:focus-visible),.editorial-plan summary:focus-visible,
         .home-modern .nav :global(:focus-visible){outline:3px solid #245e43;outline-offset:4px}
+        .plan-cover{margin:0;font:inherit;color:inherit;letter-spacing:inherit}
         .plan-drawing{display:block;width:100%;height:auto;margin:0 auto 12px}
         .editorial-plan summary{display:block;list-style:none;cursor:pointer}
         .plan-caption{
@@ -581,7 +584,7 @@ export default function Home() {
           .editorial-copy p{font-size:1rem}
           .hero-entry{margin-top:22px}
           .hero-entry-budget{margin-top:6px}
-          .editorial-plan summary{display:grid;grid-template-columns:39% minmax(0,1fr);align-items:center;gap:4%;border-top:1px solid #c3ccb7;padding-top:15px}
+          .editorial-plan .plan-cover{display:grid;grid-template-columns:39% minmax(0,1fr);align-items:center;gap:4%;border-top:1px solid #c3ccb7;padding-top:15px}
           .plan-drawing{margin:0}
           .plan-caption{border:none;margin:0}
           .editorial-plan ol{margin:12px 0 0;border-top:1px solid #b5c1ad}
