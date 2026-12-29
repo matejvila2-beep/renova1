@@ -59,6 +59,7 @@ try{
   await page.locator(".hero-entry-budget").getByRole("link",{name:/Za izvođače/}).click();
   const contractorPanel=page.locator("details#za-izvodace");
   await expect(contractorPanel.getByText(/Prije izrade ponude vidi što klijent traži/)).toBeVisible();
+  await expect(contractorPanel.getByRole("link",{name:"Isprobaj Pro predložak"})).toHaveAttribute("href","/pretplata#primjer-predloska");
   await contractorPanel.getByRole("link",{name:/Izradi besplatan profil/}).click();
   await expect(page).toHaveURL(app+"/prijava?role=contractor");
   await page.goto(app);
@@ -130,7 +131,8 @@ try{
    const center=rect=>rect.y+rect.height/2;
    assert.ok(Math.abs(center(await account.boundingBox())-center(await calc.boundingBox()))<=2,"Desktop account and tools share a row");
    await account.click();
-   await expect(page).toHaveURL(app+"/prijava");
+   await expect(page).toHaveURL(app+"/prijava?mode=login");
+   await expect(page.getByRole("button",{name:"Prijavi se",exact:true})).toBeVisible();
    await page.goto(app);
   }
   await page.screenshot({path:"artifacts/renova-compass-hero-"+width+".png",animations:"disabled"});

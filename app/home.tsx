@@ -51,7 +51,7 @@ export default function Home() {
     return ()=>window.removeEventListener("hashchange",revealHash);
   },[]);
 
-  const accountHref = signedIn ? "/dashboard" : "/prijava";
+  const accountHref = signedIn ? "/dashboard" : "/prijava?mode=login";
   const accountLabel = signedIn ? "Moj pregled" : "Prijavi se";
 
   return (
@@ -103,7 +103,7 @@ export default function Home() {
           <div className="wrap editorial-grid">
             <div className="hero-entry-budget" aria-label="Odaberi kako želiš krenuti">
               <Link href="/novi-projekt" aria-label="Za klijente: Započni renovaciju">Započni renovaciju <HomeArrow /></Link>
-              <Link href="/pilot/osijek-kupaonica/usporedba">Usporedi ponude <HomeArrow /></Link>
+              <Link href="/pilot/osijek-kupaonica/usporedba">Usporedi dvije ponude <HomeArrow /></Link>
               <Link href="/radim-sam">Radim sam <HomeArrow /></Link>
               <a href="#za-izvodace" onClick={()=>revealHomeSection("za-izvodace")}>Za izvođače <HomeArrow direction="down" /></a>
             </div>
@@ -132,6 +132,17 @@ export default function Home() {
 
       <div className="wrap">
         <HomeNextStep/>
+          <aside className="home-bathroom-proof" aria-labelledby="home-bathroom-title">
+            <div>
+              <span className="eyebrow">IZMIŠLJENI PRIMJER · KUPAONICA</span>
+              <h3 id="home-bathroom-title">Tko montira sanitarije?</h3>
+              <p>U ponudi A montaža ima cijenu. U ponudi B nije jasno ulazi li u zbroj. Prije usporedbe pitaj izvođača uključuje li ponuda montažu i koliko ukupno plaćaš s PDV-om.</p>
+            </div>
+            <div className="home-bathroom-actions">
+              <Link className="btn" href="/pilot/osijek-kupaonica/usporedba">Isprobaj usporedbu ponuda <HomeArrow /></Link>
+              <Link className="text-link" href="/pilot/osijek-kupaonica">Pripremi opis radova <HomeArrow /></Link>
+            </div>
+          </aside>
         <section id="alati" className="home-story home-tools" tabIndex={-1} aria-labelledby="home-tools-title">
           <div className="home-tools-heading"><div><span className="eyebrow">ALATI ZA RENOVACIJU</span><h2 id="home-tools-title">Odaberi što ti treba.</h2></div><a href="#kako" onClick={()=>revealHomeSection("kako")}>Vidi korake renovacije <span aria-hidden="true"><HomeArrow direction="down" /></span></a></div>
           <ul className="home-tools-grid">
@@ -166,7 +177,7 @@ export default function Home() {
           </div>
           <div className="space-feature">
             <div className="space-visual">
-              <div className="space-visual-image" data-space={activeSpace} />
+              <div key={activeSpace} className="space-visual-image" data-space={activeSpace} />
               <div className="space-visual-caption"><span>{spaces[activeSpace].tag}</span><strong>{spaces[activeSpace].label}</strong></div>
             </div>
             <div className="space-copy">
@@ -179,7 +190,7 @@ export default function Home() {
             </div>
           </details>
           <details id="za-izvodace" name="renova-home-sections" className="home-disclosure home-story">
-            <summary><span><strong>Kako Renova radi za izvođače</strong><small>Provjeri opseg i odluči vrijedi li pripremiti ponudu</small></span><span className="home-disclosure-icon" aria-hidden="true"></span></summary>
+            <summary><span><strong>Za izvođače · besplatno i Pro</strong><small>Od prvog upita do izmjena ponude</small></span><span className="home-disclosure-icon" aria-hidden="true"></span></summary>
             <div className="contractor-invite home-disclosure-body">
           <div className="contractor-invite-copy">
             <p>Prije izrade ponude vidi što klijent traži, gdje je posao i koji je željeni rok. Ako ti posao odgovara, sastavi ponudu i jasno navedi što ulazi u cijenu.</p>
@@ -187,7 +198,12 @@ export default function Home() {
               <Link className="btn" href={signedIn ? "/dashboard" : "/prijava?role=contractor"}>{signedIn ? "Otvori pregled" : "Izradi besplatan profil"} <HomeArrow /></Link>
               <Link className="contractor-invite-link" href="/izvodaci">Pogledaj RENOVA izvođače <HomeArrow direction="right" /></Link>
             </div>
-            <p className="contractor-invite-link">Osnovni upiti i ponude ostaju besplatni. <Link href="/pretplata" style={{textDecoration:"underline",textUnderlineOffset:3}}>Paketi i primjer Pro predloška <HomeArrow /></Link></p>
+            <div className="pro-intro">
+              <span className="eyebrow">RENOVA PRO · USKORO</span>
+              <h3>Još jedna izmjena ponude?</h3>
+              <p>Klijent želi da ipak ti nabaviš pločice. Isprobaj kako bi usporedio novu verziju s prvom. Upiti i slanje ponuda ostaju besplatni.</p>
+              <Link href="/pretplata#primjer-predloska">Isprobaj Pro predložak <HomeArrow /></Link>
+            </div>
           </div>
           <ol className="contractor-invite-points chronological-contractor">
             <li><span aria-hidden="true">01</span><strong>Dovrši profil</strong><small>Dodaj usluge, gradove i fotografije izvedenih radova.</small></li>
@@ -198,18 +214,6 @@ export default function Home() {
             </div>
           </details>
         </section>
-
-          <aside className="home-bathroom-proof" aria-labelledby="home-bathroom-title">
-            <div>
-              <span className="eyebrow">OSJEČKI PILOT · BEZ PRIJAVE</span>
-              <h3 id="home-bathroom-title">Dvije ponude. Jesu li stvarno za isti posao?</h3>
-              <p>Pogledaj na primjeru kupaonice kako provjeriti obuhvat, PDV i odvoz prije nego što odlučiš. Primjer nije stvarna ponuda.</p>
-            </div>
-            <div className="home-bathroom-actions">
-              <Link className="btn" href="/pilot/osijek-kupaonica/usporedba">Isprobaj usporedbu ponuda <HomeArrow /></Link>
-              <Link className="text-link" href="/pilot/osijek-kupaonica">Pripremi opis radova <HomeArrow /></Link>
-            </div>
-          </aside>
 
         <section className="home-cta" aria-labelledby="home-basic-title">
           <div><span className="eyebrow">BEZ OBVEZE</span><h2 id="home-basic-title">Kreni bez pretplate.</h2><p>Pokretanje projekta, profil izvođača, upiti i osnovne ponude ne traže plaćeni paket.</p></div>
@@ -343,7 +347,7 @@ export default function Home() {
         .home-disclosure>summary:hover .home-disclosure-icon,.home-disclosure[open] .home-disclosure-icon{background:var(--forest);color:white}
         .home-disclosure-icon:before,.home-disclosure-icon:after{content:"";position:absolute;background:currentColor;width:13px;height:1.5px}
         .home-disclosure-icon:after{transform:rotate(90deg)}
-        .home-disclosure[open] .home-disclosure-icon:after{display:none}
+        .home-disclosure[open] .home-disclosure-icon:after{opacity:0;transform:rotate(0deg)}
         .home-disclosure-body{padding:8px 0 clamp(28px,4vw,46px)}
         .journey-intro,.contractor-invite-copy p,.home-bathroom-proof p,.home-cta p{
           max-width:60ch;margin:0;color:#3c5546;line-height:1.55;
@@ -358,6 +362,9 @@ export default function Home() {
           display:grid;align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
           gap:clamp(20px,4vw,58px);background:#f6f5ea;padding:clamp(18px,3vw,38px);margin-bottom:22px;
         }
+        .pro-intro{margin-top:24px;padding-top:24px;border-top:1px solid var(--rule)}
+        .pro-intro h3{margin:8px 0 16px;font:italic 400 clamp(1.7rem,2.6vw,2.25rem)/1.1 Georgia,serif;letter-spacing:-.04em}
+        .pro-intro :global(a){margin-top:8px}
         .contractor-invite-actions{display:flex;align-items:center;gap:6px 20px;flex-wrap:wrap;margin:24px 0}
         .contractor-invite-copy .contractor-invite-link{font-size:.94rem}
         .chronological-contractor>li{display:grid;grid-template-columns:38px minmax(0,1fr);gap:4px 10px;padding:14px 0;border-top:1px solid var(--rule)}
@@ -378,7 +385,7 @@ export default function Home() {
           display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:center;
           gap:24px clamp(24px,5vw,64px);padding:clamp(26px,4vw,54px);
         }
-        .home-bathroom-proof{padding:0 0 var(--space)}
+        .home-bathroom-proof{padding:32px 0;border-bottom:1px solid var(--rule)}
         .home-bathroom-proof h3{margin:12px 0;font:italic 400 clamp(1.9rem,3vw,2.6rem)/1.1 "Times New Roman",Georgia,serif;letter-spacing:-.04em}
         .home-bathroom-actions{display:grid;justify-items:start;gap:6px}
         .home-extras :global(a.btn),.home-bathroom-proof :global(a.btn),.home-cta :global(a.btn){
@@ -428,8 +435,14 @@ export default function Home() {
         }
         @media(prefers-reduced-motion:no-preference){
           .home-disclosure-icon,.home-extras .space-tab{transition:background-color .16s,color .16s}
+          .home-disclosure-icon:after{transition:transform .18s ease,opacity .18s ease}
+          .home-extras .space-tab:active{transform:scale(.97)}
+          .home-extras .space-tab{transition:background-color .16s,color .16s,transform .12s}
           .tool-arrow{transition:transform .16s ease}
+          .home-tools-grid :global(a.tool-link:focus-visible) .tool-arrow,
           .home-tools-grid :global(a.tool-link:hover) .tool-arrow{transform:translate(2px,-2px)}
+          .home-disclosure .space-visual-image{animation:renova-space-in .24s cubic-bezier(.2,.7,.25,1) both}
+          @keyframes renova-space-in{from{opacity:.64}to{opacity:1}}
         }
         @media(prefers-reduced-motion:reduce){
           .home-extras :global(a),.home-bathroom-proof :global(a),.home-cta :global(a),.home-footer :global(a){transition:none!important;transform:none!important}

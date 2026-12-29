@@ -5,7 +5,7 @@ import {useState} from "react";
 
 const steps=[
  {label:"Tek planiram",title:"Prvo provjeri okvirni budžet.",text:"Odaberi grad i radove. Uz procjenu vidiš izvor cijene prije nego nazoveš izvođača.",cta:"Procijeni budžet",href:"/kalkulator"},
- {label:"Imam ponudu",title:"Provjeri što je stvarno uključeno.",text:"Na besplatnom izmišljenom primjeru usporedi isti opseg, dodatne radove i PDV. Ne moraš učitati svoju ponudu.",cta:"Vidi primjer usporedbe",href:"/pretplata?audience=client#primjer-usporedbe"},
+ {label:"Imam ponudu",title:"Provjeri što je stvarno uključeno.",text:"Pogledaj izmišljeni primjer provjere opsega i PDV-a. Za usporedbu vlastitih ponuda za kupaonicu unesi stavke ručno.",cta:"Vidi primjer usporedbe",href:"/pretplata?audience=client#primjer-usporedbe"},
  {label:"Radim sam",title:"Posloži posao svojim tempom.",text:"Odaberi prostor, pripremi redoslijed i vodi radove bez slanja upita izvođačima.",cta:"Kreni putem Radim sam",href:"/radim-sam"},
 ] as const;
 
@@ -18,7 +18,7 @@ export default function HomeNextStep(){
    <div role="group" aria-label="Faza renovacije">{steps.map((item,index)=><button type="button" key={item.label} aria-controls="compass-result" aria-pressed={active===index} onClick={()=>setActive(index)}>{item.label}</button>)}</div>
   </div>
   <div id="compass-result" className="compass-result" aria-live="polite">
-   <div key={active} className="compass-answer"><h3>{step.title}</h3><p>{step.text}</p><Link className="compass-link" href={step.href}>{step.cta}<HomeArrow /></Link></div>
+   <div key={active} className="compass-answer"><h3>{step.title}</h3><p>{step.text}</p>{active===1 && <Link className="compass-link" href="/pilot/osijek-kupaonica/usporedba">Unesi dvije ponude za kupaonicu <HomeArrow /></Link>}<Link className="compass-link" href={step.href}>{step.cta}<HomeArrow /></Link></div>
   </div>
   <style jsx>{`
    .project-compass{
@@ -43,7 +43,7 @@ export default function HomeNextStep(){
      letter-spacing:-.04em;text-wrap:balance;
    }
    .compass-answer p{margin:14px 0 5px;color:#375042;line-height:1.55;max-width:48ch}
-   .compass-answer :global(.compass-link){display:inline-flex;align-items:center;gap:9px;min-height:44px;text-decoration:underline;text-underline-offset:4px;font-weight:700}
+   .compass-answer :global(.compass-link){display:flex;width:fit-content;align-items:center;gap:8px;min-height:48px;text-decoration:underline;text-underline-offset:4px;font-weight:700}
    .compass-choices button:focus-visible,.compass-answer :global(.compass-link:focus-visible){outline:3px solid #185c3e;outline-offset:3px;position:relative;z-index:1}
    @media(max-width:800px){
      .project-compass{grid-template-columns:1fr;gap:0}

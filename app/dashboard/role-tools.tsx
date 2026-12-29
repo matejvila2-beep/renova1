@@ -23,6 +23,7 @@ export default function RoleTools({role,hasMessages,hasInterests}:{role:"client"
  const review:Tool[]=client?[{label:"Moje renovacije",href:"#moje-renovacije"},{label:"Ponude po projektu",href:"#ponude-po-projektu"}]:
   hasInterests?[{label:"Poslani interesi",href:"#poslani-interesi"}]:[];
  review.push(packageLink);
+ if(!client)review.push({label:"Isprobaj Pro predložak · uskoro",href:"/pretplata#primjer-predloska"});
  return <nav aria-label={client?"Brzi alati za renovaciju":"Brzi alati za izvođače"} className="panel" style={{margin:"0 0 16px",padding:"12px 14px"}}>
   <div className="eyebrow">{client?"ZA KLIJENTE":"ZA IZVOĐAČE"}</div>
   <h2 style={{margin:"4px 0 10px"}}>Brzi alati</h2>
