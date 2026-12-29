@@ -108,6 +108,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
      <ul>
       <li>Spremljeni predlošci i vlastite stavke za ponude</li>
       <li>Verzije ponude i izvoz za klijenta</li>
+      <li>Profesionalna ponuda u PDF-u, spremna za slanje klijentu</li>
       <li>Evidencija promjena i dodatnih radova</li>
      </ul>
      <p className="launch-note"><strong>Kupnja još nije dostupna.</strong> Za pregled upita, poruke i slanje osnovne ponude nije potreban Pro.</p>
@@ -120,6 +121,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
       <li>Redoslijed i popis radova za tvoj prostor</li>
       <li>Dvije ideje za uređenje, s razlogom za odabir</li>
       <li>Provjera opsega i PDV-a te pitanja za izvođača</li>
+      <li>Profesionalni PDF troškovnik, osobni plan i nalaz usporedbe ponuda</li>
      </ul>
      <p className="launch-note"><strong>Kupnja još nije dostupna.</strong> Besplatni ogledni plan nije preporuka za tvoj prostor. Personalizirani plan i provjera tvojih ponuda još nisu dostupni.</p>
      <div className="client-plan-links">
@@ -179,10 +181,10 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
     <h2 id="plan-faq">Česta pitanja</h2>
     <details><summary>Treba li mi pretplata za upit ili običnu ponudu?</summary><p>Ne. Klijenti mogu poslati upit, a izvođači sastaviti i poslati ponudu ručno bez pretplate.</p></details>
     {contractor ? <>
-     <details><summary>Što se mijenja za izvođača bez Pro paketa?</summary><p>I dalje možeš besplatno urediti javni profil, pregledati upite, razmjenjivati poruke te ručno sastaviti i poslati ponudu. Predviđene dodatne mogućnosti odnose se na pripremu ponuda i evidenciju radova.</p></details>
+     <details><summary>Što se mijenja za izvođača bez Pro paketa?</summary><p>I dalje možeš besplatno urediti javni profil, pregledati upite, razmjenjivati poruke te ručno sastaviti i poslati ponudu. Predviđene dodatne mogućnosti odnose se na pripremu ponuda, profesionalni PDF izvoz i evidenciju radova.</p></details>
      <details><summary>Mogu li već spremiti svoj predložak?</summary><p>Još ne. U oglednom predlošku možeš promijeniti tko nabavlja pločice i vidjeti kako se mijenja opis radova. Primjer se ne sprema.</p></details>
     </> : <>
-     <details><summary>Moram li kupiti Premium za pokretanje projekta?</summary><p>Ne. Planiranje, ispis procjene, slanje upita, poruke i pregled primljenih ponuda dostupni su bez Premiuma.</p></details>
+     <details><summary>Moram li kupiti Premium za pokretanje projekta?</summary><p>Ne. Osnovni kalkulator, slanje upita, poruke i pregled primljenih ponuda ostaju dostupni. Običan ispis iz preglednika sada radi bez Premiuma. Izrada zasebnog profesionalnog PDF izvještaja planirana je za Premium; još nije dostupna.</p></details>
      <details><summary>Mogu li provjeriti ponudu dobivenu izvan RENOVE?</summary><p>To je dio planiranog Premiuma za jedan projekt. Trenutačno je dostupan samo ogledni primjer s izmišljenim ponudama.</p></details>
     </>}
     <details><summary>Jesu li radovi uključeni u cijenu RENOVA-e?</summary><p>Ne. Opseg, cijenu i uvjete radova dogovaraš izravno s drugom stranom.</p></details>
