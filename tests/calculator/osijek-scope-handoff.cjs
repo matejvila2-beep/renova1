@@ -14,7 +14,7 @@ const sample = [
   for (const width of [375,412,1366]) {
    const context=await browser.newContext({viewport:{width,height:850},permissions:["clipboard-read","clipboard-write"]});
    const page=await context.newPage();
-   await page.route("**/rest/v1/price_benchmarks?*", route=>route.fulfill({json:sample,headers:{"access-control-allow-origin":"*"}}));
+   await page.route("**/api/local-prices", route=>route.fulfill({json:sample,headers:{"access-control-allow-origin":"*"}}));
    await page.goto(base+"/kalkulator");
    const handoff=page.getByRole("link",{name:/Pregledaj opseg kupaonice/});
    assert.equal(await handoff.count(),0);
@@ -30,7 +30,7 @@ const sample = [
    await handoff.waitFor();
    await page.getByLabel("Grad / područje").selectOption("Zagreb");
    assert.equal(await handoff.count(),0);
-   assert.equal(await page.getByRole("link",{name:/Nastavi s ovim radovima/}).getAttribute("href"),"#calc-project-choices");
+   assert.equal(await page.locator(".calc-estimate-row").count(),0);
    await page.getByLabel("Grad / područje").selectOption("Osijek");
    const href=new URL(await handoff.getAttribute("href"),base);
    assert.deepEqual([...href.searchParams], [["radovi","wall-labor:18.25:m2,hydro-labor:6.5:m2"]]);

@@ -13,8 +13,8 @@ try{
   const ctx=await browser.newContext({...settings,reducedMotion:"reduce"});
   await ctx.route("**/*",route=>{
    const url=new URL(route.request().url());
+   if(url.origin===app&&url.pathname==="/api/local-prices")return route.fulfill({json:[price]});
    if(url.origin===app)return route.continue();
-   if(url.hostname==="example.supabase.co"&&url.pathname==="/rest/v1/price_benchmarks")return route.fulfill({json:[price]});
    return route.abort();
   });
   const page=await ctx.newPage();

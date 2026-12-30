@@ -12,7 +12,7 @@ async function run(engine, options, label) {
  const browser=await engine.launch();
  try {
   const page=await browser.newPage({...options,locale:"hr-HR"});
-  await page.route("**/rest/v1/price_benchmarks?*", route=>route.fulfill({json:[observation],headers:{"access-control-allow-origin":"*"}}));
+  await page.route("**/api/local-prices", route=>route.fulfill({json:[observation],headers:{"access-control-allow-origin":"*"}}));
   await page.goto(base+"/kalkulator");
   await page.getByLabel("Grad / područje").selectOption("Osijek");
   await page.locator("#calc-quantity").fill("4,5");
