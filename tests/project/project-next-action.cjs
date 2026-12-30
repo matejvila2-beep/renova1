@@ -3,7 +3,9 @@ const pure=stripTypeScriptTypes(readFileSync("lib/project-next-action.ts","utf8"
 const {getProjectNextAction:next,getQuoteSaveError}=new Function(pure+"\nreturn {getProjectNextAction,getQuoteSaveError};")();
 const base={status:"open",role:"client",isOwner:true,isMember:false,quoteCount:0,sentQuotes:0,acceptedQuote:false,pendingInterests:0,hasReview:false};
 const page=readFileSync("app/projekt/[id]/page.tsx","utf8");
-const check=(patch,title,target)=>{const actual=next({...base,...patch});assert.equal(actual?.title,title);assert.equal(actual?.target,target);if(target)assert(page.includes('id="'+target.slice(1)+'"'));};
+assert.match(page, /<ProjectConversation\s/);
+const conversation=readFileSync("app/projekt/[id]/project-conversation.tsx","utf8");
+const check=(patch,title,target)=>{const actual=next({...base,...patch});assert.equal(actual?.title,title);assert.equal(actual?.target,target);if(target)assert((target==="#razgovor"?conversation:page).includes('id="'+target.slice(1)+'"'));};
 check({},"Još nema pristiglih ponuda","#ponude");
 check({sentQuotes:1,quoteCount:1,pendingInterests:1},"Jedna ponuda čeka odluku","#ponude");
 check({sentQuotes:2,quoteCount:2},"Ponude čekaju odluku","#ponude");
