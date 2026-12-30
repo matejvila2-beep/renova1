@@ -8,7 +8,7 @@ const plans = {
 const objectId = (v: any) => typeof v === "string" ? v : v?.id;
 const testObject = (o: any, id?: string) => o?.livemode === false && (!id || id === o.id);
 const single = (xs: any) => xs?.has_more === false && xs?.data?.length === 1 ? xs.data[0] : null;
-const sandboxId = (v: unknown) => typeof v === "string" && /^32[45]00000-0000-4000-8000-[0-9]{12}$/.test(v);
+const sandboxId = (v: unknown) => typeof v === "string" && /^32[45]00000-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(v);
 
 export async function inspectBillingTest(
  event: {id:string;type:string;data:{object:unknown};livemode:boolean},

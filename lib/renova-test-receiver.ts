@@ -32,6 +32,6 @@ export async function receiveTest(pilot:Pilot,event:any,sub:any,check:Assessment
    period_start:new Date(item.current_period_start*1000).toISOString(),period_end:new Date(item.current_period_end*1000).toISOString(),
    full_refund:check.outcome==="reversed",disputed:false,cancel_at_period_end:check.outcome==="paid_until_end"
  }});
- if(error||!data?.outcome)throw Error("Test reconciliation failed");
+ if(error||!data?.outcome){console.warn("RENOVA linked QA RPC",/^[A-Z0-9]{4,12}$/.test(error?.code||"")?error?.code:"unknown");throw Error("Test reconciliation failed");}
  console.info("RENOVA linked QA",check.plan,check.interval,event.type,data.outcome);
 }

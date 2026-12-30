@@ -5,7 +5,7 @@ const test={livemode:false};
 const one=o=>({has_more:false,data:[o]});
 const C="cus_QA",I="in_QA",S="sub_QA",P="price_QA",PI="pi_QA",H="ch_QA",CS="cs_test_QA";
 async function exercise(role,plan,interval,amount){
- const meta={supabase_user_id:"32500000-0000-4000-8000-000000000001",renova_binding_id:"32500000-0000-4000-8000-000000000101",role,plan,billing_interval:interval};
+ const meta={supabase_user_id:"32500000-5b13-4029-a65c-1234fedcba91",renova_binding_id:"32500000-3b21-4ffd-bcde-1234fedcba91",role,plan,billing_interval:interval};
  const price={...test,id:P,metadata:{...meta,scope:"renova_324_test"},unit_amount:amount,currency:"eur",lookup_key:"renova_324_"+plan+"_"+interval+"_eur",type:"recurring",recurring:{interval,interval_count:1,usage_type:"licensed"}};
  const period={start:Math.floor(Date.now()/1000)-10,end:Math.floor(Date.now()/1000)+3600};
  const inv={...test,id:I,currency:"eur",status:"paid",amount_paid:amount,amount_remaining:0,amount_due:amount,total:amount,parent:{subscription_details:{subscription:S}},customer:C,lines:one({quantity:1,amount,currency:"eur",period,pricing:{price_details:{price:P}}})};
@@ -19,6 +19,7 @@ async function exercise(role,plan,interval,amount){
   ["/v1/charges/"+H]:charge
  };
  const go=(type="checkout.session.completed",obj=cs)=>inspect({...test,id:"evt_QA",type,data:{object:obj}},sub,async path=>{assert.ok(results[path]);return results[path]});
+ const original=meta.supabase_user_id;meta.supabase_user_id="ffffffff-5b13-4029-a65c-1234fedcba91";await assert.rejects(go(),/Unrecognized sandbox binding/);meta.supabase_user_id=original;
  assert.equal((await go()).outcome,"paid");
  assert.equal((await go("invoice.paid",inv)).outcome,"paid");
  sub.cancel_at_period_end=true;assert.equal((await go()).outcome,"paid_until_end");
