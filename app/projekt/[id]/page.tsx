@@ -10,6 +10,7 @@ import {parseProjectBudget} from "@/lib/project-form-numbers";
 import {readQuoteDecimal} from "@/lib/quote-decimal";
 import ExternalQuotePanel from "./external-quote-panel";
 import OwnerProjectSummary from "../owner-project-summary";
+import ProjectConversation, {type ConversationPeer} from "./project-conversation";
 import {summarizeProject} from "@/lib/project-overview";
 
 import { getProjectNextAction, getQuoteSaveError } from "@/lib/project-next-action";
@@ -17,7 +18,6 @@ import { getProjectNextAction, getQuoteSaveError } from "@/lib/project-next-acti
 type ProjectUpdate={id:string;title:string;body:string|null;photo_paths:string[];created_at:string};
 type ProjectTask={id:string;phase:string;title:string;weight:number;is_completed:boolean;created_by:string;created_at:string;planned_start:string|null;planned_end:string|null;estimated_cost_eur:number};
 type ProjectExpense={id:string;category:string;title:string;vendor:string|null;amount_eur:number;expense_date:string;notes:string|null;created_by:string;receipt_path:string|null;receipt_url?:string|null};
-type ProjectMessage={id:string;sender_id:string;body:string;created_at:string};
 type Quote={id:string;contractor_id:string;total_eur:number;description:string|null;status:string;created_at?:string;valid_until?:string|null;company_name?:string};
 type ContractorInterest={id:string;project_id:string;contractor_id:string;proposed_start_date:string|null;proposed_end_date:string|null;message:string|null;status:string;created_at:string;company_name?:string};
 type QuoteLineItem={id:string;quote_id:string;name:string;category:string;quantity:number;unit:string;unit_price_eur:number;vat_rate_percent:number;price_includes_vat:boolean;line_total_eur:number};
@@ -32,7 +32,6 @@ export default function Projekt(){
  const [loadState,setLoadState]=useState<"loading"|"unavailable"|"error"|"ready">("loading");
  const [retryCount,setRetryCount]=useState(0);
  const [quoteDecision,setQuoteDecision]=useState<string|null>(null);
- const [messageBusy,setMessageBusy]=useState(false);
  const [profile,setProfile]=useState<any>(null);
  const [quotes,setQuotes]=useState<Quote[]>([]);
  const [interests,setInterests]=useState<ContractorInterest[]>([]);
@@ -50,7 +49,8 @@ export default function Projekt(){
  const [beforePhoto,setBeforePhoto]=useState("");
  const [afterPhoto,setAfterPhoto]=useState("");
  const [taskBusy,setTaskBusy]=useState(false);
- const [messages,setMessages]=useState<ProjectMessage[]>([]);
+ const [conversationPeers,setConversationPeers]=useState<ConversationPeer[]>([]);
+ const [peersUnavailable,setPeersUnavailable]=useState(false);
  const [photos,setPhotos]=useState<Photo[]>([]);
  const [expenses,setExpenses]=useState<ProjectExpense[]>([]);
  const [isProjectMember,setIsProjectMember]=useState(false);
@@ -68,7 +68,6 @@ export default function Projekt(){
  const [quoteSaveError,setQuoteSaveError]=useState("");
  const [description,setDescription]=useState("");
  const [note,setNote]=useState("");
- const [msg,setMsg]=useState("");
  const [files,setFiles]=useState<File[]>([]);
  const [uploading,setUploading]=useState(false);
  const [error,setError]=useState("");
@@ -83,27 +82,43 @@ export default function Projekt(){
   const {data:{user},error:authError}=await db.auth.getUser();
   if(authError&&authError.name!=="AuthSessionMissingError"&&authError.status!==401)throw authError;
   if(!user){location.replace("/prijava?mode=login&next="+encodeURIComponent("/projekt/"+encodeURIComponent(id)));return;}
-  const [p,me,q,u,m,ex,member,rv]=await Promise.all([
+  const [p,me,q,u,ex,member,rv]=await Promise.all([
    db.from("projects").select("*").eq("id",id).maybeSingle(),
    db.from("profiles").select("*").eq("id",user.id).single(),
    db.from("quotes").select("*").eq("project_id",id).order("created_at",{ascending:false}),
    db.from("project_updates").select("*").eq("project_id",id).order("created_at",{ascending:false}),
-   db.from("project_messages").select("*").eq("project_id",id).order("created_at",{ascending:true}),
    db.from("project_expenses").select("*").eq("project_id",id).order("expense_date",{ascending:false}),
-   db.from("project_members").select("user_id").eq("project_id",id).eq("user_id",user.id).maybeSingle(),
+   db.from("project_members").select("user_id,member_role").eq("project_id",id).eq("user_id",user.id).maybeSingle(),
       db.from("contractor_reviews").select("*").eq("project_id",id).maybeSingle()
   ]);
   if(p.error)throw p.error;
   if(!p.data){setProject(null);setLoadState("unavailable");return;}
-  if(me.error)throw me.error;if(q.error)throw q.error;if(u.error)throw u.error;if(m.error)throw m.error;
+  if(me.error)throw me.error;if(q.error)throw q.error;if(u.error)throw u.error;
   const {data:taskRows,error:taskError}=await db.from("project_tasks").select("*").eq("project_id",id).order("created_at",{ascending:true});
   if(taskError)throw taskError;
-  const contractorIds=Array.from(new Set((q.data||[]).map((item:any)=>item.contractor_id).filter(Boolean)));
+  // Only the owning client needs the list of connected contractors.
+  // A connected contractor sees their own client as the sole conversation peer.
+  const owner=p.data.client_id===user.id&&me.data.role==="client";
+  const memberList=owner
+   ? await db.from("project_members").select("user_id").eq("project_id",id).eq("member_role","contractor").neq("user_id",user.id).order("user_id")
+   : {data:[],error:null};
+  const connectedContractorIds=(memberList.data||[]).map(row=>row.user_id);
+  const contractorIds=Array.from(new Set([...(q.data||[]).map((item:any)=>item.contractor_id).filter(Boolean),...connectedContractorIds]));
   const {data:contractors,error:contractorsError}=contractorIds.length
    ? await db.from("contractor_profiles").select("user_id,company_name").in("user_id",contractorIds)
    : {data:[] as any[],error:null};
   if(contractorsError)throw contractorsError;
   const companyNames=new Map((contractors||[]).map((item:any)=>[item.user_id,item.company_name]));
+  setPeersUnavailable(!!memberList.error);
+  const connectedPeers:ConversationPeer[]=owner
+    ? connectedContractorIds.map((peerId,index)=>({id:peerId,name:companyNames.get(peerId)||("Izvođač "+(index+1)+" · "+peerId.slice(0,8))}))
+    : me.data.role==="contractor"&&member.data?.member_role==="contractor"&&p.data.client_id!==user.id
+       ? [{id:p.data.client_id,name:"Klijent"}]:[];
+  // Same company names are possible. Add a short identifier to disambiguate,
+  // so the owner can never silently choose the wrong named participant.
+  const labelCounts=new Map<string,number>();
+  for(const entry of connectedPeers)labelCounts.set(entry.name,(labelCounts.get(entry.name)||0)+1);
+  setConversationPeers(connectedPeers.map(entry=>labelCounts.get(entry.name)!>1?{...entry,name:entry.name+" · "+entry.id.slice(0,8)}:entry));
   const enrichedQuotes=(q.data||[]).map((item:any)=>({...item,company_name:companyNames.get(item.contractor_id)||"Izvođač"}));
   const quoteIds=enrichedQuotes.map((item:any)=>item.id);
   const {data:lineRows,error:lineItemsLoadError}=quoteIds.length
@@ -127,13 +142,13 @@ export default function Projekt(){
    const {data,error}=await db.storage.from("project-photos").createSignedUrl(item.receipt_path,3600);
    return {...item,receipt_url:error?null:data.signedUrl};
   }));
-  setProject(p.data);setProfile(me.data);setReview(rv.data);setQuotes(enrichedQuotes);setQuoteLineItems((lineRows||[]) as QuoteLineItem[]);setUpdates(u.data||[]);setTasks((taskRows||[]) as ProjectTask[]);setMessages(m.data||[]);setExpenses(expensesWithUrls);
+  setProject(p.data);setProfile(me.data);setReview(rv.data);setQuotes(enrichedQuotes);setQuoteLineItems((lineRows||[]) as QuoteLineItem[]);setUpdates(u.data||[]);setTasks((taskRows||[]) as ProjectTask[]);setExpenses(expensesWithUrls);
   const paths=(u.data||[]).flatMap((item:ProjectUpdate)=> (item.photo_paths||[]).map(path=>({path,title:item.title,created_at:item.created_at})));
   const signed=await Promise.all(paths.map(async (photo:any)=>{const {data,error}=await db.storage.from("project-photos").createSignedUrl(photo.path,3600);return error?null:{...photo,url:data.signedUrl};}));
   setPhotos(signed.filter(Boolean) as Photo[]);setLoadState("ready");
  }
  useEffect(()=>{
-  setProject(null);setLoadState("loading");setError("");setSuccess("");
+  setProject(null);setConversationPeers([]);setPeersUnavailable(false);setLoadState("loading");setError("");setSuccess("");
   if(new URLSearchParams(window.location.search).get("plan")==="greska")setError("Projekt je spremljen bez početnog rasporeda. Zadatke možeš dodati ručno.");
   load().catch(()=>{setLoadState("error");setError("");});
  },[id,retryCount]);
@@ -331,16 +346,6 @@ export default function Projekt(){
   <p class="footer">Izvještaj je generiran iz podataka evidentiranih u RENOVA DOM-u. Priloženi računi otvaraju se putem privatnih poveznica koje su vremenski ograničene.</p><div class="no-print" style="margin-top:24px"><button onclick="window.print()">Ispis / Spremi kao PDF</button></div><script>window.onload=()=>setTimeout(()=>window.print(),300)</script></body></html>`);
   popup.document.close();
  }
- async function postMessage(e:React.FormEvent){
-  e.preventDefault();if(messageBusy||!msg.trim())return;
-  setError("");setSuccess("");setMessageBusy(true);
-  try{const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user)throw new Error("Prijava je istekla.");
-   const {error}=await db.from("project_messages").insert({project_id:id,sender_id:user.id,body:msg.trim()});if(error)throw error;
-   setMsg("");setSuccess("Poruka je spremljena u razgovoru.");
-   await load().catch(()=>setError("Poruka je spremljena, ali razgovor nije osvježen. Ponovno učitaj projekt prije ponovnog slanja."));
-  }catch(e){setError(e instanceof Error?e.message:"Greška pri slanju poruke.");}
-  finally{setMessageBusy(false);}
- }
  async function postUpdate(e:React.FormEvent){
   e.preventDefault();setError("");setSuccess("");setUploading(true);
   const db=createClient();const uploaded:string[]=[];
@@ -372,7 +377,7 @@ export default function Projekt(){
   {loadState==="loading"?<p role="status">Učitavam projekt…</p>:loadState==="unavailable"?<><h1>Projekt nije dostupan</h1><p>Projekt ne postoji ili ga ovaj račun ne može otvoriti.</p><Link className="btn" href="/dashboard">Otvori moje renovacije</Link></>:<><h1>Projekt se nije učitao</h1><p role="alert">Dio podataka nije dostupan. Pokušaj ponovno prije nove odluke.</p><button type="button" onClick={()=>setRetryCount(n=>n+1)}>Pokušaj ponovno</button></>}
  </div></div></main>;
  const client=profile?.role==="client";
- const canUseConversation=project.client_id===profile?.id||isProjectMember;
+ const canUseConversation=conversationPeers.length>0&&!peersUnavailable;
  const ownQuote=quotes.find(q=>q.contractor_id===profile?.id);
  const ownInterest=interests.find(i=>i.contractor_id===profile?.id);
  const hasAcceptedQuote=quotes.some(q=>q.status==="accepted");
@@ -546,6 +551,9 @@ export default function Projekt(){
   {client&&project.status!=="cancelled"&&quotes.some(q=>q.status==="accepted")&&<section className="section" id="zavrsetak"><h2>Završetak posla i recenzija</h2><div className="panel">
    {project.status!=="completed"?<><p className="muted">Kad izvođač završi dogovorene radove, označi projekt dovršenim. Nakon toga možeš ostaviti ocjenu i recenziju koja će biti prikazana na javnom profilu izvođača.</p><button type="button" onClick={markProjectCompleted}>Označi posao dovršenim</button></>:review?<><strong>Hvala na recenziji!</strong><p className="muted">Tvoja ocjena: {"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</p>{review.comment&&<p>{review.comment}</p>}</>:<form className="form" onSubmit={submitReview}><p>Kako si zadovoljan/na izvedenim radovima?</p><div className="field"><label htmlFor="review-rating">Ocjena</label><select id="review-rating" value={reviewRating} onChange={e=>setReviewRating(e.target.value)}><option value="5">5 – Odlično</option><option value="4">4 – Vrlo dobro</option><option value="3">3 – Dobro</option><option value="2">2 – Loše</option><option value="1">1 – Vrlo loše</option></select></div><div className="field"><label htmlFor="review-comment">Recenzija (neobavezno)</label><textarea id="review-comment" maxLength={1500} rows={4} value={reviewComment} onChange={e=>setReviewComment(e.target.value)} placeholder="Opiši iskustvo s izvođačem…"/></div><button disabled={reviewBusy}>{reviewBusy?"Objavljujem…":"Objavi recenziju"}</button></form>}
   </div></section>}
-  <section className="section" id="razgovor" aria-labelledby="razgovor-naslov"><h2 id="razgovor-naslov">Razgovor</h2><div className="panel"><div className="list">{messages.map(m=><article className="item" key={m.id} style={{alignItems:"flex-start",background:m.sender_id===profile?.id?"#f1f5ed":"#fff",borderColor:m.sender_id===profile?.id?"#dce8d3":"var(--line)"}}><div style={{width:"100%",minWidth:0}}><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:7}}><strong>{m.sender_id===profile?.id?"Ti":profile?.role==="contractor"?"Klijent":"Izvođač"}</strong><small className="muted">{new Date(m.created_at).toLocaleString("hr-HR")}</small></div><p style={{margin:0,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{m.body}</p></div></article>)}</div>{canUseConversation?<form className="form" style={{marginTop:18}} onSubmit={postMessage}>{messages.length===0&&<p className="muted">Još nema spremljenih poruka.</p>}{profile?.role==="contractor"&&project.status==="open"&&!ownQuote&&<div><button type="button" className="light" disabled={messageBusy||!!msg.trim()} onClick={()=>{setMsg("Hvala na upitu! Trenutačno ne mogu preuzeti ovaj posao.");document.getElementById("project-message")?.focus();}}>Ne mogu preuzeti posao</button><p className="muted">Umetni predložak odgovora. Možeš ga urediti prije slanja.</p></div>}<div className="field"><label htmlFor="project-message">Poruka</label><textarea id="project-message" required maxLength={5000} value={msg} onChange={e=>setMsg(e.target.value)}/></div><button disabled={messageBusy||!msg.trim()}>{messageBusy?"Spremam…":"Pošalji poruku"}</button></form>:<p className="muted" style={{marginTop:14}}>Razgovor je dostupan klijentu i izvođačima koji su uključeni u projekt.</p>}</div></section>
+  <ProjectConversation key={project.id+":"+profile?.id} projectId={project.id} actorId={profile?.id||""} isOwner={ownerView}
+    peers={conversationPeers} peersUnavailable={peersUnavailable} onRetryPeers={()=>setRetryCount(n=>n+1)}
+    quickReply={profile?.role==="contractor"&&project.status==="open"&&!ownQuote}/>
+
  </div></main>;
 }

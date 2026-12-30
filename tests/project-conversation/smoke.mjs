@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {createClient} from "@supabase/supabase-js";
-import {chromium,expect} from "@playwright/test";
+import {chromium,expect as baseExpect} from "@playwright/test";
 
+const expect=baseExpect.configure({timeout:20000});
 const api=new URL(process.env.API_URL);
 const app=new URL(process.env.APP_URL);
 for(const url of [api,app])assert.ok(url.protocol==="http:"&&url.hostname==="127.0.0.1","Disposable loopback only");
@@ -28,7 +29,7 @@ const comparisonContractor=await account("ComparisonContractor","contractor");
 const id=await project(owner,"Synthetic kitchen chat","open");
 const quote=ok(await contractor.db.rpc("submit_contractor_quote",{p_project_id:id,p_total_eur:125,p_description:"Synthetic",p_items:[{name:"Keramičarski radovi",category:"radovi",quantity:5,unit:"m2",unit_price_eur:20,vat_rate_percent:25,price_includes_vat:false,line_total_eur:125}]}),"Synthetic quote");
 const endpoint="/projekt/"+id+"#razgovor";
-const browser=await chromium.launch();
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 async function session(actor){
  const context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});
  await context.route("**/*",route=>["127.0.0.1","localhost"].includes(new URL(route.request().url()).hostname)?route.continue():route.abort());
@@ -49,7 +50,7 @@ async function send(page,text){
  const chat=conversation(page);
  await chat.getByLabel("Poruka",{exact:true}).fill(text);
  await chat.getByRole("button",{name:"Pošalji poruku",exact:true}).click();
- await expect(chat.getByText(text,{exact:true})).toBeVisible({timeout:15000});
+ await expect(chat.getByRole("article").getByText(text,{exact:true})).toBeVisible({timeout:15000});
 }
 try{
  const guidePage=await session(null);
@@ -146,9 +147,9 @@ try{
  await shortcut(client).click();
  await expect(conversation(client).getByText("Može, odgovara mi ponedjeljak.",{exact:true})).toBeVisible();
  const now=Date.now();
- ok(await contractor.db.from("project_messages").insert([
-  {project_id:id,sender_id:contractor.id,body:"Synthetic follow-up about keys",created_at:new Date(now+1000).toISOString()},
-  {project_id:id,sender_id:contractor.id,body:"Synthetic follow-up about access",created_at:new Date(now+2000).toISOString()},
+ ok(await ops.from("project_messages").insert([
+  {project_id:id,sender_id:contractor.id,recipient_id:owner.id,body:"Synthetic follow-up about keys",created_at:new Date(now+1000).toISOString()},
+  {project_id:id,sender_id:contractor.id,recipient_id:owner.id,body:"Synthetic follow-up about access",created_at:new Date(now+2000).toISOString()},
  ]),"Seed additional messages for the dashboard overflow");
  await client.goto(app.origin+"/dashboard");
  const olderMessages=client.locator("summary").filter({hasText:"Starije poruke"});
@@ -163,12 +164,12 @@ try{
   await page.goto(app.origin+endpoint);
   await expect(page.getByRole("heading",{name:"Projekt nije dostupan"})).toBeVisible({timeout:15000});
   assert.deepEqual(ok(await actor.db.from("project_messages").select("id").eq("project_id",id),"Outside account observes no rows"),[]);
-  assert.ok((await actor.db.from("project_messages").insert({project_id:id,sender_id:actor.id,body:"Synthetic blocked"})).error);
+  assert.ok((await actor.db.from("project_messages").insert({project_id:id,sender_id:actor.id,recipient_id:owner.id,body:"Synthetic blocked"})).error);
  }
  const anon=createClient(api.href,process.env.ANON_KEY,{auth});
  const anonymousRead=await anon.from("project_messages").select("id").eq("project_id",id);
  assert.ok(anonymousRead.error||anonymousRead.data.length===0);
- assert.ok((await anon.from("project_messages").insert({project_id:id,sender_id:owner.id,body:"Synthetic blocked"})).error);
+ assert.ok((await anon.from("project_messages").insert({project_id:id,sender_id:owner.id,recipient_id:contractor.id,body:"Synthetic blocked"})).error);
  // The launch path uses two real sessions against the disposable stack, without stubbing writes.
  const pilotTitle="Synthetic Osijek launch inquiry";
  await client.goto(app.origin+"/novi-projekt?pilot=osijek-kupaonica&room=Kupaonica&start=flex&area=5%2C5");
@@ -181,6 +182,9 @@ try{
 
  await client.getByLabel("Naziv projekta",{exact:true}).fill(pilotTitle,{timeout:15000});
  await expect(client.getByLabel("Površina m²",{exact:true})).toHaveValue("5.5");
+ const directory=client.locator("details").filter({has:client.locator("summary").filter({hasText:"Dostupni izvođači za odabir"})});
+ await expect(directory).toBeVisible();
+ if(!await directory.evaluate(element=>element.open))await directory.locator("summary").click();
  await client.getByRole("checkbox",{name:/^MessageContractor/}).check();
  await client.getByRole("checkbox",{name:/^ComparisonContractor/}).check();
  await client.getByRole("button",{name:"Pošalji upit i objavi projekt",exact:true}).click();
@@ -208,6 +212,64 @@ try{
  await noAvailability.click();
  await expect(projectMessage).toHaveValue("Hvala na upitu! Trenutačno ne mogu preuzeti ovaj posao.");
  assert.deepEqual(ok(await owner.db.from("project_messages").select("id").eq("project_id",pilotId),"Draft was not sent"),[]);
+ // Direct invitation of two contractors is deliberately private per pair,
+ // before either has submitted an accepted quote.
+ const workerChat=conversation(worker);
+ await projectMessage.fill("Private worker A availability");
+ await send(worker,"Private worker A availability");
+ const ownerChat=conversation(client);
+ const picker=ownerChat.getByLabel("Razgovor s izvođačem");
+ await expect(picker).toHaveValue("");
+ await expect(ownerChat.getByLabel("Poruka",{exact:true})).toHaveCount(0);
+ await picker.selectOption(contractor.id);
+ await expect(ownerChat.getByText("Private worker A availability",{exact:true})).toBeVisible();
+ await ownerChat.getByLabel("Poruka",{exact:true}).fill("Draft only for contractor A");
+ await picker.selectOption(comparisonContractor.id);
+ await expect(ownerChat.getByText("Private worker A availability",{exact:true})).toHaveCount(0);
+ await expect(ownerChat.getByLabel("Poruka",{exact:true})).toHaveValue("");
+ await send(client,"Private owner message to B");
+ await picker.selectOption(contractor.id);
+ await expect(ownerChat.getByLabel("Poruka",{exact:true})).toHaveValue("Draft only for contractor A");
+ await expect(ownerChat.getByText("Private owner message to B",{exact:true})).toHaveCount(0);
+ await send(client,"Private owner reply to A");
+ const workerB=await session(comparisonContractor);
+ await workerB.goto(app.origin+pilotPath+"#razgovor");
+ const chatB=conversation(workerB);
+ await expect(chatB.getByText("Private owner message to B",{exact:true})).toBeVisible();
+ await expect(chatB.getByText("Private owner reply to A",{exact:true})).toHaveCount(0);
+ await expect(chatB.getByText("Private worker A availability",{exact:true})).toHaveCount(0);
+ await expect(chatB.getByLabel("Razgovor s izvođačem")).toHaveCount(0);
+ await send(workerB,"Private worker B response");
+ await worker.reload(); // Already on this hash; fetch the latest stored messages.
+ await expect(workerChat.getByText("Private owner reply to A",{exact:true})).toBeVisible();
+ await expect(workerChat.getByText("Private worker B response",{exact:true})).toHaveCount(0);
+ await expect(workerChat.getByText("Private owner message to B",{exact:true})).toHaveCount(0);
+ // A dashboard item opens the matching pair, not the first contractor.
+ await client.goto(app.origin+"/dashboard");
+ const activityB=client.locator(".item").filter({hasText:"Private worker B response"});
+ await expect(activityB).toBeVisible();
+ const privateLink=activityB.getByRole("link",{name:/Otvori razgovor/});
+ await expect(privateLink).toHaveAttribute("href",pilotPath+"?razgovor="+comparisonContractor.id+"#razgovor");
+ await privateLink.click();
+ await expect(ownerChat.getByText("Private worker B response",{exact:true})).toBeVisible();
+ await expect(ownerChat.getByText("Private worker A availability",{exact:true})).toHaveCount(0);
+ // Privileged fixture may preserve an old audience-less row; neither current
+ // participant nor dashboard can retrieve it through application credentials.
+ ok(await ops.from("project_messages").insert({project_id:pilotId,sender_id:owner.id,body:"Legacy shared marker"}),"Seed synthetic legacy marker");
+ for(const [actor,other] of [[owner,contractor],[contractor,owner],[comparisonContractor,owner]]){
+  assert.ok((await actor.db.from("project_messages").insert({project_id:pilotId,sender_id:actor.id,body:"Missing recipient"})).error);
+  assert.ok((await actor.db.from("project_messages").insert({project_id:pilotId,sender_id:actor.id,recipient_id:actor.id,body:"Self recipient"})).error);
+  assert.ok((await actor.db.from("project_messages").insert({project_id:pilotId,sender_id:other.id,recipient_id:actor.id,body:"Forged sender"})).error);
+  const rows=ok(await actor.db.from("project_messages").select("recipient_id,body").eq("project_id",pilotId),"Allowed private rows");
+  assert.ok(rows.every(m=>m.recipient_id!==null&&!m.body.includes("Legacy shared marker")));
+ }
+ assert.deepEqual(ok(await otherContractor.db.from("project_messages").select("id").eq("project_id",pilotId),"Outside sees no direct messages"),[]);
+ assert.ok((await contractor.db.from("project_messages").insert({project_id:pilotId,sender_id:contractor.id,recipient_id:comparisonContractor.id,body:"Worker-to-worker attack"})).error);
+ assert.ok((await comparisonContractor.db.from("project_messages").insert({project_id:id,sender_id:comparisonContractor.id,recipient_id:owner.id,body:"Wrong project attack"})).error);
+ assert.ok((await otherContractor.db.from("project_messages").insert({project_id:pilotId,sender_id:otherContractor.id,recipient_id:owner.id,body:"Not invited"})).error);
+ assert.ok((await anon.from("project_messages").insert({project_id:pilotId,sender_id:owner.id,recipient_id:contractor.id,body:"Not signed in"})).error);
+ console.log("PASS private invitation conversations before acceptance: exact pairs, draft isolation, dashboard deep links, legacy hidden, and forged writes denied.");
+
  await worker.goto(app.origin+"/dashboard");
  await composeQuote.click();
  await expect(worker).toHaveURL(app.origin+pilotPath+"#sastavi-ponudu");
