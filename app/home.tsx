@@ -272,7 +272,7 @@ export default function Home() {
           <div><span className="eyebrow">BEZ OBVEZE</span><h2 id="home-basic-title">Kreni bez pretplate.</h2><p>Pokretanje projekta, profil izvođača, upiti i osnovne ponude ne traže plaćeni paket.</p></div>
           <Link className="btn lime" href={signedIn ? "/dashboard" : "/novi-projekt"}>{signedIn ? "Otvori moj pregled" : "Započni renovaciju"} <HomeArrow /></Link>
         </section>
-        <footer className="home-footer"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><Link href="/pretplata?audience=client">Paketi i mogućnosti <HomeArrow /></Link><div className="home-footer-links"><Link href="/o-nama">O nama <HomeArrow /></Link><SocialLinks arrow={<HomeArrow size={14} />} /></div></footer>
+        <footer className="home-footer"><Link className="logo" href="/"><img src="/renova-mark.svg" alt="" width="25" height="25" style={{verticalAlign:"-5px",marginRight:7}}/>RENOVA<span>.</span></Link><Link href="/pretplata?audience=client">Paketi i mogućnosti <HomeArrow /></Link><div className="home-footer-links"><Link href="/renovacija-po-gradovima">Renovacija po gradovima <HomeArrow /></Link><Link href="/o-nama">O nama <HomeArrow /></Link><SocialLinks arrow={<HomeArrow size={14} />} /></div></footer>
       </div>
 
       <style jsx>{`

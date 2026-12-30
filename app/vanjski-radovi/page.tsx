@@ -49,7 +49,7 @@ export default function ExteriorWork(){
  return <main className="page"><div className="wrap">
   <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><div className="navlinks"><Link href="/kalkulator">Kalkulator</Link></div></nav>
   <header className="pagehead"><div className="eyebrow">RENOVA · vanjski radovi</div>
-  <h1 id="glavni-sadrzaj">Fasada i vanjski radovi</h1><p className="muted">Pripremi površinu i opseg radova prije nego što tražiš ponude.</p></header>
+  <h1 id="glavni-sadrzaj" tabIndex={-1}>Fasada i vanjski radovi</h1><p className="muted">Pripremi površinu i opseg radova prije nego što tražiš ponude.</p></header>
   <ExteriorWorkNav current="fasada"/>
   <div style={{marginBottom:16}}><button type="button" className="light" onClick={()=>{setGross("");setOpenings("");setSystem("eps");setBillingArea("");setScaffoldArea("");setSelected([]);setFeedback("");}}>Očisti unos</button><p className="muted" style={{margin:"6px 0 0"}}>Valjane mjere i osnovni odabiri ostaju u ovoj kartici preglednika.</p></div>
   <section className="panel" aria-labelledby="fasada-mjera"><h2 id="fasada-mjera">1. Procijeni površinu fasade</h2>
