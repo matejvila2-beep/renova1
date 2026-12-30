@@ -1,3 +1,4 @@
+import {receiveTest} from "@/lib/renova-test-receiver";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { inspectBillingTest } from "@/lib/renova-billing-observer";
@@ -23,6 +24,7 @@ async function stripeGet(path: string, key: string) {
 export async function POST(request: Request) {
   const pilot = getBillingPilot(request);
   if (!pilot) return NextResponse.json({ error: "Webhook nije konfiguriran." }, { status: 503 });
+  const observed = Date.now();
   const signature = request.headers.get("stripe-signature");
   const { webhookSecret, key: stripeKey, supabaseUrl, serviceKey } = pilot;
   if (!signature) return NextResponse.json({ error: "Nedostaje Stripe potpis." }, { status: 400 });
@@ -64,6 +66,7 @@ export async function POST(request: Request) {
                     sub.items?.data?.[0]?.price?.metadata?.scope === "renova_324_test") {
                   const receipt = await inspectBillingTest(event, sub, read);
                   if (!receipt) throw new Error("Missing test receipt");
+                  await receiveTest(pilot,event,sub,receipt,observed);
                   console.info("RENOVA QA receipt", event.type, receipt.plan, receipt.interval, receipt.outcome);
                   return NextResponse.json({ received: true, sandboxOnly: true });
                 }
@@ -116,6 +119,7 @@ export async function POST(request: Request) {
         if (subscription.id !== subscriptionId) throw new Error("Unexpected subscription");
         const inspection = await inspectBillingTest(event, subscription, path => stripeGet(path, stripeKey));
         if (!inspection) throw new Error("Missing test price");
+        await receiveTest(pilot,event,subscription,inspection,observed);
         console.info("RENOVA QA receipt", event.type, inspection.plan, inspection.interval, inspection.outcome);
         return NextResponse.json({ received: true, sandboxOnly: true });
       }
