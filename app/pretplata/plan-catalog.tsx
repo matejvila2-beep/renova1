@@ -3,6 +3,7 @@
 import Link from "next/link";
 import ProExample from "./pro-example";
 import { useEffect, useState } from "react";
+import { freeFeatures, plannedFeatures, type PlanAudience } from "@/lib/plan-catalog-data";
 
 const contractorQuestions = [
  "Je li u cijenu uključena hidroizolacija poda i zidova tuša?",
@@ -10,21 +11,7 @@ const contractorQuestions = [
  "Možete li navesti konačnu cijenu s PDV-om za sve te radove, ako pločice nabavljam ja?",
 ] as const;
 
-type Audience = "client" | "contractor";
-
-const freeFeatures = {
- contractor: [
-  "Javni profil s uslugama i područjem rada",
-  "Pregled upita, ručna izrada i slanje ponuda",
-  "Poruke s klijentima i praćenje dogovorenih poslova",
- ],
- client: [
-  "Osnovni kalkulator troškova i trajanja radova s izvorima cijena",
-  "Osnovni upit i pregled primljenih ponuda",
-  "Galerija ideja i ručna usporedba dviju ponuda za kupaonicu",
-  "Ispis osnovne procjene iz preglednika",
- ],
-};
+type Audience = PlanAudience;
 
 const offerItems = [
  {
@@ -106,25 +93,14 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
      <p className="kicker">PRIPREMA I PRAĆENJE PONUDA</p>
      <h2>Pro za izvođače — uskoro dostupno</h2>
      <p>Moći ćeš ponovno koristiti svoje stavke i klijentu pokazati što se promijenilo u ponudi.</p>
-     <ul>
-      <li>Spremljeni predlošci i vlastite stavke za ponude</li>
-      <li>Verzije ponude i izvoz za klijenta</li>
-      <li>Profesionalna ponuda u PDF-u, spremna za slanje klijentu</li>
-      <li>PDF dokumentacija cijele renovacije: radovi, faze, troškovi, izmjene i primopredaja</li>
-      <li>Evidencija promjena i dodatnih radova</li>
-     </ul>
+     <ul>{plannedFeatures.contractor.map(feature => <li key={feature}>{feature}</li>)}</ul>
      <p className="launch-note"><strong>Kupnja još nije dostupna.</strong> Za pregled upita, poruke i slanje osnovne ponude nije potreban Pro.</p>
      <a className="btn lime" href="#primjer-predloska">Pogledaj primjer predloška</a>
     </article> : <article className="tier pro premium" aria-labelledby="plan-client-premium-title">
      <p className="kicker">PREPORUKA ZA TVOJ PROSTOR</p>
      <h2 id="plan-client-premium-title">Premium po projektu — uskoro dostupno</h2>
      <p><strong className="decision">Provjeri ponude prije nego potpišeš.</strong> Uz Premium ćeš moći dobiti preporuku prema mjerama i budžetu te provjeriti do dvije stvarne ponude za isti projekt, uključujući ponude izvan RENOVE.</p>
-     <ul>
-      <li>Redoslijed i popis radova za tvoj prostor</li>
-      <li>Dvije ideje za uređenje, s razlogom za odabir</li>
-      <li>Provjera opsega i PDV-a te pitanja za izvođača</li>
-      <li>Profesionalni PDF troškovnik, osobni plan i nalaz usporedbe ponuda</li>
-     </ul>
+     <ul>{plannedFeatures.client.map(feature => <li key={feature}>{feature}</li>)}</ul>
      <p className="launch-note"><strong>Kupnja još nije dostupna.</strong> Besplatni ogledni plan nije preporuka za tvoj prostor. Personalizirani plan i provjera tvojih ponuda još nisu dostupni.</p>
      <div className="client-plan-links">
       <a className="btn lime" href="#primjer-osobnog-plana">Pogledaj ogledni plan</a>

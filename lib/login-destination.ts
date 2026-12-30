@@ -2,10 +2,10 @@ const defaultDestination="/dashboard";
 const relativeOrigin="https://renova-return.invalid";
 const localDestinations=new Set([
  "/", "/dashboard", "/novi-projekt", "/privatni-planer", "/moji-planovi", "/izvodac-profil", "/pretplata", "/ai", "/reset-lozinke",
- "/admin", "/admin/pregled", "/admin/cijene", "/kalkulator", "/inspiracija", "/izvodaci",
+ "/admin", "/admin/pregled", "/admin/cijene", "/admin/operativa", "/admin/preview", "/kalkulator", "/inspiracija", "/izvodaci",
  "/pilot/osijek-kupaonica", "/pilot/osijek-kupaonica/budzet", "/pilot/osijek-kupaonica/usporedba",
 ]);
-const projectPath=/^\/(?:projekt|moji-planovi)\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const projectPath=/^\/(?:projekt|moji-planovi|admin\/korisnik)\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export function safeLoginDestination(value:string|null):string{
  if(!value||value.length>1200||!value.startsWith("/")||value.startsWith("//")||/[\u0000-\u0020\u007f\\]/.test(value))return defaultDestination;

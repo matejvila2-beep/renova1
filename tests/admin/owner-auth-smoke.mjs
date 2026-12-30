@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
-import {execFileSync} from "node:child_process";
+import {execFileSync,spawn} from "node:child_process";
 import {createClient} from "@supabase/supabase-js";
 import {createServerClient} from "@supabase/ssr";
 import {chromium} from "playwright";
@@ -13,7 +13,7 @@ const sql=statement=>execFileSync("docker",["exec","-i",context,"psql","-X","-q"
 const ops=createClient(local,process.env.SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
 async function account(label,role){
  const email=label+"@renova.invalid", password=randomUUID();
- const {data,error}=await ops.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{full_name:"Synthetic Private Name "+label,role:"client"}});
+ const {data,error}=await ops.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{full_name:"Synthetic Private Name "+label,role:role==="contractor"?"contractor":"client",city:"Osijek",company_name:"Synthetic Company "+label,services:["Keramika"],service_areas:["Osijek"]}});
  assert.ok(!error&&data.user,"Create local synthetic account: "+label);
  const id=data.user.id;
  assert.match(id,/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
@@ -30,6 +30,11 @@ async function account(label,role){
 const owner=await account("owner","admin");
 const otherAdmin=await account("wrong-owner-admin","admin");
 const client=await account("client","client");
+const contractor=await account("contractor","contractor");
+const otherClient=await account("other-client","client");
+const localServer=spawn(process.execPath,["node_modules/next/dist/bin/next","start","--hostname","localhost","--port","3100"],{env:{...process.env,RENOVA_ADMIN_USER_ID:owner.id},stdio:"ignore"});
+process.on("exit",()=>localServer.kill());
+process.on("SIGTERM",()=>process.exit(1));
 const privateTitle="Synthetic Private Owner Test Job "+randomUUID();
 const project=await client.db.from("projects").insert({client_id:client.id,title:privateTitle,property_type:"Kupaonica",city:"Osijek",area_m2:7,status:"open"}).select("id").single();
 assert.ok(!project.error&&project.data);
@@ -79,6 +84,28 @@ const signInUrl=new URL(guest.headers.get("location")??"",origin);
 const page=await get(path,owner.cookie);
 assert.equal(page.status,200,"Verified configured owner with admin role can render the page");
 const html=await page.text();
+const protectedPaths=["/admin","/admin/pregled","/admin/cijene","/admin/operativa","/admin/preview?mode=client-premium","/admin/korisnik/"+client.id];
+for(const target of protectedPaths){
+ assert.ok([307,308].includes((await get(target)).status),"Guest blocked "+target);
+ for(const person of [otherAdmin,client,contractor,otherClient]) assert.equal((await get(target,person.cookie)).status,404,"Unauthorized route "+target);
+ assert.equal((await get(target,owner.cookie)).status,200,"Owner allowed "+target);
+}
+for(const mode of ["client-free","client-premium","contractor-free","contractor-pro"])assert.equal((await get("/admin/preview?mode="+mode,owner.cookie)).status,200);
+const clientDirectory=await (await get("/admin?view=clients&city=Osijek",owner.cookie)).text();
+assert.match(clientDirectory,/Synthetic Private Name other-client/);
+const contractorDirectory=await (await get("/admin?view=contractors&company=Synthetic&plan=free",owner.cookie)).text();
+assert.match(contractorDirectory,/Synthetic Company contractor/);
+assert.match(contractorDirectory,/Free/);
+const ordinaryRows=await client.db.from("profiles").select("id");
+assert.deepEqual(ordinaryRows.data,[{id:client.id}],"RLS limits ordinary client profile reads");
+const contractorRows=await contractor.db.from("profiles").select("id");
+assert.deepEqual(contractorRows.data,[{id:contractor.id}],"RLS limits ordinary contractor profile reads");
+const attemptedEscalation=await client.db.from("profiles").update({role:"admin"}).eq("id",client.id);
+assert.ok(attemptedEscalation.error,"RLS blocks role escalation");
+assert.equal((await get("/admin",client.cookie)).status,404);
+const cross=await otherClient.db.from("projects").select("id").eq("id",project.data.id);
+assert.deepEqual(cross.data,[],"RLS rejects unrelated project reads");
+console.log("Passed genuine Auth + real RLS six-route authorization, four previews, directory filters, cross-user denial.");
 assert.match(html,/<h1[^>]*>Vlasnički pregled RENOVA<\/h1>/);
 assert.match(html,/Otvoreni projekti<\/dt><dd[^>]*>1<\/dd>/,"Owner sees actual aggregate count");
 assert.doesNotMatch(html,/<form[\s>]/i);
@@ -119,3 +146,5 @@ console.log("Passed busiest completed day, tie, today exclusion, and zero traffi
 sql(`update public.profiles set role='client' where id='${owner.id}';`);
 assert.equal((await get(path,owner.cookie)).status,404,"Same confirmed owner cookie loses access if DB role is removed");
 console.log("Passed genuine Auth/Next owner-only aggregate dashboard, empty private row disclosure, checked legacy route gate, and immediate database role removal.");
+
+localServer.kill();

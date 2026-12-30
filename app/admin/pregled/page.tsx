@@ -68,7 +68,7 @@ export default async function VlasnickiPregled(){
  const unavailable=stats.some(s=>s.count===null)||periods.some(p=>p.recent===null||p.prior===null)||!traffic||Object.values(traffic).some(n=>n===null);
  return <main className="page"><div className="wrap">
   <nav className="nav"><Link className="logo" href="/">RENOVA.</Link><Link href="/admin">Operativna ploča</Link></nav>
-  <header className="pagehead"><div className="eyebrow">SAMO ZA VLASNIKA</div><h1>Vlasnički pregled RENOVA</h1><p className="muted">Zbirne brojke bez osobnih podataka i bez mogućnosti izmjene.</p></header>
+  <header className="pagehead"><div className="eyebrow">SAMO ZA VLASNIKA</div><h1>Vlasnički pregled RENOVA</h1><p className="muted">Zbirne brojke bez osobnih podataka i bez mogućnosti izmjene.</p><Link className="btn" href="/admin">Otvori novi vlasnički kontrolni centar →</Link></header>
   <dl className="grid3">{stats.map(({label,count})=><div key={label} className="panel"><dt className="muted">{label}</dt><dd style={{margin:"4px 0 0",fontSize:"1.65rem",fontWeight:700}}>{count===null?"Nedostupno":count.toLocaleString("hr-HR")}</dd></div>)}</dl>
     <section aria-labelledby="operativni-trend" style={{marginTop:24}}>
    <h2 id="operativni-trend">Aktivnost u zadnjih 7 dana</h2>
