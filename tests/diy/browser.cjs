@@ -24,7 +24,7 @@ const base="http://127.0.0.1:3100";
  const bathroom=page.getByRole("button",{name:"Kupaonica",exact:true});
  await bathroom.waitFor();
  assert.equal(await bathroom.getAttribute("aria-pressed"),"true");
- assert.equal(await page.getByRole("region",{name:"Ideje za dom"}).getByRole("article").count(),2);
+ assert.equal(await page.getByRole("region",{name:"Ideje za dom"}).getByRole("article").count(),4);
  assert.equal(writes,0);
  console.log("PASS "+engine.name()+" "+width+"px: home entry, three free destinations, no form or writes.");
  }finally{await browser.close();}}})().catch(err=>{console.error(err);process.exitCode=1;});

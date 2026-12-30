@@ -21,7 +21,7 @@ export default function ProExample() {
  return (
   <section className={styles.workbench} id="primjer-predloska" aria-labelledby="example-title" tabIndex={-1}>
    <div className={styles.editor}>
-    <p className={styles.overline}>Pro za izvođače · uskoro</p>
+    <p className={styles.overline}>Contractor Pro · Uskoro dostupno</p>
     <h2 id="example-title">Klijent mijenja dogovor.<br/><em>Što se mijenja u ponudi?</em></h2>
     <p>U prvoj ponudi klijent kupuje pločice. Sad želi da ih nabaviš ti. Promijeni opseg i usporedi obje verzije.</p>
     <fieldset>

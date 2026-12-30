@@ -303,7 +303,7 @@ export default function NoviProjekt(){
      <p id="comparison-note">Besplatan izmišljeni primjer. Ne učitavaš niti analiziraš svoju ponudu.</p>
     </li>
     <li>
-     <Link href={copyArea?"/moji-planovi?surface="+encodeURIComponent(copyArea):"/moji-planovi"} aria-labelledby="private-action" aria-describedby="private-kind private-note">
+     <Link href={copyArea?"/moji-planovi?surface="+encodeURIComponent(copyArea):"/moji-planovi"} aria-describedby="private-note">
       <span><strong id="private-kind">Radim sam</strong> <span id="private-action">Započni privatni projekt</span></span>
       <HomeArrow />
      </Link>

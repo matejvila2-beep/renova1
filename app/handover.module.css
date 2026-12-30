@@ -1,0 +1,7 @@
+.sheet {border-block:1px solid #bdc9b9;color:#173f30;margin:24px 0}
+.sheet summary {cursor:pointer;font:750 1.1rem/1.4 Manrope,sans-serif;padding:16px 0}
+.sheet summary span {font:600 .94rem "DM Sans",sans-serif;white-space:nowrap;margin-left:8px}
+.sheet label {display:flex;align-items:center;gap:16px;cursor:pointer;min-height:48px;line-height:1.5;padding:8px 0;border-top:1px solid #d5ddcf}
+.sheet input {flex:none;width:20px;height:20px;margin:0;accent-color:#173f30}
+.sheet progress {display:block;width:100%;height:8px;accent-color:#173f30}
+.sheet p {color:#465b50;font-size:.94rem}
