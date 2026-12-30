@@ -1,0 +1,33 @@
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const ts=require("typescript");
+const source=fs.readFileSync("lib/plan-catalog-data.ts","utf8");
+const out=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
+const mod={exports:{}};
+new Function("exports","module",out)(mod.exports,mod);
+const {planCatalog,planRelease,resolveEntitlement}=mod.exports;
+const now=Date.parse("2026-12-30T00:00:00Z");
+assert.equal(planCatalog.client.paid.monthlyCents,999);
+assert.equal(planCatalog.client.paid.annualCents,7999);
+assert.equal(planCatalog.contractor.paid.monthlyCents,1999);
+assert.equal(planCatalog.contractor.paid.annualCents,19990);
+assert.equal(planCatalog.client.free.activeProjects,1);
+assert.equal(planCatalog.client.paid.activeProjects,3);
+assert.equal(planCatalog.contractor.free.offersPerMonth,1);
+assert.equal(planCatalog.contractor.paid.offersPerMonth,15);
+assert.equal(planRelease.billingEnabled,false);
+assert.equal(planRelease.aiEnabled,false);
+assert.equal(planRelease.quotasEnforced,true);
+for(const [role,plan] of [["client","premium"],["contractor","pro"]]){
+ assert.equal(resolveEntitlement(role,{plan:"free",status:"free"},now),"free");
+ assert.equal(resolveEntitlement(role,{plan,status:"active",current_period_end:"2027-01-30T00:00:00Z"},now),"active");
+ assert.equal(resolveEntitlement(role,{plan,status:"active",current_period_end:"2026-12-29T00:00:00Z"},now),"free");
+ assert.equal(resolveEntitlement(role,{plan,status:"active"},now),"unverified");
+ assert.equal(resolveEntitlement(role,{plan,status:"active",current_period_end:"invalid"},now),"unverified");
+ assert.equal(resolveEntitlement(role,{plan,status:"canceled"},now),"free");
+ assert.equal(resolveEntitlement(role,{plan,status:"past_due"},now),"unverified");
+ assert.equal(resolveEntitlement(role,null,now),"unverified");
+}
+assert.equal(resolveEntitlement("client",{plan:"pro",status:"active",current_period_end:"2027-01-30T00:00:00Z"},now),"unverified");
+assert.equal(resolveEntitlement("contractor",{plan:"premium",status:"active",current_period_end:"2027-01-30T00:00:00Z"},now),"unverified");
+console.log("Passed approved prices, distinct caps, disabled billing/AI, expiry, failure and cross-role entitlement tests.");

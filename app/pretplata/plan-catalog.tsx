@@ -3,7 +3,7 @@
 import Link from "next/link";
 import ProExample from "./pro-example";
 import { useEffect, useState } from "react";
-import { freeFeatures, plannedFeatures, type PlanAudience } from "@/lib/plan-catalog-data";
+import { freeFeatures, plannedFeatures, planCatalog, formatPlanPrice, planRelease, type PlanAudience } from "@/lib/plan-catalog-data";
 
 const contractorQuestions = [
  "Je li u cijenu uključena hidroizolacija poda i zidova tuša?",
@@ -41,6 +41,7 @@ const offerItems = [
 
 export default function PlanCatalog({initialAudience}:{initialAudience:Audience}) {
  const [audience, setAudience] = useState<Audience>(initialAudience);
+ const [annual,setAnnual]=useState(false);
  const [copyStatus, setCopyStatus] = useState("");
  const [clarified, setClarified] = useState(false);
 
@@ -62,6 +63,12 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
  }
 
  const contractor = audience === "contractor";
+ const plans=planCatalog[audience];
+ const paidPrice=<div aria-live="polite" aria-atomic="true">
+   <div className="plan-price"><strong>{formatPlanPrice(annual ? plans.paid.annualCents : plans.paid.monthlyCents)}</strong><span>{annual?"za 12 mjeseci":"/ mjesec"}</span></div>
+   <p className="annual-price">{annual ? "Umjesto 12 × "+formatPlanPrice(plans.paid.monthlyCents) : "ili "+formatPlanPrice(plans.paid.annualCents)+" za 12 mjeseci"}. Godišnje štediš {formatPlanPrice(12*plans.paid.monthlyCents-plans.paid.annualCents)}.</p>
+  </div>;
+ const limit=(paid:boolean)=>contractor?`${planCatalog.contractor[paid?"paid":"free"].offersPerMonth} ${paid?"novih ponuda":"nova ponuda"} mjesečno`:`${planCatalog.client[paid?"paid":"free"].activeProjects} ${paid?"aktivna projekta":"aktivan projekt"}`;
  return (
   <main className="page catalog"><div className="wrap">
    <nav className="nav"><Link className="logo" href="/"><img src="/renova-mark.svg" width="25" height="25" alt="" />RENOVA<span>.</span></Link><Link href="/dashboard">Moj račun</Link></nav>
@@ -70,16 +77,22 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
      <p className="kicker">RENOVA / PAKETI</p>
      <h1 id="glavni-sadrzaj" tabIndex={-1}>{contractor ? <>Ponuda bez <em>prepisivanja.</em></> : <>Provjeri ponude <em>prije potpisa.</em></>}</h1>
     </div>
-    <p>{contractor ? "Profil, upiti i slanje ponuda ostaju besplatni." : "Besplatno procijeni trošak, pripremi upit i pregledaj ponude."} <span>{contractor?"Contractor Pro":"Client Premium"} · Uskoro dostupno</span>Kupnja još nije dostupna.</p>
+    <p>{contractor ? "Besplatno predstavi svoje usluge, pregledaj upite i pošalji prvu ponudu." : "Besplatno procijeni trošak, pripremi upit i pregledaj ponude."} <span>{contractor?"Pro za izvođače":"Premium za klijente"} · Uskoro dostupno</span>Kupnja još nije dostupna.</p>
    </header>
    <div className="audience" data-audience={audience} role="group" aria-label="Prikaži pakete za">
-    <button type="button" aria-controls="plan-options" aria-pressed={contractor} onClick={() => changeAudience("contractor")}>Izvodim radove<small aria-hidden="true">Free / Contractor Pro</small></button>
-    <button type="button" aria-controls="plan-options" aria-pressed={!contractor} onClick={() => changeAudience("client")}>Renoviram dom<small aria-hidden="true">Free / Client Premium</small></button>
+    <button type="button" aria-controls="plan-options" aria-pressed={contractor} onClick={() => changeAudience("contractor")}>Izvodim radove<small aria-hidden="true">Free / Pro za izvođače</small></button>
+    <button type="button" aria-controls="plan-options" aria-pressed={!contractor} onClick={() => changeAudience("client")}>Renoviram dom<small aria-hidden="true">Free / Premium za klijente</small></button>
+   </div>
+   <div className="billing-period" role="group" aria-label="Razdoblje prikaza cijena">
+    <button type="button" aria-controls="plan-options" aria-pressed={!annual} onClick={()=>setAnnual(false)}>Mjesečno</button>
+    <button type="button" aria-controls="plan-options" aria-pressed={annual} onClick={()=>setAnnual(true)}>Godišnje</button>
    </div>
    <section id="plan-options" className="price-grid" aria-label={contractor ? "Paketi za izvođače" : "RENOVA za klijente"}>
     <article className="tier">
      <p className="kicker">{contractor ? "PROFIL I PONUDE" : "OKVIRNA PROCJENA I UPITI"}</p>
      <h2>Besplatno danas</h2>
+     <div className="plan-price"><strong>{formatPlanPrice(plans.free.monthlyCents)}</strong><span>{annual?"za 12 mjeseci":"/ mjesec"}</span></div>
+     <p className="quota"><strong>{limit(false)}</strong> · {planRelease.quotasEnforced?"uključeno":"planirani limit"}</p>
      <p>{contractor ? "Predstavi svoje usluge, odgovori na upit i dogovori posao s klijentom." : "Provjeri okvirnu cijenu i izvore ili pripremi osnovni upit za radove."}</p>
      <ul>{freeFeatures[audience].map(feature => <li key={feature}>{feature}</li>)}</ul>
      {contractor ? <Link className="btn light" href="/prijava?role=contractor">Izradi besplatan profil</Link> :
@@ -92,16 +105,20 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
     {contractor ? <article className="tier pro">
      <p className="kicker">PRIPREMA I PRAĆENJE PONUDA</p>
      <h2>Pro za izvođače — uskoro dostupno</h2>
+     {paidPrice}
+     <p className="quota"><strong>{limit(true)}</strong> · uz aktivan paket</p>
      <p>Moći ćeš ponovno koristiti svoje stavke i klijentu pokazati što se promijenilo u ponudi.</p>
      <ul>{plannedFeatures.contractor.map(feature => <li key={feature}>{feature}</li>)}</ul>
-     <p className="launch-note"><strong>Kupnja još nije dostupna.</strong> Za pregled upita, poruke i slanje osnovne ponude nije potreban Pro.</p>
+     <p className="launch-note"><strong>Kupnja još nije dostupna.</strong> Prikazane cijene su planirane; konačni porezni i naplatni uvjeti bit će potvrđeni prije aktivacije. Za pregled upita, poruke i slanje osnovne ponude nije potreban Pro.</p>
      <a className="btn lime" href="#primjer-predloska">Pogledaj primjer predloška</a>
     </article> : <article className="tier pro premium" aria-labelledby="plan-client-premium-title">
      <p className="kicker">PREPORUKA ZA TVOJ PROSTOR</p>
-     <h2 id="plan-client-premium-title">Premium po projektu — uskoro dostupno</h2>
+     <h2 id="plan-client-premium-title">Premium za klijente — uskoro dostupno</h2>
+     {paidPrice}
+     <p className="quota"><strong>{limit(true)}</strong> · uz aktivan paket</p>
      <p><strong className="decision">Provjeri ponude prije nego potpišeš.</strong> Uz Premium ćeš moći dobiti preporuku prema mjerama i budžetu te provjeriti do dvije stvarne ponude za isti projekt, uključujući ponude izvan RENOVE.</p>
      <ul>{plannedFeatures.client.map(feature => <li key={feature}>{feature}</li>)}</ul>
-     <p className="launch-note"><strong>Kupnja još nije dostupna.</strong> Besplatni ogledni plan nije preporuka za tvoj prostor. Personalizirani plan i provjera tvojih ponuda još nisu dostupni.</p>
+     <p className="launch-note"><strong>Kupnja još nije dostupna.</strong> Prikazane cijene su planirane; konačni porezni i naplatni uvjeti bit će potvrđeni prije aktivacije. Besplatni ogledni plan nije preporuka za tvoj prostor. Personalizirani plan i provjera tvojih ponuda još nisu dostupni.</p>
      <div className="client-plan-links">
       <a className="btn lime" href="#primjer-osobnog-plana">Pogledaj ogledni plan</a>
       <a className="btn light" href="#primjer-usporedbe">Primjer usporedbe ponuda</a>
@@ -112,7 +129,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
    </section>
    {contractor && <ProExample />}
    {!contractor && <section id="primjer-osobnog-plana" className="personal-example" aria-labelledby="personal-example-title">
-    <div><p className="kicker">IZMIŠLJEN PRIMJER · Client Premium · Uskoro dostupno</p><h2 id="personal-example-title">Prvo riješi raspored. Onda biraj pločice.</h2><p>Kupaonica od 4,5 m², zamjena kade tušem, postojeći odvod zasad ostaje. Ovo je primjer preporuke, ne tehnički nacrt.</p></div>
+    <div><p className="kicker">IZMIŠLJEN PRIMJER · Premium za klijente · Uskoro dostupno</p><h2 id="personal-example-title">Prvo riješi raspored. Onda biraj pločice.</h2><p>Kupaonica od 4,5 m², zamjena kade tušem, postojeći odvod zasad ostaje. Ovo je primjer preporuke, ne tehnički nacrt.</p></div>
     <ol>
      <li><strong>01 · Provjeri mjere i odvod</strong><p>Izmjeri širinu prolaza i otvaranje vrata. Majstor na licu mjesta potvrđuje položaj odvoda i može li se postići potreban pad.</p></li>
      <li><strong>02 · Usporedi dva rješenja</strong><p>Ako ima mjesta za dovoljno dugu zaštitu od prskanja, razmotri walk-in sa svijetlim pločicama. Ako nema, kompaktniji zatvoreni tuš smanjuje prskanje i ostavlja suši prolaz.</p></li>
@@ -121,7 +138,7 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
    </section>}
    {!contractor && <section id="primjer-usporedbe" className="demo offer-demo" aria-labelledby="example-compare-title">
     <div>
-     <p className="kicker">IZMIŠLJEN PRIMJER · Client Premium · Uskoro dostupno</p>
+     <p className="kicker">IZMIŠLJEN PRIMJER · Premium za klijente · Uskoro dostupno</p>
      <h2 id="example-compare-title">Koja je ponuda za kupaonicu stvarno jeftinija?</h2>
      <p className="muted">Obje ponude odnose se na istu kupaonicu, površinu i format pločica. Ponuda A na prvi pogled ima nižu cijenu. Provjeri što ulazi u zbroj.</p>
     </div>
@@ -158,13 +175,14 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
    </section>}
    <section className="faq" aria-labelledby="plan-faq">
     <h2 id="plan-faq">Česta pitanja</h2>
-    <details><summary>Treba li mi pretplata za upit ili običnu ponudu?</summary><p>Ne. Klijenti mogu poslati upit, a izvođači sastaviti i poslati ponudu ručno bez pretplate.</p></details>
+    <details><summary>Treba li mi pretplata za upit ili običnu ponudu?</summary><p>Ne. Klijenti mogu poslati upit, a izvođači na paketu Free mogu poslati jednu novu ponudu mjesečno. Izmjena već poslane ponude ne troši dodatnu kvotu.</p></details>
     {contractor ? <>
+     <details><summary>Kada se obnavlja broj ponuda?</summary><p>Prvog dana svakog mjeseca u ponoć po hrvatskom vremenu. Neiskorištene ponude ne prenose se u sljedeći mjesec. I uz godišnji Pro vrijedi mjesečna kvota.</p></details>
      <details><summary>Što se mijenja za izvođača bez Pro paketa?</summary><p>I dalje možeš besplatno urediti javni profil, pregledati upite, razmjenjivati poruke te ručno sastaviti i poslati ponudu. Predviđene dodatne mogućnosti odnose se na pripremu ponuda, profesionalni PDF izvoz i evidenciju radova. Planirani projektni PDF obuhvaća dogovorene podatke i dokumentaciju primopredaje, bez privatnih poruka i internih bilješki.</p></details>
      <details><summary>Mogu li već spremiti svoj predložak?</summary><p>Još ne. U oglednom predlošku možeš promijeniti tko nabavlja pločice i vidjeti kako se mijenja opis radova. Primjer se ne sprema.</p></details>
     </> : <>
-     <details><summary>Moram li kupiti Premium za pokretanje projekta?</summary><p>Ne. Osnovni kalkulator, slanje upita, poruke i pregled primljenih ponuda ostaju dostupni. Običan ispis iz preglednika sada radi bez Premiuma. Izrada zasebnog profesionalnog PDF izvještaja planirana je za Premium; još nije dostupna.</p></details>
-     <details><summary>Mogu li provjeriti ponudu dobivenu izvan RENOVE?</summary><p>Da. U svom projektu možeš besplatno dodati PDF ili fotografiju ponude i ručno usporediti pojedine stavke s dostupnim referentnim cijenama. Detaljna provjera opsega i PDV-a za dvije ponude dio je planiranog paketa Client Premium. Uskoro dostupno.</p></details>
+     <details><summary>Moram li kupiti Premium za pokretanje projekta?</summary><p>Ne. Besplatno vodiš jedan aktivan projekt. Kad ga dovršiš ili otkažeš, možeš otvoriti novi. I nacrt se broji kao aktivan projekt. Običan ispis iz preglednika sada radi bez Premiuma. Izrada zasebnog profesionalnog PDF izvještaja planirana je za Premium; još nije dostupna.</p></details>
+     <details><summary>Mogu li provjeriti ponudu dobivenu izvan RENOVE?</summary><p>Da. U svom projektu možeš besplatno dodati PDF ili fotografiju ponude i ručno usporediti pojedine stavke s dostupnim referentnim cijenama. Detaljna provjera opsega i PDV-a za dvije ponude dio je planiranog paketa Premium za klijente. Uskoro dostupno.</p></details>
     </>}
     <details><summary>Jesu li radovi uključeni u cijenu RENOVA-e?</summary><p>Ne. Opseg, cijenu i uvjete radova dogovaraš izravno s drugom stranom.</p></details>
    </section>
@@ -175,6 +193,10 @@ export default function PlanCatalog({initialAudience}:{initialAudience:Audience}
       color:var(--forest);background:#fafaf5;padding:0 0 clamp(40px,7vw,96px);
       line-height:1.5;overflow-wrap:break-word;
     }
+    .billing-period{display:flex;gap:4px;padding:4px;width:fit-content;max-width:100%;margin:16px auto 24px;border:1px solid var(--line);border-radius:28px;background:#fff}
+    .catalog .billing-period button,.catalog .billing-period button:not(:disabled):hover{transition:none;transform:none;box-shadow:none;border:0;background:transparent;color:#203d33;min-height:44px;padding:8px 16px;font-size:.92rem;font-weight:650;border-radius:22px;cursor:pointer}
+    .catalog .billing-period button[aria-pressed=true],.catalog .billing-period button[aria-pressed=true]:not(:disabled):hover{background:#183d31;color:#fff}.billing-period button:focus-visible{outline:3px solid #769049;outline-offset:2px}
+    .plan-price{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;margin:12px 0 2px}.plan-price strong{font-size:clamp(2rem,4vw,3rem);letter-spacing:-.06em;line-height:1}.plan-price span,.annual-price{font-size:.875rem;opacity:.85}.annual-price{margin:0 0 12px}.quota{border-block:1px solid currentColor;padding:12px 0;margin:12px 0;font-size:.95rem}
     .catalog .nav{border-color:var(--line);margin:0;align-items:center}
     .catalog .nav :global(a){display:inline-flex;align-items:center;min-height:44px;font-weight:700}
     .catalog .nav img{margin-right:7px}
