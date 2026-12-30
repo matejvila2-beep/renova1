@@ -4,12 +4,11 @@ import {marketingUrl} from "@/lib/marketing-metadata";
 export default function robots():MetadataRoute.Robots{
  const home=marketingUrl("/");
  return {
-  rules:[{
-   userAgent:"*",
-   allow:"/",
-   disallow:["/admin","/dashboard","/api","/auth","/prijava","/reset-lozinke","/novi-projekt","/privatni-planer","/projekt","/izvodac-profil"],
-  }],
+  // Private/account screens carry noindex and are not in the sitemap.
+  // Leave their safe unauthenticated responses crawlable so Google can read
+  // noindex; robots.txt itself cannot prevent URL-only indexing.
+  // API and authentication callback endpoints are not search content.
+  rules:[{userAgent:"*",allow:"/",disallow:["/api/","/auth/"]}],
   sitemap:new URL("/sitemap.xml",home).toString(),
-  host:new URL(home).origin,
  };
 }

@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { inspirationRoomHref, inspirationRooms } from "@/lib/inspiration-room";
 import styles from "./steps.module.css";
+import {marketingMetadata} from "@/lib/marketing-metadata";
 
 const rooms = ["kupaonica", "kuhinja", "dnevni-boravak"] as const;
 
-export const metadata = { title: "Radim sam", alternates: { canonical: "https://renova-dom.eu/radim-sam" }, description: "Isplaniraj renovaciju koju radiš sam: ideje, okvirni troškovi i privatni planer, bez slanja upita." };
+export const metadata = marketingMetadata("/radim-sam");
 
 export default function RadimSam() {
   return <main className="page"><div className="wrap">

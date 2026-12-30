@@ -42,7 +42,7 @@ export default function RoofPlanner(){
  }
  return <main className="page"><div className="wrap">
   <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><div className="navlinks"><Link href="/vanjski-radovi">Vanjski radovi</Link><Link href="/kalkulator?radovi=krov">Cjenici za krov</Link></div></nav>
-  <header className="pagehead"><div className="eyebrow">RENOVA · vanjski radovi</div><h1 id="glavni-sadrzaj">Planer krova</h1><p className="muted">Odaberi opseg, usporedi što ulazi u ponudu i pripremi opis za izvođača.</p></header>
+  <header className="pagehead"><div className="eyebrow">RENOVA · vanjski radovi</div><h1 id="glavni-sadrzaj" tabIndex={-1}>Planer krova</h1><p className="muted">Odaberi opseg, usporedi što ulazi u ponudu i pripremi opis za izvođača.</p></header>
   <ExteriorWorkNav current="krov"/>
   <div style={{marginBottom:16}}><button type="button" className="light" onClick={()=>{setScope("cover");setRaw("");setMetalRaw("");setSelected([]);setFeedback("");}}>Očisti unos</button><p className="muted" style={{margin:"6px 0 0"}}>Valjane mjere i osnovni odabiri ostaju u ovoj kartici preglednika.</p></div>
   <section className="panel" aria-labelledby="roof-scope-title">

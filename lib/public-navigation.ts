@@ -1,9 +1,9 @@
 export const marketingPages={
-  "/": {title:"RENOVA · Renovacija, ali pametnije", description:"Planiraj renovaciju doma u Hrvatskoj: pronađi inspiraciju, procijeni cijene i trajanje radova te pronađi izvođače prema gradu i usluzi."},
-  "/kalkulator": {title:"Kalkulator cijene i trajanja radova", description:"Procijeni cijenu i trajanje renovacije. Pronađi hrvatske cjenike s izvorima, usporedi stavke i složi okvirni troškovnik bez prijave."},
+  "/": {title:"RENOVA | Planiranje renovacije i kalkulator cijena", description:"RENOVA je digitalni asistent za renovaciju doma u Hrvatskoj. Procijeni trošak, isplaniraj radove i pripremi upit izvođaču na jednom mjestu."},
+  "/kalkulator": {title:"Kalkulator cijene i trajanja radova", description:"Besplatno složi okvirni troškovnik renovacije. Odaberi grad i vrstu radova, provjeri dostupne izvore, jedinice, materijal i PDV."},
   "/inspiracija": {title:"Ideje za uređenje i renovaciju", description:"Pronađi ideje za kupaonicu, kuhinju i ostale prostorije, filtriraj po stilu i spremi favorite za svoju renovaciju."},
   "/izvodaci": {title:"Pronađi izvođače radova", description:"Pretraži javne profile izvođača po gradu i usluzi ili pripremi upit za svoju renovaciju ako trenutačno nema odgovarajućeg profila."},
-  "/o-nama": {title:"O nama", description:"Upoznaj RENOVA-u: mjesto za ideje za uređenje, okvirno planiranje renovacije i pronalazak izvođača u Hrvatskoj."},
+  "/o-nama": {title:"O RENOVA-i: digitalni asistent za renovaciju", description:"Upoznaj RENOVA-u, hrvatski digitalni asistent za planiranje renovacije, usporedbu opsega radova i povezivanje klijenata s izvođačima."},
   "/pretplata": {title:"Paketi za klijente i izvođače", description:"Pogledaj besplatne mogućnosti RENOVA-e te primjere klijentskog Premiuma i izvođačkog Pro paketa u pripremi."},
 } as const;
 export type MarketingPath=keyof typeof marketingPages;

@@ -4,6 +4,13 @@ on:
     paths:
       - 'app/analytics-tracker.tsx'
       - 'app/sitemap.ts'
+      - 'app/opengraph-image.tsx'
+      - 'app/seo-jsonld.tsx'
+      - 'app/renovacija-po-gradovima/**'
+      - 'app/radim-sam/**'
+      - 'app/vanjski-radovi/**'
+      - 'lib/seo-*'
+      - 'next.config.ts'
       - 'app/robots.ts'
       - 'app/home.tsx'
       - 'app/globals.css'
@@ -45,7 +52,7 @@ jobs:
       - run: |
           npm run start -- --hostname 127.0.0.1 --port 3100 >/tmp/marketing.log 2>&1 &
           for i in {1..30}; do curl -fsS http://127.0.0.1:3100/robots.txt >/dev/null && break; sleep 2; done
-          (node tests/marketing/metadata-smoke.cjs && node tests/marketing/keyboard.cjs && node tests/pilot-checklist/print.cjs && node tests/plans/catalog.cjs) || { cat /tmp/marketing.log; exit 1; }
+          (node tests/marketing/metadata-smoke.cjs && node tests/marketing/regional-browser.cjs && node tests/marketing/keyboard.cjs && node tests/pilot-checklist/print.cjs && node tests/plans/catalog.cjs) || { cat /tmp/marketing.log; exit 1; }
   pageview-policy:
     runs-on: ubuntu-24.04
     timeout-minutes: 8

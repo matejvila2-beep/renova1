@@ -36,7 +36,7 @@ export default function Yard(){
  }
  return <main className="page"><div className="wrap">
   <nav className="nav"><Link className="logo" href="/">RENOVA<span>.</span></Link><div className="navlinks"><Link href="/vanjski-radovi">Vanjski radovi</Link></div></nav>
-  <header className="pagehead"><div className="eyebrow">RENOVA · vanjski radovi</div><h1 id="glavni-sadrzaj">Planer popločenja dvorišta</h1><p className="muted">Razdvoji same opločnike, pripremu i odvodnju prije nego usporediš dvije ponude.</p></header>
+  <header className="pagehead"><div className="eyebrow">RENOVA · vanjski radovi</div><h1 id="glavni-sadrzaj" tabIndex={-1}>Planer popločenja dvorišta</h1><p className="muted">Razdvoji same opločnike, pripremu i odvodnju prije nego usporediš dvije ponude.</p></header>
   <ExteriorWorkNav current="dvoriste"/>
   <div style={{marginBottom:16}}><button type="button" className="light" onClick={()=>{setScope("uncertain");setRaw("");setAccess("");setWater(false);setFeedback("");}}>Očisti unos</button><p className="muted" style={{margin:"6px 0 0"}}>Valjane mjere i osnovni odabiri ostaju u ovoj kartici preglednika.</p></div>
   <section className="panel" aria-labelledby="yard-input"><h2 id="yard-input">Površina i opseg</h2>
