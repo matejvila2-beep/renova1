@@ -2,13 +2,13 @@
 import Link from "next/link";
 import HomeArrow from "../home-arrow";
 import {useEffect,useMemo,useState} from "react";
-import {createClient} from "@/lib/supabase/client";
+import {loadLocalPrices} from "@/lib/local-prices";
 import {calculatorLineCents,matchesCalculatorSearch,readCalculatorQuantity} from "@/lib/calculator-planning";
 import {estimateSessionKey,maxEstimateLines,matchSavedEstimate,parseSavedEstimate,type SavedEstimate} from "@/lib/calculator-session-estimate";
 import {buildOsijekScopeHandoff} from "@/lib/osijek-scope-handoff";
 import {buildPlannerHandoff,plannerHandoffHref,plannerHandoffKey} from "@/lib/calculator-planner-handoff";
 import {appendInquiryTransfer,storeCalculatorTransfer,type CalculatorDestination} from "@/lib/calculator-project-handoff";
-import ContractorPriceExamples from "./contractor-price-examples";
+
 import DurationPreview from "./duration-preview";
 import compact from "./compact.module.css";
 type Benchmark={id:string;category:string;item_name:string;unit:string;region:string;price_min_eur:number;price_max_eur:number;scope:string;includes:string[];excludes:string[];source_name:string;source_url:string;source_type:string;observed_on:string;valid_until:string|null;confidence:string;sample_count:number;price_is_floor:boolean};
@@ -34,12 +34,27 @@ export default function Kalkulator(){
  useEffect(()=>{try{const raw=sessionStorage.getItem(estimateSessionKey);const saved=parseSavedEstimate(raw);if(saved)setSavedEstimate(saved);else if(raw)sessionStorage.removeItem(estimateSessionKey);}catch{/* Browser storage can be disabled. */}},[]);
  const [search,setSearch]=useState("");
  useEffect(()=>{const params=new URLSearchParams(window.location.search);const transferCity=knownCalculatorCity(params.get("city"));if(transferCity)setRegion(transferCity);const term=params.get("radovi");if(term&&["fasad","krov","oluk","terasa","oploč"].includes(term))setSearch(term);},[]);
- const [includeOtherAreas,setIncludeOtherAreas]=useState(false);
- const [region,setRegion]=useState("Hrvatska"),[category,setCategory]=useState("Sve kategorije"),[selected,setSelected]=useState(""),[quantity,setQuantity]=useState("1"),[estimate,setEstimate]=useState<EstimateLine[]>([]),[quantityDrafts,setQuantityDrafts]=useState<Record<string,string>>({}),[addedMessage,setAddedMessage]=useState("");
- useEffect(()=>{let active=true;(async()=>{try{const db=createClient();const {data,error}=await db.from("price_benchmarks").select("id,category,item_name,unit,region,price_min_eur,price_max_eur,scope,includes,excludes,source_name,source_url,source_type,observed_on,valid_until,confidence,sample_count,price_is_floor").eq("is_active",true).or("valid_until.is.null,valid_until.gte."+new Date().toISOString().slice(0,10)).order("observed_on",{ascending:false});if(error)throw error;if(active)setRows((data||[]) as Benchmark[]);}catch{if(active)setError("Trenutačno ne možemo učitati izvore cijena.");}finally{if(active)setLoading(false);}})();return()=>{active=false;}},[catalogAttempt]);
- const regions=useMemo(()=>Array.from(new Set(["Hrvatska",...CROATIAN_CITIES,...rows.map(r=>r.region)])).sort((a,b)=>a.localeCompare(b,"hr")),[rows]);
- const categories=useMemo(()=>["Sve kategorije",...Array.from(new Set(rows.map(r=>r.category))).sort((a,b)=>a.localeCompare(b,"hr"))],[rows]);
- const available=useMemo(()=>[...rows.filter(r=>r.region===region),...(region==="Hrvatska"?[]:rows.filter(r=>r.region==="Hrvatska")),...(includeOtherAreas?rows.filter(r=>r.region!==region&&r.region!=="Hrvatska"):[])].filter(r=>(category==="Sve kategorije"||r.category===category)&&matchesCalculatorSearch(search,r.item_name,r.category,r.region)),[rows,region,category,search,includeOtherAreas]);
+
+ const [region,setRegion]=useState(""),[category,setCategory]=useState("Sve kategorije"),[selected,setSelected]=useState(""),[quantity,setQuantity]=useState("1"),[estimate,setEstimate]=useState<EstimateLine[]>([]),[quantityDrafts,setQuantityDrafts]=useState<Record<string,string>>({}),[addedMessage,setAddedMessage]=useState("");
+ const [baskets,setBaskets]=useState<Record<string,EstimateLine[]>>({});
+ function switchCity(next:string){
+  if(next===region)return;
+  setBaskets(old=>({...old,[region]:estimate}));
+  setEstimate(baskets[next]??[]);
+  setQuantityDrafts({});setQuantity("1");setSelected("");setCategory("Sve kategorije");
+  setSaveMessage("");setPlannerMessage("");setRegion(next);
+ }
+ useEffect(()=>{
+  let active=true;
+  loadLocalPrices<Benchmark>().then(data=>{if(active)setRows(data);})
+   .catch(()=>{if(active)setError("Trenutačno ne možemo učitati izvore cijena.");})
+   .finally(()=>{if(active)setLoading(false);});
+  return()=>{active=false;};
+ },[catalogAttempt]);
+ const regions=useMemo(()=>[...CROATIAN_CITIES].sort((a,b)=>a.localeCompare(b,"hr")),[]);
+ const local=useMemo(()=>rows.filter(r=>r.region===region),[rows,region]);
+ const categories=useMemo(()=>["Sve kategorije",...Array.from(new Set(local.map(r=>r.category))).sort((a,b)=>a.localeCompare(b,"hr"))],[local]);
+ const available=useMemo(()=>local.filter(r=>(category==="Sve kategorije"||r.category===category)&&matchesCalculatorSearch(search,r.item_name,r.category,r.region)),[local,category,search]);
  const current=available.find(r=>r.id===selected)||available[0];
  const osijekScope=buildOsijekScopeHandoff(region,estimate);
  const projectCity=CROATIAN_CITIES.some(city=>city===region)?region:"";
@@ -48,9 +63,9 @@ export default function Kalkulator(){
  const estimateItemLabel=lastTwo>=11&&lastTwo<=14?"stavki":countEnding===1?"stavka":countEnding>=2&&countEnding<=4?"stavke":"stavki";
  const estimateRegionLabel=estimateRegions.length>1?"Više područja":estimateRegions[0]||region;
  const projectHref=projectCity?"/novi-projekt?city="+encodeURIComponent(projectCity):"/novi-projekt";
- const hasLocalData=rows.some(r=>r.region===region&&(category==="Sve kategorije"||r.category===category));
+
  const parsedQuantity=current?readCalculatorQuantity(quantity,current.unit):null;
- useEffect(()=>setAddedMessage(""),[selected,search,category,region,includeOtherAreas]);
+ useEffect(()=>setAddedMessage(""),[selected,search,category,region]);
  const linePreview=current&&parsedQuantity!==null?linePrice(current,parsedQuantity):null;
  const totals=estimate.reduce((a,line)=>({min:a.min+calculatorLineCents(Number(line.benchmark.price_min_eur),line.quantity),max:a.max+calculatorLineCents(Number(line.benchmark.price_max_eur),line.quantity)}),{min:0,max:0});
  const hasStartingPrice=estimate.some(line=>line.benchmark.price_is_floor);
@@ -80,9 +95,10 @@ export default function Kalkulator(){
   if(!savedEstimate||estimate.length||loading||error)return;
   const draft=parseSavedEstimate(JSON.stringify(savedEstimate));
   if(!draft){forgetEstimate("Spremljena procjena je istekla.");return;}
-  const {lines,missing}=matchSavedEstimate(draft,rows);
-  if(!lines.length){setSaveMessage("Stavke više nemaju aktivne cijene. Odaberi ih ponovno iz kataloga.");return;}
-  setRegion(regions.includes(draft.region)?draft.region:"Hrvatska");setCategory("Sve kategorije");setSearch("");setSelected("");setQuantityDrafts({});
+  if(baskets[draft.region]?.length){setSaveMessage("Za taj grad već imaš otvorenu procjenu. Odaberi ga za pregled.");return;}
+  const {lines,missing}=matchSavedEstimate(draft,rows.filter(r=>r.region===draft.region));
+  if(!lines.length){setSaveMessage("Spremljene stavke nisu u novom lokalnom cjeniku. Kopija nije obrisana. Odaberi stavke ponovno.");return;}
+  switchCity(draft.region);setSearch("");setCategory("Sve kategorije");setSelected("");
   setEstimate(lines.map(line=>({...line,key:crypto.randomUUID()})));
   setSaveMessage(missing?"Vraćene su samo stavke koje još imaju aktivne cijene. Provjeri što nedostaje.":"Procjena je vraćena prema trenutačno aktivnim cijenama.");
  }
@@ -95,19 +111,19 @@ export default function Kalkulator(){
   {error&&<div className="notice error" role="status">{error} <button type="button" className="light" onClick={()=>{setLoading(true);setError("");setCatalogAttempt(n=>n+1);}}>Pokušaj ponovno</button></div>}
   <div className="calc-shell" aria-busy={loading}>
    <section className="calc-main"><div className="panel"><h2 style={{fontFamily:"Manrope",marginTop:0}}><span className={compact.index}>01</span> Odaberi područje i vrstu radova</h2>
-    <div className="calc-toolbar"><div className="field"><label htmlFor="calc-region">Grad / područje</label><select id="calc-region" value={region} onChange={e=>{setRegion(e.target.value);setSelected("");}} disabled={loading||!regions.length}>{regions.map(v=><option key={v}>{v}</option>)}</select></div><div className="field"><label htmlFor="calc-category">Kategorija radova</label><select id="calc-category" value={category} onChange={e=>{setCategory(e.target.value);setSelected("");}}>{categories.map(v=><option key={v}>{v}</option>)}</select></div></div>
+    <div className="calc-toolbar"><div className="field"><label htmlFor="calc-region">Grad / područje</label><select id="calc-region" value={region} onChange={e=>switchCity(e.target.value)} disabled={loading||!regions.length}><option value="" disabled>Odaberi grad</option>{regions.map(v=><option key={v} value={v}>{v}{!loading&&!rows.some(r=>r.region===v)?" · bez cijena":""}{baskets[v]?.length&&v!==region?" · procjena":""}</option>)}</select></div><div className="field"><label htmlFor="calc-category">Kategorija radova</label><select id="calc-category" value={category} onChange={e=>{setCategory(e.target.value);setSelected("");}}>{categories.map(v=><option key={v}>{v}</option>)}</select></div></div>
     <div className="field" style={{marginTop:16}}><label htmlFor="calc-search">Pretraži radove</label><input id="calc-search" type="search" maxLength={80} placeholder="Npr. pločice, utičnica ili laminat" value={search} onChange={e=>{setSearch(e.target.value);setSelected("");}} disabled={loading||!!error}/></div>
-    <label className={compact.check}><input type="checkbox" checked={includeOtherAreas} onChange={e=>{setIncludeOtherAreas(e.target.checked);setSelected("");}} disabled={loading||!!error}/> Uključi cjenike iz drugih gradova</label>
-    {loading?<p className="muted" role="status">Učitavam aktivne cjenike i provjerene izvore…</p>:error?null:available.length===0?<div className="notice"><strong>{search.trim()?"Nema rezultata za ovaj pojam.":"Nema aktivnog cjenika za ovaj odabir."}</strong><p className="muted">{search.trim()?"Probaj kraći pojam, drugu kategoriju ili grad.":"Trenutačno nema odgovarajućeg lokalnog ni nacionalnog zapisa."}</p>{search.trim()&&<button type="button" className="light" onClick={()=>setSearch("")}>Obriši pretragu</button>}</div>:<>
-     {!hasLocalData&&region!=="Hrvatska"&&<div className="notice" role="status">Za {region} nemamo lokalni zapis u ovoj kategoriji. Cijene iz drugih područja i nacionalne reference nisu lokalno potvrđene.</div>}
-     <div className="field" style={{marginTop:16}}><label htmlFor="calc-item">Stavka radova</label><select id="calc-item" value={current?.id||""} onChange={e=>setSelected(e.target.value)}>{available.map(r=><option key={r.id} value={r.id}>{r.item_name} · {r.region==="Hrvatska"?"Nacionalni podatak":r.region}</option>)}</select></div>
-     {current&&<div className="calc-data-card" style={{marginTop:16}}><div className="eyebrow">{current.category} · {current.region==="Hrvatska"?"Nacionalna referenca":current.region}</div><h2 style={{fontFamily:"Manrope",fontSize:22,margin:"8px 0"}}>{current.item_name}</h2>
+    <p className="calc-muted">Prikazujemo samo cijene s potvrđenim izvorom za odabrani grad. Svaki grad ima zasebnu procjenu dok je stranica otvorena.</p>
+    {loading?<p className="muted" role="status">Učitavam aktivne cjenike i provjerene izvore…</p>:error?null: !region?<p className="notice">Odaberi grad za pregled lokalnih cijena.</p>:available.length===0?<div className="notice"><strong>{search.trim()?"Nema rezultata za ovaj pojam.":"Nema aktivnog cjenika za ovaj odabir."}</strong><p className="muted">{search.trim()?"Probaj kraći pojam, drugu kategoriju ili grad.":"Za ovaj odabir još nemamo potvrđenu lokalnu cijenu."}</p>{search.trim()&&<button type="button" className="light" onClick={()=>setSearch("")}>Obriši pretragu</button>}</div>:<>
+
+     <div className="field" style={{marginTop:16}}><label htmlFor="calc-item">Stavka radova</label><select id="calc-item" value={current?.id||""} onChange={e=>setSelected(e.target.value)}>{available.map(r=><option key={r.id} value={r.id}>{r.item_name} · {r.source_name}</option>)}</select></div>
+     {current&&<div className="calc-data-card" style={{marginTop:16}}><div className="eyebrow">{current.category} · {current.region}</div><h2 style={{fontFamily:"Manrope",fontSize:22,margin:"8px 0"}}>{current.item_name}</h2>
       {current.price_is_floor?<div><div className="calc-muted">Početna objavljena cijena</div><div className="calc-price">Od {money(Number(current.price_min_eur))} <span style={{fontSize:14,fontWeight:600}}>/{current.unit}</span></div></div>:Number(current.price_min_eur)===Number(current.price_max_eur)?<div><div className="calc-muted">Objavljena cijena</div><div className="calc-price">{money(Number(current.price_min_eur))} <span style={{fontSize:14,fontWeight:600}}>/{current.unit}</span></div></div>:<div className="calc-data-grid"><div><div className="calc-muted">Donja objavljena cijena</div><div className="calc-price">{money(Number(current.price_min_eur))} <span style={{fontSize:14,fontWeight:600}}>/{current.unit}</span></div></div><div><div className="calc-muted">Gornja objavljena cijena</div><div className="calc-price">{money(Number(current.price_max_eur))} <span style={{fontSize:14,fontWeight:600}}>/{current.unit}</span></div></div></div>}
-      <details className={compact.disclosure}><summary>Izvor cijene i što je uključeno</summary><p className="calc-muted">{current.scope}</p>
+      <details className={compact.disclosure}><summary>Izvor cijene i što je uključeno</summary><p className="calc-muted">{current.source_name}</p>
       <div className="calc-actions" style={{margin:"10px 0"}}><span className="calc-tag">{confidence(current.confidence,current.sample_count)}</span><span className="calc-tag">{current.sample_count} {current.sample_count===1?"uzorak":"uzoraka"}</span><span className="calc-tag">Zabilježeno: {date(current.observed_on)}</span></div>
-      <div className="calc-data-grid"><div><strong>Uključeno u cijenu</strong><p className="calc-muted">{current.includes?.length?current.includes.join(", "):"Nije specificirano u izvoru."}</p></div><div><strong>Nije uključeno / provjeriti</strong><p className="calc-muted">{current.excludes?.length?current.excludes.join(", "):"Nije specificirano u izvoru."}</p></div></div>
+      <div className="calc-data-grid"><div><strong>Opseg prema izvoru</strong><p className="calc-muted">{current.includes?.length?current.includes.join(", "):"Nije specificirano u izvoru."}</p></div><div><strong>PDV i uvjeti</strong><p className="calc-muted">{current.excludes?.length?current.excludes.join(", "):"Nije specificirano u izvoru."}</p></div></div>
       <p className="calc-source"><a href={current.source_url} target="_blank" rel="noreferrer">Izvor: {current.source_name} ↗</a></p>{current.valid_until&&<p className="calc-muted">Vrijedi do: {date(current.valid_until)}</p>}</details>
-      {current.region!==region&&region!=="Hrvatska"&&<p className="notice">{current.region==="Hrvatska"?"Ovo je nacionalni orijentir":`Ovo je cjenik za područje ${current.region}`}, ne lokalno potvrđena cijena za {region}.</p>}
+
      </div>}
      {current&&<><div className="calc-toolbar" style={{marginTop:16}}><div className="field"><label htmlFor="calc-quantity">Količina ({current.unit})</label><input id="calc-quantity" inputMode="decimal" maxLength={10} value={quantity} aria-invalid={parsedQuantity===null&&quantity!==""} onChange={e=>{setQuantity(e.target.value);setAddedMessage("");}}/></div><div style={{display:"flex",alignItems:"end"}}><button type="button" onClick={addItem} disabled={parsedQuantity===null||estimate.length>=maxEstimateLines} style={{width:"100%"}}><span aria-hidden="true">＋</span> Dodaj u procjenu</button></div></div>
      <div className={compact.inlinePreview} hidden={estimate.length===0||!!addedMessage} role="status">{linePreview&&<>Za ovu količinu <strong>{linePreview}</strong></>}</div>
@@ -127,7 +143,7 @@ export default function Kalkulator(){
        <p>Izvor: {current.source_name} · {date(current.observed_on)}</p>
       </div>:null}
       <p>Još nema stavki. Odaberi radove i dodaj ih u procjenu.</p>
-     </div>:<><div>{estimate.map(line=><div className="calc-estimate-row" key={line.key}><div><strong>{line.benchmark.item_name}</strong><div className="calc-muted">{line.benchmark.region} · {quantityFormat.format(line.quantity)} {line.benchmark.unit}</div><div className="calc-print-only calc-print-evidence"><p>Izvor: <a href={line.benchmark.source_url}>{line.benchmark.source_name}</a> · Zabilježeno: {date(line.benchmark.observed_on)}</p>{(line.benchmark.includes?.length??0)>0&&<p>Uključeno: {line.benchmark.includes.join(", ")}.</p>}{(line.benchmark.excludes?.length??0)>0&&<p>Nije uključeno / provjeriti: {line.benchmark.excludes.join(", ")}.</p>}</div><div className="field calc-no-print" style={{marginTop:8}}><label htmlFor={"qty-"+line.key}>Količina ({line.benchmark.unit})</label><input id={"qty-"+line.key} inputMode="decimal" maxLength={10} value={quantityDrafts[line.key]??quantityFormat.format(line.quantity)} onChange={e=>updateQuantity(line.key,line.benchmark.unit,e.target.value)} onBlur={()=>normalizeQuantity(line.key)}/></div><button className="light calc-no-print" type="button" onClick={()=>{setEstimate(items=>items.filter(x=>x.key!==line.key));setAddedMessage("");}} style={{marginTop:8}}>Ukloni stavku</button></div><strong>{linePrice(line.benchmark,line.quantity)}</strong></div>)}</div>
+     </div>:<><div>{estimate.map(line=><div className="calc-estimate-row" key={line.key}><div><strong>{line.benchmark.item_name}</strong><div className="calc-muted">{line.benchmark.source_name} · <span>{line.benchmark.region} · {quantityFormat.format(line.quantity)} {line.benchmark.unit}</span></div><div className="calc-print-only calc-print-evidence"><p>Izvor: <a href={line.benchmark.source_url}>{line.benchmark.source_name}</a> · Zabilježeno: {date(line.benchmark.observed_on)}</p>{(line.benchmark.includes?.length??0)>0&&<p>Uključeno: {line.benchmark.includes.join(", ")}.</p>}{(line.benchmark.excludes?.length??0)>0&&<p>Uvjeti i napomene: {line.benchmark.excludes.join(", ")}.</p>}</div><div className="field calc-no-print" style={{marginTop:8}}><label htmlFor={"qty-"+line.key}>Količina ({line.benchmark.unit})</label><input id={"qty-"+line.key} inputMode="decimal" maxLength={10} value={quantityDrafts[line.key]??quantityFormat.format(line.quantity)} onChange={e=>updateQuantity(line.key,line.benchmark.unit,e.target.value)} onBlur={()=>normalizeQuantity(line.key)}/></div><button className="light calc-no-print" type="button" onClick={()=>{setEstimate(items=>items.filter(x=>x.key!==line.key));setAddedMessage("");}} style={{marginTop:8}}>Ukloni stavku</button></div><strong>{linePrice(line.benchmark,line.quantity)}</strong></div>)}</div>
      <details className={compact.disclosure+" calc-no-print"}><summary>Raspodjela troškova</summary><section aria-label="Vizualni pregled troškova"><p className="calc-muted">Udio svake stavke u zbroju donjih / početnih cijena. Graf se temelji isključivo na odabranim cjenovnim zapisima.</p><div style={{display:"grid",gap:13,marginTop:14}}>{estimate.map(line=>{const cents=calculatorLineCents(Number(line.benchmark.price_min_eur),line.quantity);const share=cents/chartBase*100;return <div key={"chart-"+line.key}><div style={{display:"flex",justifyContent:"space-between",gap:10,fontSize:13,marginBottom:5}}><strong>{line.benchmark.item_name}</strong><span>{Math.round(share)}%</span></div><div style={{height:11,background:"#edf1e9",borderRadius:99,overflow:"hidden"}}><div style={{height:"100%",width:share+"%",background:"#42654a",borderRadius:99}}/></div><div className="calc-muted">{money(cents/100)} · {quantityFormat.format(line.quantity)} {line.benchmark.unit}</div></div>})}</div></section></details>
      <div className={"calc-total "+compact.summary}>{hasStartingPrice?<><div><div className="calc-muted">Zbroj objavljenih početnih / donjih cijena</div><div className="calc-price"><span className="estimate-amount" data-estimate-amount key={totals.min}>Od {money(totals.min/100)}</span></div></div><p className="calc-muted">Najmanje jedna stavka ima samo početnu cijenu bez objavljene gornje granice. Zato ne prikazujemo lažnu maksimalnu procjenu.</p></>:totals.min===totals.max?<><div className="calc-muted">Zbroj objavljenih cijena</div><div className="calc-price"><span className="estimate-amount" data-estimate-amount key={totals.min}>{money(totals.min/100)}</span></div><p className="calc-muted">Orijentir za odabrane stavke, ne konačna ponuda. Provjeri rad, materijal i PDV u svakom izvoru.</p></>:<><div className="calc-total-grid"><div><div className="calc-muted">Niža procjena</div><div className="calc-price"><span className="estimate-amount" data-estimate-amount key={totals.min}>{money(totals.min/100)}</span></div></div><div><div className="calc-muted">Viša procjena</div><div className="calc-price"><span className="estimate-amount" data-estimate-amount key={totals.max}>{money(totals.max/100)}</span></div></div></div><p className="calc-muted">Iznosi su orijentacijski i mogu imati različit obuhvat radova, PDV-a i materijala. Provjeri detalje svake stavke prije usporedbe.</p></>}</div>
      <section className="calc-no-print" aria-label="Nastavi s procjenom" style={{marginTop:16}}>
@@ -155,9 +171,9 @@ export default function Kalkulator(){
     </div>
    </div></aside>
   </div>
-   <ContractorPriceExamples/>
+
    <DurationPreview/>
-   <details className={compact.disclosure+" "+compact.standalone+" calc-no-print"}><summary>Kako čitati procjenu</summary><div className="list"><div className="item"><div><strong>Raspon, ne obećanje cijene</strong><p className="muted">Ukupni iznos je zbroj donjih i gornjih granica iz objavljenih izvora. Konačnu cijenu potvrđuje izvođač nakon pregleda prostora.</p></div></div><div className="item"><div><strong>Regionalna i nacionalna cijena nisu isto</strong><p className="muted">Lokalni podaci imaju jasno označeno područje. Nacionalni podaci služe samo kao usporedba.</p></div></div><div className="item"><div><strong>Uzorak je važan</strong><p className="muted">Jedan javni izvor nije isto što i deset prihvaćenih ponuda. Zato prikazujemo broj uzoraka i razinu pouzdanosti.</p></div></div></div></details>
+   <details className={compact.disclosure+" "+compact.standalone+" calc-no-print"}><summary>Kako čitati procjenu</summary><div className="list"><div className="item"><div><strong>Raspon, ne obećanje cijene</strong><p className="muted">Ukupni iznos je zbroj donjih i gornjih granica iz objavljenih izvora. Konačnu cijenu potvrđuje izvođač nakon pregleda prostora.</p></div></div><div className="item"><div><strong>Lokalni izvori</strong><p className="muted">Izvor mora obuhvaćati odabrani grad. Iznos iz jednog cjenika nije prosjek grada.</p></div></div><div className="item"><div><strong>Uzorak je važan</strong><p className="muted">Jedan javni izvor nije isto što i deset prihvaćenih ponuda. Zato prikazujemo broj uzoraka i razinu pouzdanosti.</p></div></div></div></details>
   <section className="panel calc-no-print" aria-labelledby="calc-next-title" style={{marginTop:22}}>
    <div className="eyebrow">Sljedeći korak</div><h2 id="calc-next-title">Od procjene do projekta</h2>
    <p className="muted">{projectCity?<>Prenijet ćemo grad <strong>{projectCity}</strong>. </>:null}Iznos procjene ne prenosi se u projekt. Ako joj se želiš vratiti, spremi je u ovoj kartici ili kao PDF prije nastavka. U projektu sam postavljaš budžet.</p>

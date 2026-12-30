@@ -110,7 +110,7 @@ try{
  const transferPage=await browser.newPage({...devices["iPhone 13"],defaultBrowserType:"chromium",locale:"hr-HR"});
  await transferPage.context().route("**/*",route=>{
   const url=new URL(route.request().url());
-  if(url.origin===api.origin&&url.pathname==="/rest/v1/price_benchmarks")return route.fulfill({json:[{
+  if(url.origin===app.origin&&url.pathname==="/api/local-prices")return route.fulfill({json:[{
    id:"fixture-planner-tile",category:"Keramika",item_name:"Postavljanje podnih pločica",unit:"m²",region:"Osijek",
    price_min_eur:1234,price_max_eur:2345,scope:"Test",includes:[],excludes:[],source_name:"Fixture",
    source_url:"https://fixture.invalid/catalog",source_type:"public_price_list",observed_on:"2026-01-01",

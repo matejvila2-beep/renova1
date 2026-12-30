@@ -5,7 +5,7 @@ const definitions = [
   ["hydro-bands", "Hidroizolacija u dva sloja s trakama", "60d2240d-e546-4205-b840-72ef801df384"],
   ["demo-no-disposal", "Skidanje stare keramike bez odvoza", "caf918b7-220d-42a2-8378-0fd79848c2a4"],
   ["demo-labor", "Skidanje starih pločica", "73f11442-4c3d-46cd-9b75-007adecbe1ba"],
-  ["floor-labor", "Polaganje podnih pločica (rad)", "f09aa619-530b-4d8e-b523-4723d482b409"],
+  ["floor-labor", "Polaganje podnih pločica (rad)", "f09aa619-530b-4d8e-b523-4723d482b409","local-osijek-floor-labor"],
   ["floor-full", "Polaganje podnih pločica (rad i materijal)", "69ed9a19-1d5a-4f62-b1be-a7168f5acb6c"],
   ["wall-labor", "Polaganje zidnih pločica (rad)", "ed0abdd9-2f79-4348-8671-681249cab810"],
   ["wall-full", "Polaganje zidnih pločica (rad i materijal)", "b7328b22-586f-4f9b-962a-c8d97c8f05df"],

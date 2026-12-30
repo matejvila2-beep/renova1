@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 const base = process.env.CALCULATOR_BROWSER_BASE || "http://127.0.0.1:3100";
-const observation = {category:"Keramičarski radovi",unit:"m²",region:"Hrvatska",scope:"Rad na spremnoj podlozi",includes:["rad"],excludes:["materijal"],source_name:"Izvor za izolirani test",source_url:"https://example.test/cjenik",source_type:"contractor_price_list",observed_on:"2026-12-26",valid_until:null,confidence:"low",sample_count:1,price_is_floor:false};
+const observation = {category:"Keramičarski radovi",unit:"m²",region:"Osijek",scope:"Rad na spremnoj podlozi",includes:["rad"],excludes:["materijal"],source_name:"Izvor za izolirani test",source_url:"https://example.test/cjenik",source_type:"contractor_price_list",observed_on:"2026-12-26",valid_until:null,confidence:"low",sample_count:1,price_is_floor:false};
 const sample = [
   {...observation,id:"a",item_name:"Pločice – samo rad",price_min_eur:10,price_max_eur:20},
   {...observation,id:"b",item_name:"Montaža utičnice na postojećem izvodu",unit:"kom",region:"Osijek",price_min_eur:25,price_max_eur:25},
@@ -13,8 +13,8 @@ const sample = [
   for (const width of [375,412,1366]) {
    const reducedMotion=width===412?"reduce":"no-preference";
    const page=await browser.newPage({viewport:{width,height:850},reducedMotion});
-   await page.route("**/rest/v1/price_benchmarks?*", route=>route.fulfill({json:sample,headers:{"access-control-allow-origin":"*"}}));
-   await page.goto(base+"/kalkulator");
+   await page.route("**/api/local-prices", route=>route.fulfill({json:sample,headers:{"access-control-allow-origin":"*"}}));
+   await page.goto(base+"/kalkulator?city=Osijek");
    await page.getByLabel("Pretraži radove").fill("plocice");
    assert.equal(await page.locator("#calc-item option").count(),2);
    await page.getByLabel("Stavka radova").selectOption("a");
@@ -46,9 +46,9 @@ const sample = [
    await page.getByRole("button",{name:"Dodaj u procjenu"}).click();
    assert.match(await page.locator(".calc-total").innerText(),/Od 53,00/);
    assert.equal(await page.getByText("Viša procjena",{exact:true}).count(),0);
-   await page.getByLabel("Pretraži radove").fill("uticnica");
+   await page.getByLabel("Pretraži radove").fill("nepostojeca");
    await page.getByText("Nema rezultata za ovaj pojam.",{exact:true}).waitFor();
-   await page.getByLabel("Uključi cjenike iz drugih gradova").check();
+   await page.getByLabel("Pretraži radove").fill("montaza");
    await page.getByText("Objavljena cijena",{exact:true}).waitFor();
    await page.emulateMedia({media:"print"});
    assert.deepEqual(await animated(),[false]);
@@ -56,7 +56,7 @@ const sample = [
    assert.equal(await proof.count(),2);
    await page.getByRole("heading",{name:"RENOVA · Informativna procjena renovacije"}).waitFor();
    assert.match(await proof.first().innerText(),/Izvor za izolirani test.*26\.\s*12\.\s*2026/s);
-   assert.match(await proof.first().innerText(),/Nije uključeno \/ provjeriti: materijal/);
+   assert.match(await proof.first().innerText(),/Uvjeti i napomene: materijal/);
    assert.equal(await proof.first().getByRole("link").getAttribute("href"),"https://example.test/cjenik");
    assert.equal(await page.getByRole("heading",{name:"Montaža utičnice na postojećem izvodu"}).isVisible(),false);
    assert.equal(await page.getByRole("region",{name:"Vizualni pregled troškova"}).isVisible(),false);
@@ -111,8 +111,8 @@ const sample = [
    const saved=await page.evaluate(()=>JSON.parse(sessionStorage.getItem("renova:calculator-estimate:v1")));
    assert.deepEqual(saved.lines,[{id:"b",quantity:2}]);
    assert.equal(saved.region,"Osijek");
-   await page.unroute("**/rest/v1/price_benchmarks?*");
-   await page.route("**/rest/v1/price_benchmarks?*", route=>route.fulfill({json:sample.map(row=>row.id==="b"?{...row,price_min_eur:26,price_max_eur:26}:row),headers:{"access-control-allow-origin":"*"}}));
+   await page.unroute("**/api/local-prices");
+   await page.route("**/api/local-prices", route=>route.fulfill({json:sample.map(row=>row.id==="b"?{...row,price_min_eur:26,price_max_eur:26}:row),headers:{"access-control-allow-origin":"*"}}));
    await page.reload();
    await page.getByText("Još nema stavki. Odaberi radove i dodaj ih u procjenu.",{exact:true}).waitFor();
    await page.getByRole("button",{name:"Vrati spremljenu procjenu",exact:true}).click();
@@ -123,7 +123,7 @@ const sample = [
    await page.getByRole("heading",{name:"Pregled radova za upit"}).waitFor();
    assert.equal(await page.getByText("Radovi su pri kraju: što provjeriti?",{exact:true}).count(),0);
    assert.equal(await page.getByRole("button",{name:"Dodaj radove u opis upita"}).count(),0);
-   await page.goto(base+"/kalkulator");
+   await page.goto(base+"/kalkulator?city=Osijek");
    await page.getByRole("button",{name:"Vrati spremljenu procjenu",exact:true}).click();
    await page.getByLabel("Grad / područje").selectOption("Osijek");
    await page.getByRole("button",{name:"Obriši spremljenu kopiju",exact:true}).click();

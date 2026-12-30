@@ -18,14 +18,14 @@ const owner=await account(), other=await account();
 const existing=ok(await owner.db.from("diy_plans").insert({title:"Synthetic existing plan"}).select("id").single());
 ok(await owner.db.from("diy_plan_entries").insert({plan_id:existing.id,kind:"note",title:"Existing note",body:"Keep me."}));
 const browser=await chromium.launch({executablePath:await packed.executablePath(),args:packed.args,headless:true});
-const bench={id:randomUUID(),category:"Podovi",item_name:"Sintetička ugradnja podnih pločica",unit:"m²",region:"Hrvatska",price_min_eur:789,price_max_eur:999,
+const bench={id:randomUUID(),category:"Podovi",item_name:"Sintetička ugradnja podnih pločica",unit:"m²",region:"Osijek",price_min_eur:789,price_max_eur:999,
  scope:"Synthetic isolated fixture",includes:[],excludes:[],source_name:"Synthetic source",source_url:"https://fixture.invalid/catalogue",source_type:"public",observed_on:"2026-01-01",valid_until:null,confidence:"medium",sample_count:3,price_is_floor:false};
 let publicWrites=0,taskWrites=0;
 async function mobile(){
  const page=await browser.newPage({...devices["iPhone 13"],defaultBrowserType:"chromium",locale:"hr-HR",viewport:{width:360,height:800}});
  await page.context().route("**/*",route=>{
   const u=new URL(route.request().url());
-  if(u.origin===api.origin&&u.pathname.endsWith("/price_benchmarks")&&route.request().method()==="GET")return route.fulfill({json:[bench]});
+  if(u.origin===app.origin&&u.pathname==="/api/local-prices"&&route.request().method()==="GET")return route.fulfill({json:[bench]});
   return [app.origin,api.origin].includes(u.origin)?route.continue():route.abort();
  });
  page.on("request",r=>{
@@ -37,7 +37,7 @@ async function mobile(){
  return page;
 }
 async function calculate(page){
- await page.goto(app.origin+"/kalkulator");
+ await page.goto(app.origin+"/kalkulator?city=Osijek");
  await page.getByLabel("Količina (m²)",{exact:true}).fill("4,5");
  await page.getByRole("button",{name:/Dodaj u procjenu/}).click();
  await expect(page.getByRole("region",{name:"Nastavi s procjenom"})).toBeVisible();
