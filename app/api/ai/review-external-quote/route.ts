@@ -17,6 +17,9 @@ function jsonFromText(value: string) {
 }
 
 export async function POST(request: Request) {
+  if (process.env.RENOVA_AI_ENABLED !== "true") {
+    return NextResponse.json({ error: "AI analiza još nije aktivirana." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
   let reservation: { admin: any; userId: string; requestId: string } | null = null;
   const release = async () => {
     if (!reservation) return;
@@ -65,7 +68,14 @@ export async function POST(request: Request) {
       .eq("id", quote.project_id).single();
     if (!project || project.client_id !== user.id) return NextResponse.json({ error: "Nemaš pristup ovom projektu." }, { status: 403 });
 
-    const { data: signed, error: signedError } = await admin.storage.from("external-quotes").createSignedUrl(quote.file_path, 120);
+    // The row's file_path is client-supplied. Never use a service-role key to sign it.
+    // Bind both the authenticated owner and project; storage SELECT RLS is a second check.
+    const path = typeof quote.file_path === "string" ? quote.file_path.split("/") : [];
+    if (path.length !== 3 || path[0] !== user.id || path[1] !== quote.project_id ||
+        !path[2] || path[2] === "." || path[2] === ".." || /[\\%]/.test(path[2])) {
+      return NextResponse.json({ error: "Datoteka ponude nije povezana s ovim projektom." }, { status: 403 });
+    }
+    const { data: signed, error: signedError } = await userDb.storage.from("external-quotes").createSignedUrl(quote.file_path, 120);
     if (signedError || !signed?.signedUrl) return NextResponse.json({ error: "Ne mogu otvoriti spremljenu datoteku ponude." }, { status: 502 });
     const fileResponse = await fetch(signed.signedUrl, { signal: AbortSignal.timeout(20000) });
     if (!fileResponse.ok) return NextResponse.json({ error: "Ne mogu preuzeti datoteku za analizu." }, { status: 502 });

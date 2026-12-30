@@ -57,7 +57,7 @@ export async function POST(request: Request) {
 
     const body = await request.json().catch(() => ({}));
     const key = String(body?.priceKey || "");
-    const priceId = PRICE_IDS[key];
+    const priceId = Object.hasOwn(PRICE_IDS, key) ? PRICE_IDS[key] : undefined;
     if (!priceId) return NextResponse.json({ error: "Odabrani paket nije valjan." }, { status: 400 });
 
     const { data: current } = await db.from("contractor_subscriptions")
