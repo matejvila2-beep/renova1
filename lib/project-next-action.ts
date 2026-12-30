@@ -53,6 +53,7 @@ const quoteRuleMessages = new Map([
 export function getQuoteSaveError(error:unknown):string{
  const details=typeof error==="object"&&error!==null?error as {code?:unknown;message?:unknown}:null;
  const message=typeof details?.message==="string"?details.message:"";
+ if(message==="RENOVA_QUOTE_MONTHLY_LIMIT"&&details?.code==="P0001")return "Dosegnut je mjesečni broj ponuda. Unos je sačuvan u obrascu. Ponovno možeš slati od prvog dana idućeg mjeseca po vremenu u Zagrebu.";
  const known=quoteRuleMessages.get(message);
  if(known&&details?.code==="P0001")return known;
  if(details?.code==="23505")return "Ponuda ili dio podataka već postoji. Osvježi projekt prije ponovnog slanja.";

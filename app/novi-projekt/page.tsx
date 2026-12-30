@@ -267,7 +267,7 @@ export default function NoviProjekt(){
    const {error:taskError}=await db.from("project_tasks").insert(rows);
    if(taskError){location.href="/projekt/"+projectId+"?plan=greska";return;}
    location.href="/projekt/"+projectId;
-  }catch(e){setMessage(e instanceof Error?e.message:"Greška pri kreiranju projekta.");}
+  }catch(e){setMessage(e && typeof e==="object" && "message" in e && e.message==="RENOVA_ACTIVE_INQUIRY_LIMIT"?"Dosegnut je broj aktivnih projekata. Dovrši postojeći projekt prije otvaranja novog.":e instanceof Error?e.message:"Greška pri kreiranju projekta.");}
   finally{setBusy(false);}
  }
  const visibleContractors=contractors.filter(c=>!city.trim()||c.service_areas?.some(a=>cityKey(a)===cityKey(city)));

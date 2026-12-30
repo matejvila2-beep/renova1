@@ -1,0 +1,32 @@
+--- a/supabase/preview/client-active-inquiry-limit.sql
++++ b/supabase/preview/client-active-inquiry-limit.sql
+@@ -43,5 +43,5 @@
+   ) into premium;
+   insert into renova_private.client_active_project_usage as u(client_id,used) values(next_client,1)
+-  on conflict(client_id) do update set used=u.used+1 where premium or u.used<1;
++  on conflict(client_id) do update set used=u.used+1 where u.used < (case when premium then 3 else 1 end);
+   if not found then raise exception using errcode='P0001',message='RENOVA_ACTIVE_INQUIRY_LIMIT'; end if;
+  end if;
+--- a/supabase/preview/quote-monthly-quota.sql
++++ b/supabase/preview/quote-monthly-quota.sql
+@@ -44,5 +44,5 @@
+ returns trigger language plpgsql security definer set search_path = '' as $$
+ declare m date := date_trunc('month', pg_catalog.now() at time zone 'Europe/Zagreb')::date;
+-declare ceiling integer := 3;
++declare ceiling integer := 1;
+ begin
+   if not exists(select 1 from renova_private.quote_quota_config where singleton and enabled) then return new; end if;
+@@ -52,5 +52,5 @@
+     raise exception using errcode='23514', message='RENOVA_NEW_QUOTE_MUST_BE_SENT';
+   end if;
+-  if auth.uid() = new.contractor_id and public.has_contractor_pro() then ceiling := 30; end if;
++  if auth.uid() = new.contractor_id and public.has_contractor_pro() then ceiling := 15; end if;
+   insert into renova_private.quote_monthly_usage as u(contractor_id,month_start,used)
+     values(new.contractor_id,m,1)
+@@ -73,5 +73,5 @@
+ language sql stable security definer set search_path = '' as $$
+   with period as (select date_trunc('month', pg_catalog.now() at time zone 'Europe/Zagreb')::date as first_day)
+-  select c.enabled, coalesce(u.used,0), case when public.has_contractor_pro() then 30 else 3 end,
++  select c.enabled, coalesce(u.used,0), case when public.has_contractor_pro() then 15 else 1 end,
+     ((p.first_day + interval '1 month') at time zone 'Europe/Zagreb')
+   from period p cross join renova_private.quote_quota_config c
