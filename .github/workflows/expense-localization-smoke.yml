@@ -52,6 +52,7 @@ jobs:
           {
             cat .free-project-fixture/tests/free-project/schema.sql
             cat .free-project-fixture/tests/free-project/actions-schema.sql
+            cat supabase/migrations/20261230025417_private_project_conversations.sql
             cat <<'SQL'
           create table public.project_updates (id uuid primary key default gen_random_uuid(), project_id uuid not null, created_at timestamptz not null default now());
           create table public.contractor_interests (id uuid primary key default gen_random_uuid(), contractor_id uuid not null, project_id uuid not null, created_at timestamptz not null default now());

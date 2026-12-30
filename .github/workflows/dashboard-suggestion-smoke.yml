@@ -50,6 +50,7 @@ jobs:
           {
             cat tests/free-project/schema.sql
             cat tests/free-project/actions-schema.sql
+            cat supabase/migrations/20261230025417_private_project_conversations.sql
             cat supabase/migrations/20261225135732_fix_contractor_inquiry_membership.sql
             cat supabase/migrations/20261225140556_submit_contractor_quote_atomically.sql
             cat supabase/migrations/20261225140925_use_invoker_for_quote_submission.sql
