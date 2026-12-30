@@ -51,7 +51,8 @@ async function send(page,text){
  const chat=conversation(page);
  await chat.getByLabel("Poruka",{exact:true}).fill(text);
  await chat.getByRole("button",{name:"Pošalji poruku",exact:true}).click();
- await expect(chat.getByText(text,{exact:true})).toBeVisible({timeout:15000});
+ // A textarea can still contain the draft while the write is pending.
+ await expect(chat.getByRole("article").getByText(text,{exact:true})).toBeVisible({timeout:30000});
 }
 try{
  const guidePage=await session(null);

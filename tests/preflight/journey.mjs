@@ -95,7 +95,8 @@ async function send(page,text){
  const chat=conversation(page);
  await chat.getByLabel("Poruka",{exact:true}).fill(text);
  await chat.getByRole("button",{name:"Pošalji poruku",exact:true}).click();
- await expect(chat.getByText(text,{exact:true})).toBeVisible({timeout:15000});
+ // A textarea can still contain the draft while the write is pending.
+ await expect(chat.getByRole("article").getByText(text,{exact:true})).toBeVisible({timeout:30000});
 }
 
 async function checkWidth(page){
@@ -151,6 +152,7 @@ try {
   await checkWidth(worker);
   await worker.reload();
   await expect(conversation(worker).getByRole("article")).toHaveCount(2);
+  await expect(conversation(worker).getByRole("article").getByText("Odgovor "+letter,{exact:true})).toBeVisible();
   await worker.getByLabel("Naziv rada / materijala",{exact:true}).fill("Testna keramika");
   await worker.getByLabel("Količina",{exact:true}).fill("22");
   await worker.getByLabel("Jedinica",{exact:true}).fill("m²");
