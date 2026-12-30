@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
+import { inspectBillingTest } from "@/lib/renova-billing-observer";
 import { RISK_EVENTS, resolveProRisk } from "@/lib/renova-pro-billing-risk";
 import { createClient } from "@supabase/supabase-js";
 import { getBillingPilot } from "@/lib/renova-billing-pilot";
@@ -43,6 +44,33 @@ export async function POST(request: Request) {
     if ((RISK_EVENTS as readonly string[]).includes(event.type)) {
       const resolved = await resolveProRisk(event.type, event.data?.object, pilot.price, path => stripeGet(path, stripeKey));
       if (resolved.kind !== "hold") {
+        // For a new, tagged test charge use a read-only reconciliation.
+        if (event.type === "charge.refunded" && /^ch_[a-zA-Z0-9]+$/.test(event.data.object.id)) {
+          const read = (path: string) => stripeGet(path, stripeKey);
+          const charge = await read("/v1/charges/" + event.data.object.id);
+          const intent = charge?.payment_intent;
+          if (charge?.livemode === false && charge.id === event.data.object.id &&
+              typeof intent === "string" && /^pi_[a-zA-Z0-9]+$/.test(intent)) {
+            const params = new URLSearchParams({"payment[type]":"payment_intent", "payment[payment_intent]":intent, status:"paid",limit:"2"});
+            const list = await read("/v1/invoice_payments?" + params);
+            const ref = list?.data?.[0];
+            if (list?.has_more === false && list.data.length === 1 && ref?.livemode === false &&
+                ref?.payment?.payment_intent === intent && /^in_[a-zA-Z0-9]+$/.test(ref.invoice)) {
+              const inv = await read("/v1/invoices/" + ref.invoice);
+              const sid = inv?.parent?.subscription_details?.subscription;
+              if (inv?.id === ref.invoice && inv?.livemode === false && typeof sid === "string" && /^sub_[a-zA-Z0-9]+$/.test(sid)) {
+                const sub = await read("/v1/subscriptions/" + sid + "?expand%5B%5D=latest_invoice");
+                if (sub?.id === sid && sub.latest_invoice?.id === inv.id &&
+                    sub.items?.data?.[0]?.price?.metadata?.scope === "renova_324_test") {
+                  const receipt = await inspectBillingTest(event, sub, read);
+                  if (!receipt) throw new Error("Missing test receipt");
+                  console.info("RENOVA QA receipt", event.type, receipt.plan, receipt.interval, receipt.outcome);
+                  return NextResponse.json({ received: true, sandboxOnly: true });
+                }
+              }
+            }
+          }
+        }
         console.warn("RENOVA Pro risk needs review", { eventId: event.id, type: event.type, reason: resolved.reason });
         return NextResponse.json({ received: true, review: true });
       }
@@ -82,6 +110,15 @@ export async function POST(request: Request) {
     const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     if (subscriptionId) {
       const subscription = await stripeGet(`/v1/subscriptions/${encodeURIComponent(subscriptionId)}?expand%5B%5D=latest_invoice`, stripeKey);
+      if (subscription?.items?.data?.some((i: any) => i.price?.metadata?.scope === "renova_324_test")) {
+        // Only this sandbox preview can reach this point. Do not mix the
+        // new synthetic catalog with the older Pro-only subscription table.
+        if (subscription.id !== subscriptionId) throw new Error("Unexpected subscription");
+        const inspection = await inspectBillingTest(event, subscription, path => stripeGet(path, stripeKey));
+        if (!inspection) throw new Error("Missing test price");
+        console.info("RENOVA QA receipt", event.type, inspection.plan, inspection.interval, inspection.outcome);
+        return NextResponse.json({ received: true, sandboxOnly: true });
+      }
       const contractorId = subscription?.metadata?.supabase_user_id;
       const plan = subscription?.metadata?.plan;
       const interval = subscription?.metadata?.billing_interval;
