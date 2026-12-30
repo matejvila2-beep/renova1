@@ -8,6 +8,9 @@ export const maxDuration = 30;
 type WorkItem = { name: string; quantity: number; unit: string; unitPrice: number; category: string; vatRate: number; priceIncludesVat: boolean };
 
 export async function POST(request: Request) {
+  if (process.env.RENOVA_AI_ENABLED !== "true") {
+    return NextResponse.json({ error: "AI pomoćnik još nije aktiviran." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
   let quotaReservation: { userId: string; requestId: string; admin: any } | null = null;
   const releaseQuota = async () => {
     if (!quotaReservation) return;

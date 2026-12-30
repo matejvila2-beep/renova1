@@ -1,0 +1,48 @@
+name: RENOVA security release tests
+on:
+  pull_request:
+    paths:
+      - "app/**"
+      - "supabase/migrations/**"
+      - "next.config.ts"
+      - "tests/security/**"
+      - ".github/workflows/renova-security-release.yml"
+permissions:
+  contents: read
+jobs:
+  security-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm install --ignore-scripts --no-audit --no-fund --no-save playwright@1.66.1 @electric-sql/pglite@0.6.4
+      - run: npx playwright install --with-deps chromium
+      - name: Local PostgreSQL and API boundaries
+        run: |
+          node tests/security/verification-analytics-grants.mjs
+          node tests/security/external-quote-path.mjs
+          node tests/security/external-cleanup.mjs
+          node tests/security/private-conversations.mjs
+          node tests/security/maintenance-privileges.mjs
+          node tests/security/integration-schema.mjs
+          node tests/security/paid-api-boundaries.cjs
+      - name: Owner authorization and isolated browser regression
+        run: |
+          NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3408 NEXT_PUBLIC_SUPABASE_ANON_KEY=fixture-publishable RENOVA_ADMIN_EMAIL=owner@renova.invalid npm run build
+          CHROMIUM_PATH=$(node -e 'console.log(require("playwright").chromium.executablePath())') node tests/admin/owner-console-local.mjs
+      - name: Private conversations and analytics disabled
+        run: |
+          export NEXT_PUBLIC_SUPABASE_URL=https://fake-renova.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=fixture-publishable RENOVA_ADMIN_EMAIL=owner@renova.invalid RENOVA_ADMIN_USER_ID=11111111-1111-4111-8111-111111111111
+          npm run build
+          npm run start -- --hostname 127.0.0.1 --port 3167 > "${RUNNER_TEMP}/renova-security-next.log" 2>&1 &
+          p=$!; trap 'kill "$p" 2>/dev/null || true' EXIT
+          for _ in {1..30}; do curl -fsS http://127.0.0.1:3167/ >/dev/null 2>&1 && break; sleep .3; done
+          export CHROMIUM_PATH=$(node -e 'console.log(require("playwright").chromium.executablePath())')
+          export CONSENT_CHROMIUM_PATH="$CHROMIUM_PATH"
+          node tests/security/private-conversations-browser.cjs
+          node tests/security/analytics-disabled-browser.cjs
