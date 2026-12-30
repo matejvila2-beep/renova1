@@ -1,7 +1,7 @@
 name: RENOVA owner Auth smoke
 on:
   push:
-    branches: [internal-renova-owner-busiest-day]
+    branches: [internal-renova-owner-busiest-day, renova-owner-console-release]
   pull_request:
     paths:
       - 'app/admin/**'
@@ -58,9 +58,8 @@ jobs:
             echo "notify pgrst, 'reload schema';"
           } | docker exec -i supabase_db_renova-admin-auth-smoke psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1
           npm run build
-          npm run start -- --hostname localhost --port 3100 > "$RUNNER_TEMP/admin-next.log" 2>&1 &
           node tests/admin/owner-auth-smoke.mjs
-          env -u RENOVA_ADMIN_EMAIL npm run start -- --hostname localhost --port 3101 > "$RUNNER_TEMP/admin-no-config.log" 2>&1 &
+          env -u RENOVA_ADMIN_USER_ID npm run start -- --hostname localhost --port 3101 > "$RUNNER_TEMP/admin-no-config.log" 2>&1 &
           node --input-type=module <<'JS'
           let seen=false;
           for(let i=0;i<60;i++){
