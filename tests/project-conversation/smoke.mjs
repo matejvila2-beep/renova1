@@ -104,9 +104,9 @@ try{
  console.log("PASS mobile contractor search: clear resets both matching filters and returns focus to search.");
  await contractorSearch.fill("dakov");
  await cityFilter.selectOption("Đakovo");
- const projectCard=outside.locator(".item").filter({has:outside.getByRole("heading",{name:localTitle,exact:true})});
+ const projectCard=outside.getByRole("article").filter({has:outside.getByRole("heading",{name:localTitle,exact:true})});
  await projectCard.getByRole("link",{name:/Pogledaj projekt/}).click();
- await expect(outside.getByRole("heading",{name:localTitle,exact:true})).toBeVisible();
+ await expect(outside.getByRole("heading",{level:1,name:localTitle,exact:true})).toBeVisible();
  await outside.getByRole("link",{name:"← Moje renovacije",exact:true}).click();
  await expect(contractorSearch).toHaveValue("dakov");
  await expect(cityFilter).toHaveValue("Đakovo");
