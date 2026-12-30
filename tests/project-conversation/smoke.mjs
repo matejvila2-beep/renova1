@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {createClient} from "@supabase/supabase-js";
-import {chromium,expect} from "@playwright/test";
+import {chromium,expect as baseExpect} from "@playwright/test";
 
+import premiumPrint from "../pilot-checklist/premium.cjs";
+const expect=baseExpect.configure({timeout:20000});
 const api=new URL(process.env.API_URL);
 const app=new URL(process.env.APP_URL);
 for(const url of [api,app])assert.ok(url.protocol==="http:"&&url.hostname==="127.0.0.1","Disposable loopback only");
@@ -10,7 +12,7 @@ const auth={persistSession:false,autoRefreshToken:false};
 const ops=createClient(api.href,process.env.SERVICE_ROLE_KEY,{auth});
 function ok(r,label){assert.ok(!r.error,label+": "+(r.error?.message||""));return r.data;}
 async function account(name,role){
- const email=name.toLowerCase()+"@renova.invalid",password=randomUUID();
+ const email=name.toLowerCase()+randomUUID()+"@renova.invalid",password=randomUUID();
  const {user}=ok(await ops.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{role,city:"Osijek",full_name:name,...(role==="contractor"?{company_name:name,services:["Keramika"],service_areas:["Osijek"]}:{})}}),"Create "+name);
  const db=createClient(api.href,process.env.ANON_KEY,{auth});
  ok(await db.auth.signInWithPassword({email,password}),"API session "+name);
@@ -28,7 +30,7 @@ const comparisonContractor=await account("ComparisonContractor","contractor");
 const id=await project(owner,"Synthetic kitchen chat","open");
 const quote=ok(await contractor.db.rpc("submit_contractor_quote",{p_project_id:id,p_total_eur:125,p_description:"Synthetic",p_items:[{name:"Keramičarski radovi",category:"radovi",quantity:5,unit:"m2",unit_price_eur:20,vat_rate_percent:25,price_includes_vat:false,line_total_eur:125}]}),"Synthetic quote");
 const endpoint="/projekt/"+id+"#razgovor";
-const browser=await chromium.launch();
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 async function session(actor){
  const context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});
  await context.route("**/*",route=>["127.0.0.1","localhost"].includes(new URL(route.request().url()).hostname)?route.continue():route.abort());
@@ -147,8 +149,8 @@ try{
  await expect(conversation(client).getByText("Može, odgovara mi ponedjeljak.",{exact:true})).toBeVisible();
  const now=Date.now();
  ok(await contractor.db.from("project_messages").insert([
-  {project_id:id,sender_id:contractor.id,body:"Synthetic follow-up about keys",created_at:new Date(now+1000).toISOString()},
-  {project_id:id,sender_id:contractor.id,body:"Synthetic follow-up about access",created_at:new Date(now+2000).toISOString()},
+  {project_id:id,sender_id:contractor.id,recipient_id:owner.id,body:"Synthetic follow-up about keys",created_at:new Date(now+1000).toISOString()},
+  {project_id:id,sender_id:contractor.id,recipient_id:owner.id,body:"Synthetic follow-up about access",created_at:new Date(now+2000).toISOString()},
  ]),"Seed additional messages for the dashboard overflow");
  await client.goto(app.origin+"/dashboard");
  const olderMessages=client.locator("summary").filter({hasText:"Starije poruke"});
@@ -250,6 +252,16 @@ try{
   ],
  }),"Second invited contractor submits comparable quote");
  await client.reload();
+ await expect(quoteList.getByText(/Usporedba dviju ponuda i projektni PDF/)).toBeVisible();
+ await expect(quoteList.getByRole("button",{name:"Usporedi dvije ponude"})).toHaveCount(0);
+ const report=app.origin+"/api/projekt/"+pilotId+"/izvjestaj";
+ assert.equal((await client.request.get(report)).status(),403);
+ const pair=ok(await owner.db.from("quotes").select("id").eq("project_id",pilotId),"Quote pair");
+ const compare=()=>owner.db.rpc("compare_project_quotes",{p_project_id:pilotId,first_quote:pair[0].id,second_quote:pair[1].id});
+ assert.deepEqual(ok(await compare(),"Free comparison"),[]);
+ ok(await ops.from("test_premium_clients").insert({client_id:owner.id,expires_at:new Date(Date.now()+3600000).toISOString()}),"Disposable Premium");
+ await client.reload();
+ await quoteList.getByRole("button",{name:"Usporedi dvije ponude"}).click();
  await expect(quoteList.getByText("Usporedi što je uključeno, ne samo cijenu",{exact:true})).toBeVisible();
  await expect(quoteList.getByRole("heading",{name:"25,00 €",exact:true})).toBeVisible();
  const cheaper=quoteList.locator(".item").filter({has:client.getByRole("heading",{name:"MessageContractor",exact:true})});
@@ -263,6 +275,14 @@ try{
  await expect(fuller.getByText(/^Odvoz otpada ·/)).toBeVisible();
  await expect(fuller.getByText("Najniži iznos",{exact:true})).toHaveCount(0);
  assert.deepEqual(ok(await otherClient.db.from("quotes").select("id").eq("project_id",pilotId),"Unrelated client cannot read the quote"),[]);
+ const pdf=await client.request.get(report);
+ assert.equal(pdf.status(),200);
+ assert.equal((await pdf.body()).subarray(0,5).toString(),"%PDF-");
+ assert.equal((await worker.request.get(report)).status(),403);
+ await premiumPrint(client);
+ ok(await ops.from("test_premium_clients").update({expires_at:new Date(0).toISOString()}).eq("client_id",owner.id),"Expire");
+ assert.equal((await client.request.get(report)).status(),403);
+ assert.deepEqual(ok(await compare(),"Expired comparison"),[]);
  console.log("PASS real mobile: direct Osijek inquiry, assigned contractor notification, itemized quote with VAT, two-offer scope comparison, unrelated account isolated.");
  console.log("PASS real browser: dashboard deep links, client and accepted contractor send/read, no access for unrelated accounts or guest");
 }finally{await browser.close();}

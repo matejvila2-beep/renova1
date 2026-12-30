@@ -29,7 +29,7 @@ await project(client,title,"open");
 const acceptedProject=await project(client,"Synthetic accepted bathroom for navigation","open");
 const quote=ok(await contractor.db.rpc("submit_contractor_quote",{p_project_id:acceptedProject,p_total_eur:125,p_description:"Synthetic smoke offer",p_items:[{name:"Keramičarski radovi",category:"radovi",quantity:5,unit:"m2",unit_price_eur:20,vat_rate_percent:25,price_includes_vat:false,line_total_eur:125}]}),"Synthetic quote");
 ok(await client.db.from("quotes").update({status:"accepted"}).eq("id",quote).select("id").single(),"Synthetic accepted quote");
-ok(await client.db.from("project_messages").insert({project_id:acceptedProject,sender_id:client.id,body:"Synthetic private test conversation"}),"Synthetic private message");
+ok(await client.db.from("project_messages").insert({project_id:acceptedProject,sender_id:client.id,recipient_id:contractor.id,body:"Synthetic private test conversation"}),"Synthetic private message");
 assert.match(legacy.id,/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
 execFileSync("docker",["exec","-i","supabase_db_renova-dashboard-ui","psql","-X","-q","-U","postgres","-v","ON_ERROR_STOP=1"],{
  input:`update public.contractor_subscriptions set plan='pro',status='active',billing_interval='month' where contractor_id='${legacy.id}';`,

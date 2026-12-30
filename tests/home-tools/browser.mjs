@@ -100,7 +100,7 @@ try{
    await page.goto(app);
    await page.getByRole("region",{name:"Odaberi što ti treba."}).getByRole("link",{name:/Usporedba ponuda/}).click();
    await expect(page).toHaveURL(app+"/pilot/osijek-kupaonica/usporedba");
-   await expect(page.getByRole("button",{name:"Isprobaj s primjerom"})).toBeVisible();
+   await expect(page.getByRole("link",{name:"Pogledaj izmišljeni primjer"})).toBeVisible();
   }
   await ctx.close();
  }

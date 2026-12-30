@@ -52,6 +52,7 @@ jobs:
             cat supabase/migrations/20261225135732_fix_contractor_inquiry_membership.sql
             cat supabase/migrations/20261225140556_submit_contractor_quote_atomically.sql
             cat supabase/migrations/20261225140925_use_invoker_for_quote_submission.sql
+            cat supabase/migrations/20261230151500_project_message_recipient.sql
             cat supabase/migrations/20261225180000_contractor_interest_workflow.sql
             cat supabase/migrations/20261225174000_restrict_contractor_rpcs_to_authenticated.sql
             cat supabase/migrations/20261225193000_validate_contractor_interest_dates.sql

@@ -62,7 +62,7 @@ assert.equal(reopened.is_completed,false);assert.equal(reopened.completed_at,nul
 assert.equal(ok(await client.db.from("projects").select("progress_percent").eq("id",project).single(),"Progress recalculated when task reopened").progress_percent,0);
 console.log("Passed owner-only task toggle, timestamps and 0→100→0 project progress.");
 
-const send=(person,body)=>person.db.from("project_messages").insert({project_id:project,sender_id:person.id,body});
+const send=(person,body)=>person.db.from("project_messages").insert({project_id:project,sender_id:person.id,recipient_id:person===client?contractor.id:client.id,body});
 ok(await send(client,"Synthetic client message"),"Client sends member message");
 ok(await send(contractor,"Synthetic contractor reply"),"Selected contractor sends member reply");
 for(const member of [client,contractor]){

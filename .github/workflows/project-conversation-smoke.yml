@@ -5,6 +5,9 @@ on:
   pull_request:
     paths:
       - 'tests/project-conversation/**'
+      - 'tests/preflight/**'
+      - 'app/auth/callback/**'
+      - 'supabase/migrations/*project_message_recipient.sql'
       - '.github/workflows/project-conversation-smoke.yml'
       - 'app/projekt/**'
       - 'app/dashboard/page.tsx'
@@ -20,20 +23,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: 2543af68b74ee53068929f196da29cc00dc0ec73
-          path: .free-project-fixture
-          sparse-checkout: tests/free-project/schema.sql
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: bb53c0c6087587ac8d5c6cb04d655897752a9c8a
-          path: .free-project-actions
-          sparse-checkout: tests/free-project/actions-schema.sql
-          sparse-checkout-cone-mode: false
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -51,6 +40,27 @@ jobs:
           trap '(cd "$stack" && supabase stop --no-backup >/dev/null 2>&1 || true)' EXIT
           cd "$stack"
           supabase init >/dev/null
+          cp "$root/supabase/templates/confirmation.hr.html" supabase/confirmation.hr.html
+          python3 - <<'PYCONFIG'
+          from pathlib import Path
+          import re,tomllib
+          p=Path("supabase/config.toml")
+          s=p.read_text()
+          s,n=re.subn(r'^site_url\s*=.*$', 'site_url = "http://127.0.0.1:3000"', s, flags=re.M)
+          assert n==1, "Local Auth site_url is missing"
+          s,n=re.subn(r'^additional_redirect_urls\s*=.*$', 'additional_redirect_urls = ["http://127.0.0.1:3000/auth/callback"]', s, flags=re.M)
+          assert n==1, "Local Auth redirect settings are missing"
+          section=re.search(r'(?ms)^\[auth\.email\]\n(.*?)(?=^\[|\Z)',s)
+          assert section, "Local Auth email settings are missing"
+          email,n=re.subn(r'^enable_confirmations\s*=\s*(?:true|false)', "enable_confirmations = true", section[1], flags=re.M)
+          assert n==1, "Local Auth confirmation settings are missing"
+          s=s[:section.start(1)]+email+s[section.end(1):]
+          s+='\n[auth.email.template.confirmation]\nsubject = "Potvrda e-mail adrese | RENOVA"\ncontent_path = "./supabase/confirmation.hr.html"\n'
+          s=re.sub(r'^email_sent\s*=.*$', 'email_sent = 20', s, flags=re.M)
+          s=re.sub(r'^sign_in_sign_ups\s*=.*$', 'sign_in_sign_ups = 200', s, flags=re.M)
+          assert tomllib.loads(s)["auth"]["email"]["enable_confirmations"] is True
+          p.write_text(s)
+          PYCONFIG
           if ! supabase start --exclude studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/conversation-supabase.log" 2>&1; then
             echo "Disposable Supabase could not start."
             docker ps -a --format '{{.Names}} {{.Status}}'
@@ -65,11 +75,12 @@ jobs:
           cd "$root"
           db=supabase_db_renova-project-conversation
           {
-            cat .free-project-fixture/tests/free-project/schema.sql
-            cat .free-project-actions/tests/free-project/actions-schema.sql
+            cat tests/free-project/schema.sql
+            cat tests/free-project/actions-schema.sql
             cat supabase/migrations/20261225135732_fix_contractor_inquiry_membership.sql
             cat supabase/migrations/20261225140556_submit_contractor_quote_atomically.sql
             cat supabase/migrations/20261225140925_use_invoker_for_quote_submission.sql
+            cat supabase/migrations/20261230151500_project_message_recipient.sql
             cat <<'SQL'
           -- Test-only minimal table projections requested by the dashboard, not production migrations.
           create table public.contractor_interests (contractor_id uuid not null, project_id uuid not null, status text not null, created_at timestamptz not null default now(), updated_at timestamptz not null default now(), primary key (contractor_id, project_id));
@@ -78,11 +89,14 @@ jobs:
           grant all on public.contractor_interests to service_role;
           create policy smoke_read_own_interests on public.contractor_interests for select to authenticated using (contractor_id = auth.uid());
           -- Empty supporting display data, not a messaging authorization fixture.
-          create table public.project_updates (id uuid primary key default gen_random_uuid(), project_id uuid not null, created_at timestamptz not null default now(), photo_paths text[]);
+          create table public.project_updates (id uuid primary key default gen_random_uuid(), project_id uuid not null, created_at timestamptz not null default now(), photo_paths text[], title text, body text);
           alter table public.project_updates enable row level security;
           grant select on public.project_updates to authenticated;
           notify pgrst, 'reload schema';
           SQL
+            cat tests/preflight/privacy.sql
+            cat supabase/migrations/20261230151600_project_premium_access.sql
+            cat tests/preflight/premium-fixture.sql
           } | docker exec -i "$db" psql -X -q -U postgres -d postgres -v ON_ERROR_STOP=1
           npm install --no-audit --no-fund --no-save @playwright/test@1.66.1
           npx playwright install --with-deps chromium
@@ -96,3 +110,6 @@ jobs:
           done
           curl -fsS "$APP_URL/prijava" >/dev/null
           node tests/project-conversation/smoke.mjs
+          for width in 320 390 1440; do
+            node tests/preflight/journey.mjs "$width"
+          done
