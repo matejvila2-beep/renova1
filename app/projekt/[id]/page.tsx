@@ -408,7 +408,7 @@ export default function Projekt(){
   setComparison(null);setError("");
   const ids=new FormData(event.currentTarget).getAll("quote").map(String);
   if(ids[0]===ids[1]){setError("Odaberi dvije različite ponude.");return;}
-  const result=await createClient().rpc("compare_project_quotes",{p_project_id:id,first_quote:ids[0],second_quote:ids[1]}).single();
+  const result=await createClient().rpc("compare_project_quotes",{p_project_id:id,first_quote:ids[0],second_quote:ids[1]}).single<{lowest_id:string;difference_eur:number}>();
   if(result.error||!result.data){setError("Usporedba nije dostupna. Provjeri paket i osvježi projekt.");return;}
   setComparison({...result.data,ids});
  }
