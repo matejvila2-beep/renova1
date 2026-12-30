@@ -31,6 +31,8 @@ jobs:
           node tests/security/maintenance-privileges.mjs
           node tests/security/integration-schema.mjs
           node tests/security/paid-api-boundaries.cjs
+          node tests/plans/entitlements.cjs
+          node tests/plans/capacity-pglite.cjs
       - name: Owner authorization and isolated browser regression
         run: |
           NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3408 NEXT_PUBLIC_SUPABASE_ANON_KEY=fixture-publishable RENOVA_ADMIN_EMAIL=owner@renova.invalid npm run build

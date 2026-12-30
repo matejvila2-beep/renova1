@@ -1,3 +1,4 @@
+import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {execFileSync} from "node:child_process";
@@ -32,10 +33,10 @@ ok(await client.db.from("quotes").update({status:"accepted"}).eq("id",quote).sel
 ok(await client.db.from("project_messages").insert({project_id:acceptedProject,sender_id:client.id,recipient_id:contractor.id,body:"Synthetic private test conversation"}),"Synthetic private message");
 assert.match(legacy.id,/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
 execFileSync("docker",["exec","-i","supabase_db_renova-dashboard-ui","psql","-X","-q","-U","postgres","-v","ON_ERROR_STOP=1"],{
- input:`update public.contractor_subscriptions set plan='pro',status='active',billing_interval='month' where contractor_id='${legacy.id}';`,
+ input:readFileSync("supabase/migrations/20261230061400_account_plan_capacity.sql","utf8")+"\nnotify pgrst, 'reload schema';\n"+`update public.contractor_subscriptions set plan='pro',status='active',billing_interval='month' where contractor_id='${legacy.id}';`,
  stdio:["pipe","ignore","inherit"]
 });
-const browser=await chromium.launch();
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 const start=async(person)=>{
  const context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});
  await context.route("**/*",route=>["127.0.0.1","localhost"].includes(new URL(route.request().url()).hostname)?route.continue():route.abort());
@@ -70,7 +71,8 @@ try{
  await expect(c.card).toContainText("kalkulator po fazama i izvoz");
  await expect(c.card).toContainText("Kupnja nije dostupna");
  await expect(c.card).toContainText("AI plan renovacije trenutačno nije dostupan");
- await expect(c.card).not.toContainText("Trenutni paket:");
+ await expect(c.card).toContainText("Trenutni paket: Besplatno");
+ await expect(c.card).toContainText("2 / 1 aktivnih projekata");
  await expect(c.card.getByText("Što donosi Pro?")).toHaveCount(0);
  await expect(c.page.getByRole("heading",{name:title})).toBeVisible();
  await c.context.close();
@@ -89,7 +91,9 @@ try{
  await pNav.locator("summary").click();
  await pNav.getByRole("link",{name:"Moj paket i dostupnost",exact:true}).click();
  await expect(p.page).toHaveURL(/#dashboard-package$/);
- await expect(p.card.getByRole("status")).toHaveText("Trenutni paket: Besplatno");
+ await expect(p.card.locator('p[role="status"]')).toHaveText("Trenutni paket: Besplatno");
+ await expect(p.card).toContainText("1 / 1 novih ponuda ovaj mjesec");
+ await expect(p.card).toContainText("Mjesečni limit je dosegnut.");
  await expect(p.card.getByRole("link",{name:"Prikaži pakete za izvođače"})).toHaveAttribute("href","/pretplata");
  await p.card.getByText("Što donosi Pro?").click();
  await expect(p.card).toContainText("privatni predlošci");
@@ -98,13 +102,13 @@ try{
  await expect(p.card.getByRole("link")).toHaveCount(1);
  await p.page.route(api.origin+"/rest/v1/contractor_subscriptions?**",route=>route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({message:"Disposable outage"})}));
  await p.page.reload();
- await expect(p.card.getByRole("status")).toHaveText("Ne možemo potvrditi koji je paket na tvom računu.");
+ await expect(p.card.locator('p[role="status"]')).toHaveText("Ne možemo potvrditi koji je paket na tvom računu.");
  await expect(p.page.getByRole("heading",{name:title})).toBeVisible();
  await p.context.close();
  const l=await start(legacy);
  await expect(l.page.getByRole("navigation",{name:"Brzi alati za izvođače"}).getByRole("link",{name:"Poruke u projektima",exact:false})).toHaveCount(0);
  await expect(l.page.getByText("Synthetic private test conversation",{exact:true})).toHaveCount(0);
- await expect(l.card.getByRole("status")).toHaveText("Ne možemo potvrditi koji je paket na tvom računu.");
+ await expect(l.card.locator('p[role="status"]')).toHaveText("Ne možemo potvrditi koji je paket na tvom računu.");
  await expect(l.card).not.toContainText("Trenutni paket:");
  await l.context.close();
  console.log("Passed genuine Croatian mobile package cards: separate client/contractor features, verified free only, safe legacy/failed entitlement lookup, project data retained, no buy link; role tools and anchors, message privacy, and unavailable AI.");
