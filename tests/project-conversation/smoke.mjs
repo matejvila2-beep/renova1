@@ -296,7 +296,7 @@ try{
  await received.getByRole("link",{name:"Otvori →",exact:true}).click();
  await expect(client).toHaveURL(new RegExp(pilotPath+"(?:#.*)?$"));
  const quoteList=client.locator("#ponude");
- await expect(quoteList.getByRole("heading",{name:"Usporedba ponuda",exact:true})).toBeVisible({timeout:15000});
+ await expect(quoteList.getByRole("heading",{name:"Primljene ponude",exact:true})).toBeVisible({timeout:15000});
  await expect(quoteList.getByText("MessageContractor",{exact:true}).first()).toBeVisible();
  await expect(quoteList.getByText(/137,50|137,5/).first()).toBeVisible();
  await expect(quoteList.getByText(new RegExp("^"+lineName))).toBeVisible();
@@ -312,15 +312,15 @@ try{
   ],
  }),"Second invited contractor submits comparable quote");
  await client.reload();
- await expect(quoteList.getByText("Usporedi što je uključeno, ne samo cijenu",{exact:true})).toBeVisible();
- await expect(quoteList.getByRole("heading",{name:"25,00 €",exact:true})).toBeVisible();
+ await expect(quoteList.getByRole("heading",{name:"Strukturirana usporedba dviju ponuda"})).toBeVisible();
+ await expect(quoteList.getByRole("heading",{name:"25,00 €",exact:true})).toHaveCount(0);
  const cheaper=quoteList.locator(".item").filter({has:client.getByRole("heading",{name:"MessageContractor",exact:true})});
  const fuller=quoteList.locator(".item").filter({has:client.getByRole("heading",{name:"ComparisonContractor",exact:true})});
  for(const action of ["Prihvati","Odbij","Preuzmi PDF ponude"]){
   await expect(quoteList.getByRole("button",{name:new RegExp("^"+action+": MessageContractor, 137,50")})).toBeVisible();
   await expect(quoteList.getByRole("button",{name:new RegExp("^"+action+": ComparisonContractor, 162,50")})).toBeVisible();
  }
- await expect(cheaper.getByText("Najniži iznos",{exact:true})).toBeVisible();
+ await expect(cheaper.getByText("Najniži iznos",{exact:true})).toHaveCount(0);
  await expect(cheaper.getByText(/^Odvoz otpada/)).toHaveCount(0);
  await expect(fuller.getByText(/^Odvoz otpada ·/)).toBeVisible();
  await expect(fuller.getByText("Najniži iznos",{exact:true})).toHaveCount(0);

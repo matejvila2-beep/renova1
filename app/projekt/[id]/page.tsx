@@ -8,6 +8,8 @@ import {useParams} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
 import {parseProjectBudget} from "@/lib/project-form-numbers";
 import {readQuoteDecimal} from "@/lib/quote-decimal";
+import PremiumCompare from "./premium-compare";
+import SavedComparisons from "./saved-comparisons";
 import ExternalQuotePanel from "./external-quote-panel";
 import OwnerProjectSummary from "../owner-project-summary";
 import ProjectConversation, {type ConversationPeer} from "./project-conversation";
@@ -385,9 +387,7 @@ export default function Projekt(){
   quoteCount:quotes.length,sentQuotes:quotes.filter(q=>q.status==="sent").length,acceptedQuote:hasAcceptedQuote,ownQuoteStatus:ownQuote?.status,
   ownInterestStatus:ownInterest?.status,pendingInterests:interests.filter(i=>i.status==="pending").length,hasReview:!!review});
  const projectStatusLabel=({open:"Otvoren za ponude",quoted:hasAcceptedQuote?"Ponuda prihvaćena":"Ponude u obradi",in_progress:"Radovi u tijeku",completed:"Dovršen",cancelled:"Otkazan"} as Record<string,string>)[project.status]||"Status projekta";
- const comparableQuotes=quotes.filter(q=>q.status==="sent"||q.status==="accepted");
- const sortedQuotes=[...comparableQuotes].sort((a,b)=>Number(a.total_eur)-Number(b.total_eur));
- const lowestQuote=sortedQuotes[0];
+
  const plannedCosts=tasks.reduce((sum,task)=>sum+Number(task.estimated_cost_eur||0),0);
  const ownerView=client&&project.client_id===profile?.id;
  const projectSummary=ownerView?summarizeProject(project.budget_eur,tasks,expenses,quotes):null;
@@ -467,18 +467,9 @@ export default function Projekt(){
   </section>
 {!ownerView&&<div className="panel" style={{marginBottom:16}}><h3>Planirani troškovi radova</h3><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><strong>{plannedCosts>0?formatEUR(plannedCosts):"Još nema unesenih procjena"}</strong><span className="muted">Zbroj ručno unesenih procjena zadataka</span></div>{project.budget_eur&&plannedCosts>0&&<p className="muted">Razlika prema budžetu: {formatEUR(Number(project.budget_eur)-plannedCosts)}</p>}</div>}
   {!composing&&<div className="panel"><h2>Opis projekta</h2><p>{project.description||"Nema dodatnog opisa."}</p><p className="muted">Budžet: {project.budget_eur?Number(project.budget_eur).toLocaleString("hr-HR")+" €":"Nije naveden"}</p></div>}
-  {client?<section className="section" id="ponude"><h2>Usporedba ponuda</h2>
-   {comparableQuotes.length>1&&<>
-    <div className="grid2" style={{marginBottom:12}}>
-     <div className="panel"><small className="muted">Najniži ponuđeni iznos</small><h3 style={{margin:"8px 0"}}>{formatEUR(Number(lowestQuote?.total_eur||0))}</h3><span>{lowestQuote?.company_name||"Izvođač"}</span></div>
-     <div className="panel"><small className="muted">Raspon cijena · {comparableQuotes.length} {comparableQuotes.length<5?"ponude":"ponuda"} za usporedbu</small><h3 style={{margin:"8px 0"}}>{formatEUR(Number(sortedQuotes.at(-1)?.total_eur||0)-Number(lowestQuote?.total_eur||0))}</h3><span>Razlika između najvišeg i najnižeg iznosa</span></div>
-    </div>
-    <div className="notice" style={{marginBottom:16}}>
-     <strong>Usporedi što je uključeno, ne samo cijenu</strong>
-     <p style={{margin:"6px 0 0"}}>Provjeri pokrivaju li ponude iste radove, tko nabavlja materijal, je li uključen odvoz otpada i koji je rok. Ako nešto nije navedeno, pitaj izvođača prije prihvaćanja.</p>
-    </div>
-   </>}
-   <div className="list">{[...quotes].sort((a,b)=>Number(a.total_eur)-Number(b.total_eur)).map(q=>{
+  {client?<section className="section" id="ponude"><h2>Primljene ponude</h2>
+   {ownerView&&<PremiumCompare key={id+":"+profile.id} projectId={id} userId={profile.id} quotes={quotes}/>}
+   <div className="list">{quotes.map(q=>{
      const itemsForQuote=quoteLineItems.filter(item=>item.quote_id===q.id);
      const itemizedTotal=itemsForQuote.reduce((sum,item)=>sum+Number(item.line_total_eur||0),0);
      const difference=Math.abs(itemizedTotal-Number(q.total_eur||0));
@@ -500,13 +491,13 @@ export default function Projekt(){
         <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginTop:8}}><span className="muted">Zbroj razrađenih stavki</span><strong>{formatEUR(itemizedTotal)}</strong></div>
         {difference>0.02&&<p className="notice error" style={{marginTop:8}}>Pažnja: zbroj stavki razlikuje se od ukupne cijene ponude za {formatEUR(difference)}. Zatraži pojašnjenje prije prihvaćanja.</p>}
        </div>:<p className="notice" style={{margin:"12px 0"}}>Ponuda nema strukturiranu razradu stavki. Ukupan iznos je prikazan, ali opseg radova i materijala nije moguće detaljno usporediti.</p>}
-       <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center",marginTop:10}}><button type="button" className="light" disabled={pdfBusy!==null} aria-label={`${pdfBusy===q.id?"Pripremam PDF…":"Preuzmi PDF ponude"}: ${quoteContext}`} onClick={()=>exportQuotePdf(q)}>{pdfBusy===q.id?"Pripremam PDF…":"Preuzmi PDF ponude"}</button>{comparableQuotes.length>1&&Number(q.total_eur)===Number(lowestQuote?.total_eur)&&(q.status==="sent"||q.status==="accepted")&&<span className="pill">Najniži iznos</span>}</div>
+       <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center",marginTop:10}}><button type="button" className="light" disabled={pdfBusy!==null} aria-label={`${pdfBusy===q.id?"Pripremam PDF…":"Preuzmi PDF ponude"}: ${quoteContext}`} onClick={()=>exportQuotePdf(q)}>{pdfBusy===q.id?"Pripremam PDF…":"Preuzmi PDF ponude"}</button></div>
       </div>
       {q.status==="sent"&&project.status==="open"&&<div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" disabled={!!quoteDecision} aria-label={`${quoteDecision===q.id?"Spremam…":"Prihvati"}: ${quoteContext}`} onClick={()=>decide(q.id,"accepted")}>{quoteDecision===q.id?"Spremam…":"Prihvati"}</button><button type="button" className="light" disabled={!!quoteDecision} aria-label={`Odbij: ${quoteContext}`} onClick={()=>decide(q.id,"rejected")}>Odbij</button></div>}
      </div>;
     })}{quotes.length===0&&<p className="muted">Još nema ponuda spremljenih kroz RENOVU. Ponudu koju već imaš možeš dodati ispod.</p>}</div>
-    <ExternalQuotePanel projectId={id} clientId={profile.id} budgetEur={project.budget_eur==null?null:Number(project.budget_eur)} city={project.city||""}/>
-    <p className="muted" style={{fontSize:12,marginTop:12}}>Usporedba prikazuje cijene i opise koje su poslali izvođači. Prije prihvaćanja provjeri opseg radova, materijale i rokove.</p>
+    <ExternalQuotePanel key={id+":"+profile.id} projectId={id} clientId={profile.id} budgetEur={project.budget_eur==null?null:Number(project.budget_eur)} city={project.city||""}/>
+    <SavedComparisons key={id+":"+profile.id} projectId={id} userId={profile.id}/><p className="muted" style={{fontSize:12,marginTop:12}}>Prije prihvaćanja provjeri opseg radova, materijale i rokove.</p>
   </section>:null}
   {profile?.role==="contractor"&&quotes.filter(q=>q.contractor_id===profile.id).length>0&&<section className="section" id="moja-ponuda"><h2>Moja ponuda za ovaj projekt</h2><div className="list">{quotes.filter(q=>q.contractor_id===profile.id).map(q=><div className="item" key={q.id}><div style={{minWidth:0}}><strong>{formatEUR(Number(q.total_eur))}</strong><p className="muted">{q.status==="sent"?"Čeka odgovor klijenta":q.status==="accepted"?"Klijent je prihvatio ponudu":q.status==="rejected"?"Ponuda nije prihvaćena":q.status}</p></div><button type="button" className="light" disabled={pdfBusy!==null} onClick={()=>exportQuotePdf(q)}>{pdfBusy===q.id?"Pripremam PDF…":"Preuzmi PDF ponude"}</button></div>)}</div>{ownQuote?.status==="sent"&&<p className="notice" role="status">Ponuda je već poslana. Ne možeš poslati drugu ponudu za isti projekt; pričekaj odgovor klijenta.</p>}</section>}
   {client&&<section className="section"><h2>Troškovi projekta</h2>

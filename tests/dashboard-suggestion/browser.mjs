@@ -96,7 +96,7 @@ try{
  await p.page.unroute(api.origin+"/rest/v1/quotes?**");
  await p.page.reload();
  await projectCard.getByRole("link",{name:"Pregledaj ponude →"}).click();
- await expect(p.page.getByRole("heading",{name:"Usporedba ponuda",exact:true})).toBeInViewport({timeout:15000});
+ await expect(p.page.getByRole("heading",{name:"Primljene ponude",exact:true})).toBeInViewport({timeout:15000});
 
  ok(await owner.db.from("quotes").update({status:"accepted"}).eq("id",quoteId).select("id").single(),"Owner accepts quote");
  await p.page.goto(new URL("/dashboard",app).href);

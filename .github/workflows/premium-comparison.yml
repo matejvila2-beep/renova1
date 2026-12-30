@@ -1,0 +1,25 @@
+name: RENOVA Premium comparison contract
+on:
+  pull_request:
+    paths:
+      - 'app/projekt/**'
+      - 'lib/comparison-report-pdf.ts'
+      - 'supabase/migrations/**'
+      - 'tests/plans/**'
+      - '.github/workflows/premium-comparison.yml'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund --no-save @electric-sql/pglite@0.6.4
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
+      - run: node tests/plans/capacity-pglite.cjs
+      - run: node tests/plans/comparison-pglite.cjs
+      - run: node tests/plans/comparison-report-pdf.cjs

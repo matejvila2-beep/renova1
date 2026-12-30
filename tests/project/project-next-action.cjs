@@ -37,7 +37,9 @@ assert.match(getQuoteSaveError({code:"23505",message:"unique constraint internal
 assert.doesNotMatch(getQuoteSaveError({code:"P0001",message:"untrusted secret detail"}),/secret|detail/);
 assert.match(page,/\.eq\("status","sent"\)\.select\("id,status"\)\.maybeSingle\(\)/);
 assert.match(page,/data\?\.id!==qid\|\|data.status!==status/);
-assert.match(page,/ExternalQuotePanel projectId=\{id\}/);
+for(const name of ["ExternalQuotePanel","PremiumCompare","SavedComparisons"]){
+ assert(page.includes('<'+name+' key={id+":"+profile.id} projectId={id}'),name+' must reset on each distinct project/account pair');
+}
 assert.match(page,/Projekt ne postoji ili ga ovaj račun ne može otvoriti/);
 assert.match(page,/Pokušaj ponovno/);
 console.log("Project actions, links, bounded quote failures and confirmation invariants passed.");
