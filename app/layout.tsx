@@ -1,3 +1,4 @@
+import PageStyles from "./style-registry";
 import type { Metadata } from "next";
 import "./globals.css";
 import SkipPublicNavigation from "./skip-public-navigation";
@@ -18,5 +19,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="hr"><body><SkipPublicNavigation /><AnalyticsTracker />{children}<PublicSocialFooter /></body></html>;
+  return <html lang="hr" data-scroll-behavior="smooth"><body><PageStyles><SkipPublicNavigation /><AnalyticsTracker />{children}<PublicSocialFooter /></PageStyles></body></html>;
 }

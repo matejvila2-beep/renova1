@@ -30,13 +30,13 @@
 @media screen {
   .intro:global(.pagehead) { padding:clamp(24px,4vw,48px) 0 24px; margin:0; color:#173f30 }
   .intro:global(.pagehead) h1 {
-    max-width:20ch;
-    margin:16px 0;
+    max-width:22ch;
+    margin:16px 0 0;
     font:800 clamp(2.2rem,4.4vw,4rem)/1.07 Manrope,Arial,sans-serif;
     letter-spacing:-.055em;
     text-wrap:balance;
   }
-  .intro:global(.pagehead) > p { max-width:61ch; line-height:1.55; margin:0; color:#385344 }
+  .intro:global(.pagehead) p { max-width:46ch; line-height:1.55; margin:0; color:#385344 }
   .intro :global(.calc-actions) { gap:8px 24px; margin-top:16px }
   .intro :global(a.btn.light) {
     padding:8px 0; min-height:44px; background:none; border:0; box-shadow:none;
@@ -46,4 +46,65 @@
   .summary:global(.calc-total) { padding:clamp(16px,2.4vw,32px); background:#173f30; color:white; border-radius:4px }
   .summary :global(.calc-price) { color:#f6f5ea; font-variant-numeric:tabular-nums }
   .summary :global(.calc-muted) { color:#e4eddd }
+}
+
+@media screen {
+ .workbook:global(.page) {background:#faf9f3;color:#173f30;padding-top:0;min-height:100vh;--line:#c3cebe;--muted:#41584d}
+ .workbook :global(.logo) {display:inline-flex;align-items:center}
+ .workbook :global(.logo img) {margin-right:8px}
+ .workbook .intro {display:grid;grid-template-columns:1.32fr 1fr;gap:40px;align-items:end;max-width:none;padding-bottom:40px}
+ .intro h1 em {display:block;font:italic 400 1em/1.04 Georgia,serif;color:#50623d;letter-spacing:-.05em}
+ .workbook :global(.calc-shell) {grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:40px;border-block:1px solid var(--line);padding-block:32px}
+ .workbook :global(.panel),.workbook :global(.card) {border:0;box-shadow:none;border-radius:0;background:transparent;padding:0}
+ .workbook :global(.calc-side){background:#e8ede1;align-self:start;padding:clamp(20px,2.4vw,32px);scroll-margin-top:16px}
+ .workbook :global(.calc-shell h2) {line-height:1.28;font-size:clamp(1.25rem,1.75vw,1.55rem);letter-spacing:-.035em;margin-bottom:24px}
+ .index {font:italic 400 1.15em Georgia,serif;color:#52673e;margin-right:8px}
+ .workbook :global(.field input),.workbook :global(.field select) {border:1px solid #9fae9c;border-radius:4px;padding:12px;min-height:48px;color:#183d2c;font-size:1rem}
+ .workbook :global(.field input:focus),.workbook :global(.field select:focus) {outline:2px solid #315e42;outline-offset:2px;box-shadow:none}
+ .workbook :global(.field label){font-size:.92rem;color:#203e30}
+ .workbook :global(.calc-toolbar){gap:16px}
+ .workbook :global(.calc-shell[aria-busy=true]){min-height:640px}
+ .workbook :global(.calc-shell[aria-busy=true] .calc-side){min-height:352px}
+ .workbook :global(.calc-data-card) {padding:20px 24px;background:#f0efe5;border:0;border-left:3px solid #6b8058;border-radius:0}
+ .workbook :global(.calc-muted) {font-size:.9rem}
+ .workbook :global(.calc-tag) {border-radius:0;background:none;color:#40563a;padding:0 8px 0 0}
+ .workbook :global(.calc-estimate h2){margin-top:0!important}
+ .workbook :global(.calc-estimate-row){display:flex;flex-direction:column;align-items:stretch;border-top:1px solid #b2c2ac;border-bottom:0}
+ .workbook :global(.calc-estimate-row .field){display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;margin-right:12px}
+ .workbook :global(.calc-estimate-row input){max-width:104px}
+ .workbook :global(.calc-estimate-row)>strong {font:700 1.25rem/1.4 Manrope;letter-spacing:-.035em}
+ .workbook :global(.calc-actions){gap:4px 16px}
+ .workbook button,.workbook :global(.btn.lime){background:#173f30;color:white;border:0;border-radius:4px;box-shadow:none;min-height:48px;line-height:1.4;white-space:normal}
+ .workbook button:global(.light){color:#173f30;background:none;text-decoration:underline;text-underline-offset:4px;padding:8px 0;font-size:.9rem;min-height:44px}
+ .workbook button:not(:disabled):hover,.workbook :global(.btn.lime:hover){background:#2c563e;color:white;box-shadow:none;transform:none}
+ .workbook button:global(.light):not(:disabled):hover{background:none;color:#263e1d;text-decoration-thickness:2px}
+ .workbook button:not(:disabled):active{transform:translateY(1px)}
+ .workbook :global(.calc-total-grid) {grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+ .workbook .disclosure {border:0;border-top:1px solid var(--line);background:transparent;padding-inline:0;border-radius:0}
+ .workbook .disclosure>summary{padding-block:14px}
+ .workbook .standalone {margin:0}
+ .workbook :global(.calc-added-feedback) {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:8px 16px;border:0;border-radius:0;background:#e8ede1}
+ .check {display:flex;align-items:center;gap:8px;font-size:.94rem;min-height:44px;cursor:pointer;margin-top:8px}
+ .check input {margin:0;accent-color:#173f30;width:18px;height:18px}
+ .paper {background:#fffef9;padding:24px;margin-top:24px;overflow-wrap:anywhere}
+ .paper h3 {margin:12px 0 24px;font:italic 400 clamp(1.55rem,2.4vw,2rem)/1.12 Georgia,serif;letter-spacing:-.04em}
+ .paper [role=status] strong {display:block;margin-top:4px;font:800 clamp(1.32rem,2vw,1.8rem)/1.3 Manrope;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+ .paper>div[role=status]{border-block:1px solid #bcc9b9;padding:16px 0}
+ .paper p,.preview>p {font-size:.94rem;line-height:1.55;color:#425843;margin:16px 0 0}
+ .inlinePreview {margin-top:12px;line-height:1.5}
+ .inlinePreview:empty {display:none}
+}
+@media screen and (max-width:900px){
+ .workbook :global(.calc-shell),.workbook .intro {grid-template-columns:1fr;gap:24px}
+ .workbook .intro {gap:16px;padding-block:24px 16px}
+ .workbook :global(.calc-shell) {padding-block:24px}
+ .workbook :global(.calc-data-card),.paper{padding:16px}
+ .workbook :global(.calc-data-grid){grid-template-columns:repeat(auto-fit,minmax(min(128px,100%),1fr));gap:8px}
+ .workbook :global(.calc-actions){gap:4px 12px}
+ .workbook .intro :global(.calc-actions){margin-top:8px;gap:0 16px;display:flex}
+ .workbook .intro :global(.calc-actions .btn){width:auto;font-size:.86rem;gap:4px;flex:none}
+ .workbook :global(.calc-shell h2){margin-bottom:16px}
+ .workbook :global(.nav){gap:4px;padding-block:12px}
+ .workbook :global(.navlinks){gap:16px;padding:0}
+ .workbook :global(.navlinks a){font-size:.87rem}
 }

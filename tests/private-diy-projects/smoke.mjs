@@ -50,7 +50,7 @@ try{
  await expect(page.getByLabel("U kojem je gradu projekt?")).toBeVisible();
  await page.getByText("Opseg radova (neobavezno)",{exact:false}).click();
  await page.getByLabel("Okvirna površina (m²)").fill("4,5");
- await page.getByRole("link",{name:"Započni privatni projekt",exact:true}).click();
+ await page.getByRole("link",{name:"Radim sam Započni privatni projekt",exact:true}).click();
  await page.waitForURL(u=>u.pathname==="/prijava"&&u.searchParams.get("next")==="/moji-planovi?surface=4.5");
  await signIn(page,owner);
  const title=page.getByLabel("Naziv privatnog projekta",{exact:true});

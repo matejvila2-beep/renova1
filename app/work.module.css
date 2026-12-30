@@ -1,0 +1,70 @@
+.work:global(.page) {
+  background:#faf9f3; color:#173f30; --line:#c3cebe; --muted:#42584b;
+  min-height:100vh; padding-top:0;
+}
+.work :global(.panel),.work :global(.list .item),.work :global(.list .item:hover) {
+  border-radius:4px;box-shadow:none;border-color:#c3cebe;
+}
+.work :global(.pagehead h1) {font:800 clamp(2.2rem,4.6vw,4rem)/1.08 Manrope,sans-serif;letter-spacing:-.055em;overflow-wrap:anywhere}
+.work :global(.pagehead){margin-block:40px 32px}
+.work button,.work :global(.btn),.work input,.work select,.work textarea {border-radius:4px;box-shadow:none}
+.work input,.work select,.work textarea {border-color:#9eaf9d;accent-color:#173f30;font-size:1rem}
+.work :is(input,textarea,select,button,a):focus-visible {outline:3px solid #34764d;outline-offset:3px}
+.work :global(.list):has(.lead){gap:0}
+.lead {display:grid;grid-template-columns:1fr minmax(160px,24%);gap:24px;padding:24px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.lead h3 {font:750 clamp(1.3rem,2.4vw,1.65rem)/1.25 Manrope;letter-spacing:-.04em;margin:8px 0}
+.lead p {margin:0;color:#42584b;line-height:1.55;max-width:70ch}
+.place,.lead div:last-child span {font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:#506743}
+.lead div:last-child {display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.lead div:last-child strong {font:italic 1.65rem Georgia,serif}
+.lead a,.edit,.composer aside a {display:inline-flex;align-items:center;gap:8px;min-height:44px;text-decoration:underline;text-underline-offset:4px;font-weight:700}
+.filter {display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;margin-bottom:16px}
+.filter p {margin:0;color:#42584b}
+.filter button {min-height:44px;border:1px solid #536e48;background:transparent;color:#173f30}
+.filter button[aria-pressed=true]{color:white;background:#173f30}
+.composer {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:start;gap:24px 6%;padding-block:32px;border-top:1px solid var(--line);scroll-margin-top:16px}
+.composer>div {grid-column:1;grid-row:1;min-width:0}
+.composer aside {grid-column:2;background:#e8ede1;padding:32px;overflow-wrap:anywhere;line-height:1.55}
+.composer aside h3 {margin:16px 0;font:italic 2rem/1.1 Georgia,serif;letter-spacing:-.04em}
+.composer aside p {white-space:pre-line}
+.composer aside>div:last-of-type {border-top:1px solid #b0bda8;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:16px 0}
+.composer h2 {margin-top:0;font:800 clamp(1.8rem,3vw,2.6rem)/1.1 Manrope;letter-spacing:-.05em}
+.composer :global(.form){gap:24px}
+.line {display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:24px 0;border-top:1px solid #8da288}
+.line>* {grid-column:1/-1}
+.line>:global(.grid2) {grid-column:auto;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.line>label {min-height:44px;cursor:pointer}
+.line input[type=checkbox]{width:20px;height:20px}
+.line p,.line small {line-height:1.5;font-size:.95rem}
+.composer button {min-height:48px;white-space:normal;line-height:1.4}
+.composer button[type=submit] {width:100%;font-size:1rem}
+.review {background:#173f30;color:#fffef9;padding:24px;font-variant-numeric:tabular-nums}
+.review h3 {margin:0;font:italic 1.8rem Georgia,serif}
+.review p {color:#dae6d6;font-size:.94rem;line-height:1.5;margin:12px 0}
+.review>div {display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;padding-block:12px;border-top:1px solid #688372;overflow-wrap:anywhere}
+.review a {text-decoration:underline;text-underline-offset:4px}
+.review a:focus-visible {outline-color:white}
+.review small {display:block;margin-top:8px}
+.gross {font-size:1.22rem}
+@media(min-width:961px) and (min-height:720px){
+  .composer aside {position:sticky;top:24px;max-height:calc(100dvh - 48px);overflow:auto}
+}
+@media(max-width:1100px){
+  .line{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:900px){
+  .composer {grid-template-columns:minmax(0,1fr)}
+  .composer aside,.composer>div {grid-column:1;grid-row:auto}
+  .composer aside,.review{padding:20px}
+}
+@media(max-width:650px){
+  .lead {grid-template-columns:minmax(0,1fr);gap:12px}
+  .lead div:last-child {display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px}
+  .lead a {grid-column:2;grid-row:1/3}
+  .lead div:last-child strong {font-size:1.3rem}
+  .work :global(.pagehead){margin-block:24px}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .lead svg {transition:transform .18s ease}
+ .lead a:hover svg {transform:translate(3px,-3px)}
+}

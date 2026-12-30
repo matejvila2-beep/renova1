@@ -5,7 +5,7 @@ import {useState} from "react";
 
 const steps=[
  {label:"Tek planiram",title:"Prvo provjeri okvirni budžet.",text:"Odaberi grad i radove. Uz procjenu vidiš izvor cijene prije nego nazoveš izvođača.",cta:"Procijeni budžet",href:"/kalkulator"},
- {label:"Imam ponudu",title:"Provjeri što je stvarno uključeno.",text:"Pogledaj izmišljeni primjer provjere opsega i PDV-a. Za usporedbu vlastitih ponuda za kupaonicu unesi stavke ručno.",cta:"Vidi primjer usporedbe",href:"/pretplata?audience=client#primjer-usporedbe"},
+ {label:"Imam ponudu",title:"Provjeri što je stvarno uključeno.",text:"Usporedi stavke i PDV na primjeru ili ručno unesi dvije ponude za kupaonicu.",cta:"Vidi primjer usporedbe",href:"/pretplata?audience=client#primjer-usporedbe"},
  {label:"Radim sam",title:"Posloži posao svojim tempom.",text:"Odaberi prostor, pripremi redoslijed i vodi radove bez slanja upita izvođačima.",cta:"Kreni putem Radim sam",href:"/radim-sam"},
 ] as const;
 
@@ -22,9 +22,7 @@ export default function HomeNextStep(){
   </div>
   <style jsx>{`
    .project-compass{
-     display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-     gap:clamp(28px,5vw,74px);align-items:center;color:#173f30;
-     padding-block:clamp(42px,6vw,84px);border-bottom:1px solid #bac8b9;
+     display:grid;grid-template-columns:1fr;gap:24px;color:#173f30;
    }
    .compass-choices h2{
      margin:0 0 26px;color:inherit;letter-spacing:-.05em;
@@ -37,7 +35,7 @@ export default function HomeNextStep(){
    }
    .compass-choices button:hover{background:#edf1e5;box-shadow:none;transform:none}
    .compass-choices button[aria-pressed=true]{color:#173f30;box-shadow:inset 0 -3px #173f30}
-   .compass-result{padding:clamp(22px,3vw,40px);min-height:220px;display:grid;align-items:center;border-left:1px solid #bac8b9}
+   .compass-result{padding:0 0 24px;min-height:200px}
    .compass-answer h3{
      margin:0;color:inherit;font:italic 400 clamp(1.8rem,3vw,2.6rem)/1.07 "Times New Roman",Georgia,serif;
      letter-spacing:-.04em;text-wrap:balance;
@@ -48,7 +46,7 @@ export default function HomeNextStep(){
    @media(max-width:800px){
      .project-compass{grid-template-columns:1fr;gap:0}
      .compass-choices h2{margin-bottom:18px}
-     .compass-result{min-height:0;padding:26px 0 0;border:0}
+     .compass-result{min-height:0;padding:24px 0;border:0}
      .compass-choices button{font-size:clamp(.8rem,3.6vw,.96rem);padding-inline:3px}
    }
    @media(prefers-reduced-motion:no-preference){

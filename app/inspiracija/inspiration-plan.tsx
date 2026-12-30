@@ -82,7 +82,7 @@ export default function InspirationPlan({ canCheckPlan }: { canCheckPlan: boolea
   return <section className="studio" aria-labelledby="studio-title">
     <div className="studio-header">
       <div>
-        <p className="studio-badge">{status === "ready" ? "Osobni plan · probni pristup" : "Premium za klijente · u pripremi"}</p>
+        <p className="studio-badge">{status === "ready" ? "Osobni plan · probni pristup" : "Client Premium · Uskoro dostupno"}</p>
         <h2 id="studio-title">Od spremljene ideje do popisa za tvoj prostor</h2>
         <p>Galerija, filtri i favoriti ostaju besplatni. Osobni plan spaja odabranu prostoriju i opseg s redoslijedom koraka, materijalima i pitanjima za provjeru.</p>
       </div>

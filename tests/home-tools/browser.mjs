@@ -5,7 +5,7 @@ const targets=[
  ["Kalkulator","/kalkulator"],["Usporedba ponuda","/pilot/osijek-kupaonica/usporedba"],
  ["Radim sam","/radim-sam"],["Privatni planer","/privatni-planer"],["Inspiracija","/inspiracija"],
 ];
-const app="http://127.0.0.1:3000";
+const app=process.env.HOME_TEST_BASE||"http://127.0.0.1:3000";
 const price={id:"synthetic-floor",category:"Keramika",item_name:"Postavljanje podnih pločica",unit:"m²",region:"Osijek",price_min_eur:10,price_max_eur:20,scope:"Sintetička cijena za test",includes:[],excludes:[],source_name:"Testni izvor",source_url:"https://example.invalid/test",source_type:"public_price_list",observed_on:"2026-01-01",valid_until:null,confidence:"limited",sample_count:1,price_is_floor:false};
 const browser=await chromium.launch();
 try{
@@ -48,7 +48,7 @@ try{
   }
   const accordions=page.locator("details.home-disclosure");
   await expect(accordions).toHaveCount(3);
-  assert.equal(await accordions.locator("summary").count(),3);
+  assert.equal(await accordions.locator(":scope > summary").count(),3);
   assert.equal(await page.locator("details.home-disclosure[open]").count(),0);
   if(mobile)await nav.getByRole("button",{name:"Zatvori izbornik"}).click();
   await expect(page.getByText(/Provjeri raspon cijena po gradu/)).toBeVisible();
@@ -64,12 +64,18 @@ try{
   await expect(page).toHaveURL(app+"/prijava?role=contractor");
   await page.goto(app);
   const expanded=page.locator("details#kako");
-  const extraSummary=expanded.locator("summary");
+  const extraSummary=expanded.locator(":scope > summary");
   await extraSummary.focus();
   await page.keyboard.press("Enter");
   await expect(expanded.getByRole("link",{name:/Započni svoj projekt/})).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(expanded.getByRole("link",{name:/Započni svoj projekt/})).toBeHidden();
+  await page.goto(app+"/#kako");
+  await expanded.getByRole("link",{name:"Provjeri radove"}).click();
+  const checks=expanded.getByRole("checkbox");
+  await expect(checks).toHaveCount(5);
+  await checks.first().check();
+  await expect(expanded.getByRole("progressbar")).toHaveAttribute("value","1");
   await page.goto(app+"/#za-izvodace");
   const contractors=page.locator("details#za-izvodace");
   await expect(contractors.getByRole("link",{name:/Izradi besplatan profil/})).toBeVisible();
@@ -123,7 +129,14 @@ try{
   const page=await context.newPage();
   await page.goto(app);
   await expect(page.getByRole("heading",{name:/Prvo isplaniraj radove/})).toBeInViewport();
-  await expect(page.getByRole("heading",{name:"Renovacija kupaonice",exact:true})).toBeInViewport();
+  await expect(page.getByRole("link",{name:/Otvori kalkulator/})).toBeInViewport();
+  const example=page.locator(".editorial-plan summary");
+  await example.scrollIntoViewIfNeeded();
+  await expect(example).toBeInViewport();
+  await example.click();
+  await expect(page.locator(".editorial-plan ol")).toBeVisible();
+  await example.click();
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
   if(width===1366){
    const links=page.getByRole("navigation",{name:"Glavni izbornik"});
    const account=links.getByRole("link",{name:"Prijavi se"});
