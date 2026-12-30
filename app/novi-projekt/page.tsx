@@ -2,7 +2,7 @@
 import Link from "next/link";
 import HomeArrow from "../home-arrow";
 import styles from "./start.module.css";
-import {knownCalculatorCity} from "@/lib/calculator-cities";
+import {calculatorCityKey,knownCalculatorCity} from "@/lib/calculator-cities";
 import CompactDetails from "../projekt/compact-details";
 import { readPilotDescription } from "@/lib/osijek-pilot-transfer";
 import CalculatorTransferReview from "@/app/components/calculator-transfer-review";
@@ -108,8 +108,21 @@ export default function NoviProjekt(){
  const [draftEdited,setDraftEdited]=useState(false);
  const draftRevision=useRef(0);
  const [loginHref,setLoginHref]=useState("/prijava?role=client&next=%2Fnovi-projekt");
- function projectLoginHref(){
-  const target=new URL(window.location.href);
+ const pendingStarterUrl=useRef<string|null>(null);
+ function starterUrl(){return new URL(pendingStarterUrl.current??window.location.href);}
+ function applyStarterUrl(target:URL){
+  // Rapid changes may exhaust WebKit's history quota. Keep sign-in handoff current
+  // even when the browser temporarily refuses to reflect it in the address bar.
+  try{
+   window.history.replaceState(window.history.state,"",target.pathname+target.search);
+   pendingStarterUrl.current=null;
+  }catch(error){
+   if(!(error instanceof DOMException)||error.name!=="SecurityError")throw error;
+   pendingStarterUrl.current=target.href;
+  }
+  setLoginHref(projectLoginHref(target));
+ }
+ function projectLoginHref(target=starterUrl()){
   const scope=validStarterScopes(target.searchParams.get("scope"),target.searchParams.get("room")||"Stan").map(([key])=>key);
   const surface=validStarterArea(target.searchParams.get("surface"));
   if(scope.length)target.searchParams.set("scope",scope.join(","));else target.searchParams.delete("scope");
@@ -117,32 +130,29 @@ export default function NoviProjekt(){
   return "/prijava?role=client&next="+encodeURIComponent("/novi-projekt"+target.search);
  }
  function cleanCityName(value:string){return value.trim().replace(/\s+/g," ").normalize("NFC").slice(0,100);}
- function cityKey(value:string){return cleanCityName(value).toLocaleLowerCase("hr").normalize("NFD").replace(/\p{Diacritic}/gu,"").replace(/đ/g,"d");}
+ function cityKey(value:string){return calculatorCityKey(cleanCityName(value));}
  function chooseStarterCity(value:string){
   setCity(value);
-  const target=new URL(window.location.href);
+  const target=starterUrl();
   const city=cleanCityName(value);
   if(city)target.searchParams.set("city",city);
   else target.searchParams.delete("city");
-  window.history.replaceState(window.history.state,"",target.pathname+target.search);
-  setLoginHref(projectLoginHref());
+  applyStarterUrl(target);
  }
  function chooseStarterRoom(room:string){
   setType(room);
-  const target=new URL(window.location.href);
+  const target=starterUrl();
   target.searchParams.set("room",room);
   if(room!==type){setStarterScope([]);target.searchParams.delete("scope");}
-  window.history.replaceState(window.history.state,"",target.pathname+target.search);
-  setLoginHref(projectLoginHref());
+  applyStarterUrl(target);
  }
  function updateStarterBrief(ids:string[],areaInput:string){
   setStarterScope(ids);setArea(areaInput);
-  const target=new URL(window.location.href);
+  const target=starterUrl();
   if(ids.length)target.searchParams.set("scope",ids.join(","));else target.searchParams.delete("scope");
   const checkedArea=validStarterArea(areaInput);
   if(checkedArea)target.searchParams.set("surface",checkedArea);else target.searchParams.delete("surface");
-  window.history.replaceState(window.history.state,"",target.pathname+target.search);
-  setLoginHref(projectLoginHref());
+  applyStarterUrl(target);
  }
  const copyCity=cleanCityName(city);
  const calculatorCity=knownCalculatorCity(copyCity);

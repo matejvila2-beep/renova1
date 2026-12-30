@@ -5,7 +5,7 @@ import {useState} from "react";
 
 const steps=[
  {label:"Tek planiram",title:"Prvo provjeri okvirni budžet.",text:"Odaberi grad i radove. Uz procjenu vidiš izvor cijene prije nego nazoveš izvođača.",cta:"Procijeni budžet",href:"/kalkulator"},
- {label:"Imam ponudu",title:"Provjeri što je stvarno uključeno.",text:"Usporedi stavke i PDV na primjeru ili ručno unesi dvije ponude za kupaonicu.",cta:"Vidi primjer usporedbe",href:"/pretplata?audience=client#primjer-usporedbe"},
+ {label:"Imam ponudu",title:"Provjeri što je stvarno uključeno.",text:"Provjeri stavke i PDV na primjeru. Za vlastite ponude potreban je Premium za klijente.",cta:"Vidi primjer usporedbe",href:"/pretplata?audience=client#primjer-usporedbe"},
  {label:"Radim sam",title:"Posloži posao svojim tempom.",text:"Odaberi prostor, pripremi redoslijed i vodi radove bez slanja upita izvođačima.",cta:"Kreni putem Radim sam",href:"/radim-sam"},
 ] as const;
 
@@ -18,7 +18,7 @@ export default function HomeNextStep(){
    <div role="group" aria-label="Faza renovacije">{steps.map((item,index)=><button type="button" key={item.label} aria-controls="compass-result" aria-pressed={active===index} onClick={()=>setActive(index)}>{item.label}</button>)}</div>
   </div>
   <div id="compass-result" className="compass-result" aria-live="polite">
-   <div key={active} className="compass-answer"><h3>{step.title}</h3><p>{step.text}</p>{active===1 && <Link className="compass-link" href="/pilot/osijek-kupaonica/usporedba">Unesi dvije ponude za kupaonicu <HomeArrow /></Link>}<Link className="compass-link" href={step.href}>{step.cta}<HomeArrow /></Link></div>
+   <div key={active} className="compass-answer"><h3>{step.title}</h3><p>{step.text}</p>{active===1 && <Link className="compass-link" href="/pilot/osijek-kupaonica/usporedba">Usporedba za kupaonicu · Premium <HomeArrow /></Link>}<Link className="compass-link" href={step.href}>{step.cta}<HomeArrow /></Link></div>
   </div>
   <style jsx>{`
    .project-compass{
