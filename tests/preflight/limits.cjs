@@ -51,6 +51,15 @@ async function main(){
  const [year,month]=local.format(new Date()).split("-").map(Number);
  assert.equal(local.format(q.resets_at),new Date(Date.UTC(year,month,1)).toISOString().slice(0,10)+" 00:00:00");
  await assert.rejects(send(free,projects[0],db,19),/zbroju/);
+ // Force a failure *after* the INSERT so the usage change must also roll back.
+ await db.query("begin");
+ try{
+  await db.query("set local role authenticated");
+  await db.query("select set_config('request.jwt.claim.sub',$1,true)",[free]);
+  await db.query("insert into public.quotes(project_id,contractor_id,total_eur) values($1,auth.uid(),20)",[projects[0]]);
+  assert.equal((await db.query("select used from public.my_quote_quota()")).rows[0].used,1);
+  await assert.rejects(db.query("select 1/0"),{code:"22012"});
+ }finally{await db.query("rollback")}
  assert.equal((await quota(free)).used,0);
  const [{id}]=await send(free,projects[0]);
  await assert.rejects(send(free,projects[1]),/RENOVA_QUOTE_MONTHLY_LIMIT/);

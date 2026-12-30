@@ -183,6 +183,9 @@ try{
 
  await client.getByLabel("Naziv projekta",{exact:true}).fill(pilotTitle,{timeout:15000});
  await expect(client.getByLabel("Površina m²",{exact:true})).toHaveValue("5.5");
+ const directory=client.locator("details").filter({has:client.locator("summary").filter({hasText:"Dostupni izvođači za odabir"})});
+ await expect(directory).toBeVisible();
+ if(!await directory.evaluate(element=>element.open))await directory.locator("summary").click();
  await client.getByRole("checkbox",{name:/^MessageContractor/}).check();
  await client.getByRole("checkbox",{name:/^ComparisonContractor/}).check();
  await client.getByRole("button",{name:"Pošalji upit i objavi projekt",exact:true}).click();

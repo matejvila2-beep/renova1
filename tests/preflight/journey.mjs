@@ -122,6 +122,9 @@ try {
  const scope="Drugi kat bez lifta, uklanjanje stare keramike, odvoz, hidroizolacija i 22 m² novih pločica.";
  await client.getByLabel("Opis radova").fill(scope);
  await checkWidth(client);
+ const directory=client.locator("details").filter({has:client.locator("summary").filter({hasText:"Dostupni izvođači za odabir"})});
+ await expect(directory).toBeVisible();
+ if(!await directory.evaluate(element=>element.open))await directory.locator("summary").click();
  await client.getByRole("checkbox",{name:new RegExp("^"+first)}).check();
  await client.getByRole("checkbox",{name:new RegExp("^"+second)}).check();
  await client.getByRole("button",{name:"Pošalji upit i objavi projekt",exact:true}).click();
