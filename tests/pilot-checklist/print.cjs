@@ -4,7 +4,9 @@ const base=process.env.MARKETING_TEST_BASE||"http://127.0.0.1:3100";
 (async()=>{
  const browser=await chromium.launch();
  try{
-  const page=await browser.newPage({viewport:{width:390,height:844}});
+  const premiumState=process.env.PILOT_SYNTHETIC_PREMIUM_STATE;
+  if(premiumState)assert.equal(new URL(base).hostname,"127.0.0.1","Synthetic fixture only on loopback");
+  const page=await browser.newPage({storageState:premiumState||undefined,viewport:{width:390,height:844}});
   await page.addInitScript(()=>{window.countPrint=0;window.print=()=>{window.countPrint++;};});
   const requests=[];
   page.on("request",r=>{if(r.method()!=="GET")requests.push(r.url());});
@@ -20,6 +22,14 @@ const base=process.env.MARKETING_TEST_BASE||"http://127.0.0.1:3100";
   await page.getByRole("heading",{name:"Usporedi što zapravo dobivaš."}).waitFor();
   const button=page.getByRole("button",{name:"Ispiši popis pitanja"});
   assert.equal(await button.count(),0);
+  if(!premiumState){
+    const sample=page.getByRole("link",{name:"Pogledaj izmišljeni primjer"});
+    await sample.waitFor();
+    assert.equal(await sample.getAttribute("href"),"/pretplata?audience=client#primjer-usporedbe");
+    assert.equal(await page.locator("#quote-input, .quote-fields, .quote-print-sheet").count(),0);
+    await sample.click();
+    await page.locator("#primjer-usporedbe").waitFor();
+  } else {
   await page.getByRole("button",{name:"Isprobaj s primjerom"}).click();
   await page.getByText("Izmišljeni primjer.",{exact:true}).waitFor();
   const compactRows=page.locator("#quote-input .quote-row details");
@@ -55,6 +65,7 @@ const base=process.env.MARKETING_TEST_BASE||"http://127.0.0.1:3100";
   assert.ok(!(await sheet.innerText()).includes("631,42"));
   assert.equal(await page.getByRole("heading",{name:"Zajedničke stavke"}).isVisible(),false);
   await page.emulateMedia({media:"screen"});
+  }
   await page.goto(base+"/pilot/osijek-kupaonica/budzet");
   const extra=page.locator(".budget-disclosure");
   const material=page.getByLabel(/Materijal i oprema koje kupujem sam/);
@@ -69,6 +80,6 @@ const base=process.env.MARKETING_TEST_BASE||"http://127.0.0.1:3100";
   await extra.locator("summary").click();
   assert.equal(await material.inputValue(),"4,50");
   assert.deepEqual(requests,[]);
-  console.log("Privacy-safe pilot print shows only user-relevant checklists, no amounts, demo, forms or writes.");
+  console.log(premiumState?"Premium pilot checklist and budget: no amounts or writes in print.":"Guest pilot: fictional sample only; budget controls preserved.");
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

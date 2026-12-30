@@ -8,7 +8,7 @@ const CITIES=["Zagreb","Split","Rijeka","Osijek","Zadar","Pula","Slavonski Brod"
 const SERVICES=["Adaptacije i renovacije","Građevinski radovi","Rušenje i demontaža","Zidarski radovi","Knauf i suha gradnja","Soboslikarski i ličilački radovi","Keramičarski radovi","Parket i podne obloge","Vodoinstalacije","Elektroinstalacije","Grijanje i klimatizacija","Stolarija i namještaj po mjeri","Krovopokrivački radovi","Fasade i izolacija","PVC i ALU stolarija","Sobna i vanjska vrata","Kupaonice po sistemu ključ u ruke","Kuhinje i adaptacije kuhinja","Arhitektura i projektiranje","Dizajn interijera","Čišćenje nakon radova","Uređenje okućnice"];
 const QUICK_SERVICES=["Adaptacije i renovacije","Keramičarski radovi","Vodoinstalacije","Elektroinstalacije"];
 function normalizeChoice(text:string){
- return text.toLocaleLowerCase("hr-HR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").trim();
+ return text.toLocaleLowerCase("hr-HR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ|dj/g,"d").trim();
 }
 function CompactChoices({id,title,help,noun,items,quick=[],selected,onToggle}:{
  id:string;title:string;help:string;noun:"gradova"|"djelatnosti";items:string[];quick?:string[];selected:string[];onToggle:(value:string)=>void;

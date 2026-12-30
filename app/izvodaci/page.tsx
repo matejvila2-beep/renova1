@@ -1,11 +1,11 @@
 "use client";import Link from "next/link";import {useEffect,useState} from "react";import {createClient} from "@/lib/supabase/client";
+import {calculatorCityKey as searchKey} from "@/lib/calculator-cities";
 import compact from "./disclosure.module.css";
 type Contractor={user_id:string;company_name:string;description:string|null;services:string[];service_areas:string[];website:string|null;verified_at:string|null;logo_path:string|null;portfolio_paths:string[]};
 type ReviewSummary={average:number;count:number};
 function safeWebsite(value:string|null):string|null{
  if(!value)return null;try{const url=new URL(value);return ["http:","https:"].includes(url.protocol)&&!url.username&&!url.password?url.toString():null;}catch{return null;}
 }
-function searchKey(value:string){return value.trim().toLocaleLowerCase("hr").normalize("NFD").replace(/\p{Diacritic}/gu,"").replace(/đ/g,"d");}
 export default function Izvodaci(){
  const [items,setItems]=useState<Contractor[]>([]);
  const [reviewsState,setReviewsState]=useState<"loading"|"ready"|"unavailable">("loading");

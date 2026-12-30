@@ -13,3 +13,17 @@ export const previewModes = [
  {key:"contractor-free",audience:"contractor",paid:false,title:"Izvođač · Free",label:"Dostupno danas"},
  {key:"contractor-pro",audience:"contractor",paid:true,title:"Izvođač · Pro",label:"Planirano · nije aktivirano"},
 ] as const;
+
+export type SubscriptionRecord = {plan:unknown; status:unknown; current_period_end?:unknown};
+export type EntitlementStatus = "free" | "active" | "unverified";
+
+export function resolveEntitlement(audience:PlanAudience, record:SubscriptionRecord|null, nowMs=Date.now()):EntitlementStatus{
+ if(!record)return "unverified";
+ if(record.plan==="free" && record.status==="free")return "free";
+ if(record.plan!==(audience==="client"?"premium":"pro"))return "unverified";
+ if(record.status==="canceled" || record.status==="expired")return "free";
+ if(record.status!=="active" || typeof record.current_period_end!=="string")return "unverified";
+ const end=Date.parse(record.current_period_end);
+ if(!Number.isFinite(end))return "unverified";
+ return end>nowMs?"active":"free";
+}
