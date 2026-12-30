@@ -1,0 +1,21 @@
+"use client";
+import Findings,{type ComparisonFindings} from "./comparison-findings";
+import {useEffect,useState} from "react";
+import {createClient} from "@/lib/supabase/client";
+import {resolveEntitlement} from "@/lib/plan-catalog-data";
+type Line={name:string;quantity:number;unit:string;scope?:string;amount?:number;total?:number;material?:string;vat_mode?:string;vat?:number;includes_vat?:boolean;vat_rate?:number|null};
+type Evidence=ComparisonFindings&{scope_matches?:boolean;scope_confirmed?:boolean;totals_match?:boolean;gross_a?:number;gross_b?:number;quotes?:{total:number;description:string|null;items:Line[]}[];lines_a?:Line[];lines_b?:Line[]};
+type Saved={id:string;source_kind:string;created_at:string;evidence:Evidence};
+const eur=(n:number|null|undefined)=>typeof n==="number"?new Intl.NumberFormat("hr-HR",{style:"currency",currency:"EUR"}).format(n):"nije potvrđen";
+function Details({e}:{e:Evidence}){const groups=e.quotes?e.quotes.map((q,i)=>({label:"AB"[i],total:q.total,desc:q.description,lines:q.items})):[{label:"A",total:e.gross_a,desc:null,lines:e.lines_a||[]},{label:"B",total:e.gross_b,desc:null,lines:e.lines_b||[]}];return <div className="grid2">{groups.map(g=><div key={g.label} style={{minWidth:0,overflowWrap:"anywhere"}}><h4>Ponuda {g.label} · {eur(g.total)}</h4>{g.desc&&<p>{g.desc}</p>}<ul>{g.lines.map((l,i)=><li key={i} style={{overflowWrap:"anywhere"}}>{l.name} · {l.quantity} {l.unit} · {eur(l.amount??l.total)}{l.scope&&<> · {l.scope}</>}
+ {l.material&&<> · materijal: {l.material==="included"?"uključen":l.material==="excluded"?"nije uključen":"nejasno"}</>}
+ {l.vat_mode&&<> · PDV: {l.vat_mode==="gross"?"uključen":l.vat_mode==="net"?("nije uključen ("+(l.vat_rate??"?")+" %)"):"nejasno"}</>}
+ {!l.vat_mode&&typeof l.vat==="number"&&<> · PDV {l.vat}% ({l.includes_vat?"uključen u jediničnu cijenu":"obračunat dodatno"})</>}
+ </li>)}</ul></div>)}</div>;}
+export default function SavedComparisons({projectId,userId}:{projectId:string;userId:string}){
+ const [rows,setRows]=useState<Saved[]>([]),[active,setActive]=useState(false),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
+ const load=async()=>{const {data,error}=await createClient().from("saved_quote_comparisons").select("id,source_kind,created_at,evidence").eq("project_id",projectId).eq("client_id",userId).order("created_at",{ascending:false});if(!error)setRows(data as Saved[]);};
+ useEffect(()=>{let mounted=true;void createClient().from("client_subscriptions").select("plan,status,current_period_end").eq("client_id",userId).maybeSingle().then(({data,error})=>{if(mounted)setActive(!error&&resolveEntitlement("client",data)==="active");});void load();const listener=()=>void load();window.addEventListener("renova-comparison-saved",listener);return()=>{mounted=false;window.removeEventListener("renova-comparison-saved",listener);};},[projectId,userId]);
+ async function pdf(id:string){setBusy(true);setMessage("");try{const {data,error}=await createClient().rpc("premium_saved_comparison_report",{p_comparison:id});if(error||!data)throw new Error();const {saveComparisonPdf}=await import("@/lib/comparison-report-pdf");await saveComparisonPdf(data);setMessage("Nalaz pripremljen za preuzimanje.");}catch{setMessage("Izvoz nije dostupan. Provjeri aktivni Premium i vlastiti nalaz.");}finally{setBusy(false);}}
+ return rows.length>0?<section aria-label="Spremljeni nalazi usporedbe" className="panel" style={{marginTop:16}}><h3>Spremljeni nalazi usporedbe</h3><p>Prikazuje stanje pri spremanju, ne naknadne izmjene ponuda.</p>{rows.map(r=><article key={r.id} style={{padding:"10px 0",borderTop:"1px solid var(--line)"}}><strong>{r.source_kind==="external"?"Vanjske ponude":"RENOVA ponude"} · {new Date(r.created_at).toLocaleString("hr-HR")}</strong><p>{r.evidence.scope_matches?"Stavke podudarne prema dostupnim podacima":"Opseg ili stavke nisu jednoznačni"} · {r.evidence.totals_match?"zbrojevi potvrđeni":"provjeri konačan iznos"}</p><details><summary>Prikaži spremljene podatke</summary><Details e={r.evidence}/><Findings e={r.evidence}/></details>{active&&<button type="button" className="light" disabled={busy} onClick={()=>pdf(r.id)}>Preuzmi nalaz u PDF-u</button>}</article>)}{message&&<p role="status">{message}</p>}</section>:null;
+}
